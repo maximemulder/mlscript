@@ -4,6 +4,8 @@ import org.scalatest.funsuite.AnyFunSuite
 
 import hkmc2.ctml.core.clauses.*
 import hkmc2.ctml.core.context.*
+import hkmc2.ctml.core.inference.processLevel
+import hkmc2.ctml.core.type_.wrapCtx
 import hkmc2.ctml.core.structural.getVars
 import hkmc2.ctml.core.subtyping.normalizeRecursiveBound
 import hkmc2.ctml.core.var_.*
@@ -216,3 +218,63 @@ class OpenEliminationTest extends AnyFunSuite:
         val rhs = sample(2)
         if random.nextBoolean() then lower(owner, rhs) else upper(owner, rhs)
       withClue(s"Generated state $index: ")(check(sample(2), clauses(bounds*)))
+
+  test("packaging a private interval retains its compatibility at every caller assignment"):
+    val l = TField("tail", TVar(a))
+    val u = TField("tail", TVar(b))
+    val outs = clauses(lower(x, l), upper(x, u))
+    val original = int.wrapCtx(outs)
+    val packaged = int.packageLevel(outs, ctx.level, NoInlineVars.empty)
+    assert(packaged == TConstrained(int, Constraint(l, Direction.Sub, u)))
+    val protectedVar = int.packageLevel(outs, ctx.level, NoInlineVars(Set(x)))
+    assert(protectedVar == original)
+    assert(int.packageLevel(outs, ctx.level + 1, NoInlineVars.empty) == original)
+    for av <- subsets; bv <- subsets do
+      val fixed = Map(a -> av, b -> bv)
+      assert(denote(original, fixed) == denote(packaged, fixed))
+
+  test("a join projects each sibling's local chain using only that sibling's assertions"):
+    /** The guard fixes the scrutinee A. The result B has a branch-specific lower bound via
+     *  two private variables. The effective bound is specific to the solver's inner scope. */
+    def branch(tag: Type, first: TypeVar, second: TypeVar): SubClauses =
+      SubClauses(List(
+        upper(a, tag), lower(b, TVar(second)), lower(second, TVar(first)),
+        lower(first, TTop).copy(kind = BoundKind.Effective), lower(first, tag),
+        TypeVarDecl(second, TypeVarKind.Flex, None, ctx.level),
+        TypeVarDecl(first, TypeVarKind.Flex, None, ctx.level)))
+    val left = branch(int, x, TypeVar("Y"))
+    val right = branch(str, TypeVar("Z"), TypeVar("W"))
+    val joined = SubClauses(ctx.joinBounds(left, right))
+    assert(joined.typeVarDecls.isEmpty)
+    for scrutinee <- List(Value.Integer, Value.String); result <- subsets do
+      val env = Map(a -> Set(scrutinee), b -> result)
+      val valid = joined.assertedBounds.forall(g => holds(g.toConstraint, env))
+      assert(valid == result.contains(scrutinee), s"$joined at $env")
+
+  test("the level summarizes effective bounds while the branch exports its assertions"):
+    val outs = clauses(lower(x, TTop).copy(kind = BoundKind.Effective), lower(x, int),
+      lower(b, TVar(x)))
+    val scheme = ctx.processLevel(ctx.level, TVar(b), outs)
+    val projected = ctx.eliminateLocalVars(outs)
+    for bv <- subsets do
+      val env = Map(b -> bv)
+      assert(denote(scheme, env) == universe)
+      val valid = projected.assertedBounds.forall(g => holds(g.toConstraint, env))
+      assert(valid == bv.contains(Value.Integer))
+
+  test("forming a row for a private witness changes the join's observable assignments"):
+    // Neither branch accepts B = bottom on its own. Projection before the row construction
+    // gives B ≥ Int ∩ Str. Building rows for both X and B guards them by one another.
+    val left = clauses(lower(x, int), lower(b, TVar(x)))
+    val right = SubClauses.single(lower(b, str))
+    val full = ctx.extend(left.typeVarDecls.asSubClauses)
+    val rows = Direction.values.toList.flatMap: dir =>
+      full.joinBoundsDir(left.assertedBounds, right.assertedBounds, dir)
+    val projected = SubClauses(ctx.joinBounds(left, right))
+    val fixed: Map[TypeVar, Set[Value]] = Map(b -> Set.empty)
+    val before = subsets.exists(w => rows.forall(g => holds(g.toConstraint, fixed.updated(x, w))))
+    val after = projected.assertedBounds.forall(g => holds(g.toConstraint, fixed))
+    assert(!before && after, s"$rows --> $projected; $before --> $after")
+    assert(!subsets.exists(w => left.assertedBounds.forall(g =>
+      holds(g.toConstraint, fixed.updated(x, w)))))
+    assert(!right.assertedBounds.forall(g => holds(g.toConstraint, fixed)))

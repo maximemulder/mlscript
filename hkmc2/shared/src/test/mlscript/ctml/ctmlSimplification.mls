@@ -189,3 +189,29 @@ returned[Int](1) as Str
 //│ Typing error tree:
 //│   α ≤ Str
 //│     Int ≤ Str
+
+// Each branch instantiates the producer at its own payload. The shared result still tracks
+// which branch the scrutinee selected.
+fun selectPayload(x) = if x is Int then returned(returned(1)) else returned(returned("s"))
+//│ selectPayload: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ α → β
+
+selectPayload(1) as Int
+selectPayload("left") as Str
+//│ Int
+//│ Str
+
+:te
+selectPayload(1) as Str
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
+//│ Typing error tree:
+//│   α ≤ Str
+//│     Int ∨ (({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ Str)) ≤ Str
+//│       Int ≤ Str
+
+:te
+selectPayload("left") as Int
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
+//│ Typing error tree:
+//│   α ≤ Int
+//│     Str ∨ (({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ Str)) ≤ Int
+//│       Str ≤ Int

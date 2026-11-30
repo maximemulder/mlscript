@@ -68,3 +68,23 @@ class SimplificationBoundaryTest extends AnyFunSuite:
   test("level solving rejects an inconsistent interval before elimination"):
     val impossible = interval.substitute(a, int).substitute(b, str)
     intercept[TypeError](inner.processLevel(inner.level, impossible, SubClauses.empty))
+
+  test("hoisting a returned quantifier preserves the free type of a function parameter"):
+    val result = TLam(TVar(a), TUniv(a, TLam(TVar(a), TVar(a))))
+    val exported = inner.processLevel(inner.level, result, SubClauses.empty)
+    for arg <- List(int, str) do
+      val expected = TLam(arg, TLam(int, int))
+      assert(accepts(exported, arg, TTop, expected))
+      assert(!accepts(exported, if arg == int then str else int, TTop, expected))
+
+  test("two opened sibling binders of the same name have independent witnesses"):
+    val right = TUniv(x, TConstrained(TVar(x), Constraint(str, Direction.Sub, TVar(x))))
+    val left = TUniv(x, TConstrained(TVar(x), Constraint(int, Direction.Sub, TVar(x))))
+    val union = TJointType(JointMode.Union, left, right)
+    // Opening through a guard can interleave the two binders and their guards.
+    val declarations = union.hoistCtx(using inner).unwrapCtx._2.elems.collect:
+      case UnsolvedClause.Var(v) => v
+    assert(declarations.size == 2 && declarations.distinct == declarations)
+    val exported = inner.processLevel(inner.level, union, SubClauses.empty)
+    assert(accepts(exported, int, str, TJointType(JointMode.Union, int, str)))
+    assert(!accepts(exported, int, str, int))

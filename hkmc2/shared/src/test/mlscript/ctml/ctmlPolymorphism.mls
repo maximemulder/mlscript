@@ -83,7 +83,7 @@ val succ = (n, f, x) => f(n(f, x))
 //│ succ: ∀β, γ, δ, ε. {β ≤ δ → ε} ⟹ (β → γ → δ) → β → γ → ε
 
 val four = (succ(succ(zero)))(succ(succ(zero)))
-//│ four: ∀α, β, γ, δ. {α ≥ γ → δ, β ≥ δ, α ≤ (β → δ) ∧ (γ → β)} ⟹ ((β → δ) ∧ (γ → β)) → γ → δ
+//│ four: ∀α, β, γ. {β → γ ≤ (α → γ) ∧ (β → α), α ≥ γ} ⟹ ((α → γ) ∧ (β → α)) → β → γ
 
 four(idInt, 1)
 //│ Int
@@ -104,29 +104,21 @@ four(toText, 1) as Str
 four as (((Int | Str) -> Str) -> Int -> Str)
 //│ ((Int ∨ Str) → Str) → Int → Str
 
-// The helper α lies between γ → δ and both callback arrows. Taking γ = Int and β = Str
-// would require Int → Str ≤ Str → Str. Widening γ lets the same callback handle both inputs.
+// The arguments are the intermediate, input and final result. Taking the input as Int and the
+// intermediate as Str violates Int → Str ≤ Str → Str. The widened input satisfies the guard.
 :te
-four[Int -> Str, Str, Int, Str](toText, 1)
+four[Str, Int, Str](toText, 1)
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Str ≤ (Str → Str) ∧ (Int → Str).
 //│ Typing error tree:
 //│   Int → Str ≤ (Str → Str) ∧ (Int → Str)
 //│     Int → Str ≤ Str → Str
 //│       Str ≤ Int
 
-four[(Int | Str) -> Str, Str, Int | Str, Str](toText, 1)
+four[Str, Int | Str, Str](toText, 1)
 //│ Str
 
-// The first type argument is the helper function itself.
-:te
+// No helper witness is needed at explicit application.
 four[Int, Int, Int](idInt, 1)
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {Int ≥ Int → α, Int ≥ α, Int ≤ (Int → α) ∧ (Int → Int)} ⟹ ((Int → α) ∧ (Int → Int)) → Int → α ≤ (Int → Int) → β.
-//│ Typing error tree:
-//│   ∀α. {Int ≥ Int → α, Int ≥ α, Int ≤ (Int → α) ∧ (Int → Int)} ⟹ ((Int → α) ∧ (Int → Int)) → Int → α ≤ (Int → Int) → β
-//│     {Int ≥ Int → γ, Int ≥ γ, Int ≤ (Int → γ) ∧ (Int → Int)} ⟹ ((Int → γ) ∧ (Int → Int)) → Int → γ ≤ (Int → Int) → β
-//│       Int → γ ≤ Int
-
-four[Int -> Int, Int, Int, Int](idInt, 1)
 //│ Int
 
 // The first application of step can return Bool. The subsequent three accept Bool or Str.
@@ -148,18 +140,17 @@ four(step, 1) as Str
 
 :fixme // FIXME: First-class use also needs the widened input witness.
 four as (FourStep -> Int -> Str)
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ. {α ≥ γ → δ, β ≥ δ, α ≤ (β → δ) ∧ (γ → β)} ⟹ ((β → δ) ∧ (γ → β)) → γ → δ ≤ FourStep → Int → Str.
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ. {β → γ ≤ (α → γ) ∧ (β → α), α ≥ γ} ⟹ ((α → γ) ∧ (β → α)) → β → γ ≤ FourStep → Int → Str.
 //│ Typing error tree:
-//│   ∀α, β, γ, δ. {α ≥ γ → δ, β ≥ δ, α ≤ (β → δ) ∧ (γ → β)} ⟹ ((β → δ) ∧ (γ → β)) → γ → δ ≤ FourStep → Int → Str
-//│     {θ ≥ η → ζ, ε ≥ ζ, θ ≤ (ε → ζ) ∧ (η → ε)} ⟹ ((ε → ζ) ∧ (η → ε)) → η → ζ ≤ FourStep → Int → Str
-//│       {ε ≥ ζ, θ ≤ (ε → ζ) ∧ (η → ε)} ⟹ ((ε → ζ) ∧ (η → ε)) → η → ζ ≤ FourStep → Int → Str
-//│         {θ ≤ (ε → ζ) ∧ (η → ε)} ⟹ ((ε → ζ) ∧ (η → ε)) → η → ζ ≤ FourStep → Int → Str
-//│           ((ε → ζ) ∧ (η → ε)) → η → ζ ≤ FourStep → Int → Str
-//│             η → ζ ≤ Int → Str
-//│               Int ≤ η
-//│                 Int ≤ Bool ∨ Str
-//│                   Int ≤ Bool
-//│                   Int ≤ Str
+//│   ∀α, β, γ. {β → γ ≤ (α → γ) ∧ (β → α), α ≥ γ} ⟹ ((α → γ) ∧ (β → α)) → β → γ ≤ FourStep → Int → Str
+//│     {ζ → ε ≤ (δ → ε) ∧ (ζ → δ), δ ≥ ε} ⟹ ((δ → ε) ∧ (ζ → δ)) → ζ → ε ≤ FourStep → Int → Str
+//│       {δ ≥ ε} ⟹ ((δ → ε) ∧ (ζ → δ)) → ζ → ε ≤ FourStep → Int → Str
+//│         ((δ → ε) ∧ (ζ → δ)) → ζ → ε ≤ FourStep → Int → Str
+//│           ζ → ε ≤ Int → Str
+//│             Int ≤ ζ
+//│               Int ≤ Bool ∨ Str
+//│                 Int ≤ Bool
+//│                 Int ≤ Str
 
-four[(Int | Bool | Str) -> Str, Bool | Str, Int | Bool | Str, Str](step, 1)
+four[Bool | Str, Int | Bool | Str, Str](step, 1)
 //│ Str

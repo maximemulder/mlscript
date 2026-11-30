@@ -21,6 +21,30 @@ levels: solving, wrapping constraints, and quantifying the remaining variables b
   and eliminates branch-local variables before the join nests them in guards at both polarities.
   There is no result type at this boundary, so elimination uses `TTop` as an empty observation.
 
+Each branch projection fixes the caller and preserves the existence of its own private witnesses.
+The join then forms rows for the surviving declarations. Row construction itself observes which
+variables have bounds. For left branch `Int ≤ X ≤ B` with private `X`, and right branch
+`Str ≤ B`, projecting first yields `B ≥ Int ∩ Str`. At `B = ⊥` this row holds. Constructing
+rows for both `X` and `B` first would guard their bounds by each other, leaving no valid `X`
+there. The finite-model test exercises both computations. Comparing the order matters because
+the Scala join omits each variable's own bound from its guard.
+
+At the final wrap of a level, `packageLevel` projects a remaining private variable that occurs
+only as an independent interval. For `L ≤ H ≤ U` with no other use of `H`, it exports the single
+guard `L ≤ U`, even when both endpoints are compound types. Any old witness entails this guard
+by transitivity, and choosing `H = L` recovers the old interval. Scanning restarts at the oldest
+remaining declaration after each removal. Declarations belonging to an outer level, and
+identities protected by effective level, survive. Quantified endpoints keep their intermediate
+witness for subsequent solver instantiation, including the recursive producer in Nofib
+`constraints`. The inner wrap feeds a second open simplification and uses its ordinary clauses.
+
+Opening the returned type gives every hoisted binder a name distinct from free variables of
+the input, caller declarations and other opened binders. This preserves, for example, the free
+parameter in `A → (∀A. A → A)`. Hoisting then solving guards is a separate inference step.
+For a false guard `C`, moving `C` out of `Int → (C ⇒ Str)` changes a function type into top.
+The level solver enforces guards exposed as obligations. The equivalence of private interval
+projection does not justify applying this inference step as a type equivalence.
+
 ## Variable transformations
 
 For one step fix every other variable and choose one witness for the private variable `X`.

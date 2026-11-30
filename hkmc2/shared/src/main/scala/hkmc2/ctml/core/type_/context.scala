@@ -1,5 +1,10 @@
 package hkmc2.ctml.core.type_
 
+import scala.collection.mutable
+
+import hkmc2.ctml.core.structural.getVars
+import hkmc2.ctml.core.type_.impls.substitute.substitute
+import hkmc2.ctml.core.var_.newFreshVarName
 import hkmc2.ctml.core.context.*
 import hkmc2.ctml.core.makeConstrainedType
 import hkmc2.ctml.core.clauses.*
@@ -9,10 +14,15 @@ import hkmc2.ctml.types.*
 import hkmc2.ctml.utils.*
 
 extension (type_ : Type)
-  /** Hoist the contextual information (quantified variables and constraints) in a type to the top
-   *  level. */
-  def hoistCtx: Type =
-    hoistTypeCtx(type_, identity)
+  /** Give every binder opened at this level its own name. A binder hoisted across a parameter
+   *  or sibling must also preserve that position's free names and the caller declarations. */
+  def hoistCtx(using ctx: SubContext): Type =
+    lazy val names = mutable.Set.from(ctx.clauses.typeVars ++ type_.getVars)
+    /** Reserve a name in the common scope where all hoisted variables will be solved. */
+    def reserve(v: TypeVar): TypeVar =
+      if names.add(v) then v
+      else Iterator.continually(new TypeVar(newFreshVarName(), v.provenance)).find(names.add).get
+    hoistTypeCtx(type_, identity)(using reserve)
 
   /** Unwrap the contextual information (quantified variables and constraints) in the top level of
    *  a type. */
@@ -29,21 +39,25 @@ extension (type_ : Type)
 
   /** Wrap contextual information around a type using universal and constrained types. */
   def wrapCtx(clauses: SubClauses): Type =
-    val constrained = makeConstrainedType(type_, clauses.assertedBounds.map(_.toConstraint))
+    type_.wrapCtx(clauses.typeVars, clauses.assertedBounds.map(_.toConstraint))
 
-    // Ignore variables that do not appear in the wrapped type.
-    val vars = clauses.typeVarDecls.map(_.var_).filter(constrained.containsVar(_))
-
-    vars.foldLeft(constrained)((body, var_) => TUniv(var_, body))
+  /** Guard a body before binding the surviving variables in declaration order. */
+  def wrapCtx(vars: List[TypeVar], guards: List[Constraint]): Type =
+    val constrained = makeConstrainedType(type_, guards)
+    vars.filter(constrained.containsVar).foldLeft(constrained)((body, v) => TUniv(v, body))
 
   /** Quantify/wrap contextual information around a type. */
   def quantifyCtx(clauses: SubClauses): Type =
     type_.wrapCtx(clauses)
 
-private def hoistTypeCtx(type_ : Type, parent: (Type) => Type): Type =
+/** Move leading context through function results and unions, preserving the scopes of binders. */
+private def hoistTypeCtx(type_ : Type, parent: Type => Type)(using reserve: TypeVar => TypeVar)
+    : Type =
   type_ match
     case TUniv(var_, body) =>
-      TUniv(var_, hoistTypeCtx(body, parent))
+      val fresh = reserve(var_)
+      val scoped = if fresh == var_ then body else body.substitute(var_, TVar(fresh))
+      TUniv(fresh, hoistTypeCtx(scoped, parent))
     case TConstrained(body, constraint) =>
       TConstrained(hoistTypeCtx(body, parent), constraint)
     case TLam(param, ret) =>

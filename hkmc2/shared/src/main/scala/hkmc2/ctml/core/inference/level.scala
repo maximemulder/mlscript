@@ -20,9 +20,10 @@ extension (ctx: SubContext)
 
     debug(s"LEVEL CLAUSES (${level}) ${type_} OUT ${outs}")
 
-    val (type1, typeOuts0) = type_.hoistCtx.unwrapCtx
+    val typeCtx = ctx.extend(outs)
+    val (type1, typeOuts0) = type_.hoistCtx(using typeCtx).unwrapCtx
 
-    val typeOuts1 = solve(typeOuts0)(using ctx.extend(outs)).summarizeBounds()
+    val typeOuts1 = solve(typeOuts0)(using typeCtx).summarizeBounds()
 
     debug(s"LEVEL UNWRAP ${type1} OUT ${typeOuts1}")
 
@@ -35,7 +36,7 @@ extension (ctx: SubContext)
         .toSet
     )
 
-    val (type2, typeOuts2) = ctx.extend(outs).simplifyLevel(type1, level, typeOuts1)(using noInlineVars)
+    val (type2, typeOuts2) = typeCtx.simplifyLevel(type1, level, typeOuts1)(using noInlineVars)
 
     debug(s"LEVEL SIMPLIFY TYPE ${type2} OUT ${typeOuts2}")
 
@@ -50,7 +51,7 @@ extension (ctx: SubContext)
     if config.checkUnsolvableConstreds then
       checkUnsolvableConstreds(type4, outs4)(using ctx)
 
-    val type5 = type4.wrapCtx(outs4)
+    val type5 = type4.packageLevel(outs4, level, noInlineVars)
 
     debug(s"LEVEL RESULT ${type5}")
 

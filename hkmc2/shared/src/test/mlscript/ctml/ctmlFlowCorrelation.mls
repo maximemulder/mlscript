@@ -50,25 +50,41 @@ g2("Hello")
 fun g3(a) =
   let x = if a is Int then a else "s"
   x + 1
-//│ g3: Int → Int
+//│ g3: ∀α. {α ≤ (¬({Int ≥ α} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)) ∧ Int} ⟹ α → Int
 
 g3(1)
 //│ Int
 
 :te
 g3("Hello")
-//│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ (¬({Int ≥ α} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)) ∧ Int} ⟹ α → Int ≤ Str → β.
 //│ Typing error tree:
-//│   Int → Int ≤ Str → α
-//│     Str ≤ Int
+//│   ∀α. {α ≤ (¬({Int ≥ α} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)) ∧ Int} ⟹ α → Int ≤ Str → β
+//│     {γ ≤ (¬({Int ≥ γ} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)) ∧ Int} ⟹ γ → Int ≤ Str → β
+//│       γ ≤ (¬({Int ≥ γ} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)) ∧ Int
+//│         Str ≤ (¬({Int ≥ γ} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)) ∧ Int
+//│           Str ≤ ¬({Int ≥ γ} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)
+//│             Str ≤ ¬({Int ≥ γ} ⟹ ¬Int)
+//│               γ ≤ Int
+//│                 Str ≤ Int
+//│             Str ≤ ¬({Int ≥ Str} ⟹ Int)
+//│               Str ≤ Int
 
 :te
 g3(int_or_string)
-//│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ (Int ∨ Str) → α.
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ (¬({Int ≥ α} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)) ∧ Int} ⟹ α → Int ≤ (Int ∨ Str) → β.
 //│ Typing error tree:
-//│   Int → Int ≤ (Int ∨ Str) → α
-//│     Int ∨ Str ≤ Int
-//│       Str ≤ Int
+//│   ∀α. {α ≤ (¬({Int ≥ α} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)) ∧ Int} ⟹ α → Int ≤ (Int ∨ Str) → β
+//│     ∀α. {α ≤ (¬({Int ≥ α} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)) ∧ Int} ⟹ α → Int ≤ Str → β
+//│       {γ ≤ (¬({Int ≥ γ} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)) ∧ Int} ⟹ γ → Int ≤ Str → β
+//│         γ ≤ (¬({Int ≥ γ} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)) ∧ Int
+//│           Str ≤ (¬({Int ≥ γ} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)) ∧ Int
+//│             Str ≤ ¬({Int ≥ γ} ⟹ ¬Int) ∨ ¬({Int ≥ Str} ⟹ Int)
+//│               Str ≤ ¬({Int ≥ γ} ⟹ ¬Int)
+//│                 γ ≤ Int
+//│                   Str ≤ Int
+//│               Str ≤ ¬({Int ≥ Str} ⟹ Int)
+//│                 Str ≤ Int
 
 // Matches on several parameters
 
@@ -179,7 +195,7 @@ g6(1, "World")
 // Tuples
 
 fun g7(a) = if a is Int then [a, "int"] else [a, 0]
-//│ g7: ∀α, β. {α ≥ ({β ≤ Int} ⟹ ⟨β, Str⟩) ∧ ({β ≤ ¬Int} ⟹ ⟨β, Int⟩), β ≤ ¬({α ≥ ⟨β, Str⟩} ⟹ ¬Int) ∨ ¬({α ≥ ⟨β, Int⟩} ⟹ Int)} ⟹ β → α
+//│ g7: ∀α, β. {β ≥ ({α ≤ Int} ⟹ ⟨α, Str⟩) ∧ ({α ≤ ¬Int} ⟹ ⟨α, Int⟩), α ≤ ¬({β ≥ ⟨α, Str⟩} ⟹ ¬Int) ∨ ¬({β ≥ ⟨α, Int⟩} ⟹ Int)} ⟹ α → β
 
 g7(1)
 //│ ⟨Int, Str⟩
@@ -195,7 +211,7 @@ fun pick(a) = if a is Int then 1 else "s"
 //│ pick: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ α → β
 
 fun g8(a) = if a is Int then pick(a) + 1 else pick(a) ++ "!"
-//│ g8: ∀α, β. {α ≥ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬({β ≤ ¬Int} ⟹ ⊥) ∧ ¬Int} ⟹ Str), β ≤ ¬({α ≥ Int} ⟹ ¬Int) ∨ ¬({α ≥ Str} ⟹ ¬(¬({β ≤ ¬Int} ⟹ ⊥) ∧ ¬Int))} ⟹ β → α
+//│ g8: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬({α ≤ ¬Int} ⟹ ⊥) ∧ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ ¬(¬({α ≤ ¬Int} ⟹ ⊥) ∧ ¬Int))} ⟹ α → β
 
 g8(1)
 //│ Int

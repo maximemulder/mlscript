@@ -22,19 +22,13 @@ final class TypePolarityApplicator[T[+_], B[+_], P <: PolarityParams[P]](
           first.apply(ret, params),
           params,
         )
-      // case TConstrained(body, constraint) =>
-      //   last.constrained(
-      //     first.apply(body, params),
-      //     first.apply(constraint, params.setPolarity(!params.pol)),
-      //     params,
-      //   )
       case _ =>
         next.apply(type_, params)
 
   override def apply(constraint: Constraint, params: P)(using first: TypeApplicator[T, B, P]): B[Constraint] =
     last.constraint(
-      first.apply(constraint.left, params.setPolarity(constraint.dir.rightPol)),
+      first.apply(constraint.left, params.setPolarity(constraint.guardLeftPol(params.pol))),
       constraint.dir,
-      first.apply(constraint.right, params.setPolarity(constraint.dir.leftPol)),
+      first.apply(constraint.right, params.setPolarity(constraint.guardRightPol(params.pol))),
       params,
     )

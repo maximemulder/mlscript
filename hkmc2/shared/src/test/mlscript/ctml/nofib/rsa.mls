@@ -112,6 +112,46 @@ hash(LCons(97, LNil()))
 //│                           θ ≤ ⊥
 //│                             LNil ≤ ⊥
 
+/** Form a single block to check the element type flowing through the nonempty branch. */
+fun singleBlock(xs) = if xs is LNil() then LNil() else LCons(take(1, xs), LNil())
+//│ singleBlock: ∀α, β, γ. {β ≥ ({α ≤ LNil} ⟹ LNil) ∧ ({α ≤ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) ∧ ¬LNil} ⟹ (LCons ∧ {head: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y}) ∧ {tail: LNil}), α ≤ ¬({β ≥ LNil} ⟹ ¬LNil) ∨ ¬({β ≥ (LCons ∧ {head: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y}) ∧ {tail: LNil}} ⟹ ¬((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) ∧ ¬LNil))} ⟹ α → β
+
+singleBlock(LNil()) as LNil
+head(singleBlock(LCons("a", LNil()))) as ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X)
+//│ LNil
+//│ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
+
+:te
+head(singleBlock(LCons("a", LNil()))) as ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X)
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X.
+//│ Typing error tree:
+//│   α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│     ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│       ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ {γ ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: γ})} ⟹ γ
+//│         ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ γ
+//│           ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ LNil
+//│             {δ ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ})} ⟹ δ ≤ LNil
+//│               δ ≤ LNil
+//│                 LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ}) ≤ LNil
+//│                   (LCons ∧ {head: β}) ∧ {tail: δ} ≤ LNil
+//│                     LCons ∧ {head: β} ≤ LNil
+//│                       LCons ≤ LNil
+//│                       {head: β} ≤ LNil
+//│                         β ≤ ⊥
+//│                           ε ≤ ⊥
+//│                             Str ≤ ⊥
+//│                     {tail: δ} ≤ LNil
+//│                       δ ≤ ⊥
+//│                         LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ}) ≤ ⊥
+//│                           LNil ≤ ⊥
+//│           ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ (LCons ∧ {head: Int}) ∧ {tail: γ}
+//│             ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ LCons ∧ {head: Int}
+//│               ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ LCons
+//│                 {ζ ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: ζ})} ⟹ ζ ≤ LCons
+//│                   ζ ≤ LCons
+//│                     LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: ζ}) ≤ LCons
+//│                       LNil ≤ LCons
+
 /** Split the plaintext into consecutive blocks of the requested width. */
 fun collect(n, xs) = if
   n === 0 then LNil()

@@ -52,9 +52,9 @@ would treat every variable as unobserved and could lose relations needed by the 
   from the replacement before substitution would lose that obligation. Bound lookups must respect
   the temporary overrides.
 - Polarity selects the lower bound at a positive occurrence and the upper bound at a negative
-  occurrence. Negations and function parameters reverse polarity. Constraints use the polarities
-  of their subtyping direction independently of the enclosing type's polarity; changes to these
-  conventions must agree with the analyses in `type_/impls` and `structural/getVarDeps.scala`.
+  occurrence. Negations and function parameters reverse polarity. In a constrained type `{L ≤ U} ⇒ B`, L and B
+  inherit the enclosing polarity and U has the opposite polarity. This applies to occurrence
+  analysis, dependency tracking, and substitution.
 
 ## Rebuilding types
 

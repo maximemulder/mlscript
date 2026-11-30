@@ -111,8 +111,6 @@ private def getTypeDeps(type_ : Type, pol: Polarity, direct: Boolean): VarDeps =
     case TUniv(var_, body) =>
       getTypeDeps(body, pol, false) - var_
     case TConstrained(body, constraint) =>
-      getConstraintDeps(constraint, false) ++ getTypeDeps(body, pol, false)
-
-private def getConstraintDeps(constraint: Constraint, direct: Boolean): VarDeps =
-  getTypeDeps(constraint.left, constraint.dir.rightPol, direct) ++
-    getTypeDeps(constraint.right, constraint.dir.leftPol, direct)
+      getTypeDeps(constraint.left, constraint.guardLeftPol(pol), false) ++
+        getTypeDeps(constraint.right, constraint.guardRightPol(pol), false) ++
+        getTypeDeps(body, pol, false)

@@ -50,8 +50,8 @@ private[subtyping] def leastCarrierInstances(scheme: TUniv): Option[CarrierInsta
     case TLam(p, r) => occursOnly(p, x, !pol) && occursOnly(r, x, pol)
     case TUniv(y, t) => y == x || occursOnly(t, x, pol)
     case TConstrained(t, g) =>
-      occursOnly(t, x, pol) && occursOnly(g.left, x, pol * g.dir.rightPol) &&
-        occursOnly(g.right, x, pol * g.dir.leftPol)
+      occursOnly(t, x, pol) && occursOnly(g.left, x, g.guardLeftPol(pol)) &&
+        occursOnly(g.right, x, g.guardRightPol(pol))
     case _ => t.components.forall(occursOnly(_, x, pol))
 
   val carriers = variables.distinct.collect:

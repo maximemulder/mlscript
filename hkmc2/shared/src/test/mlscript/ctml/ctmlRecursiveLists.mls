@@ -263,3 +263,9 @@ fun inferredLength(xs: IntList): Int = if xs is
 // FIXME: Inferring this recursive producer with a result ascription exceeds 30 seconds.
 // fun inferredRange(a: Int, b: Int): IntList =
 //   if a == b then LNil() else LCons(a, inferredRange(a + 1, b) as IntList)
+
+// Both list types contain LNil, including when their element types are disjoint.
+:breakme // FIXME: Contraposing a negated universal revisits a flexible goal without asserting it.
+:te
+([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) <:< ~([Y restricts (LNil | (LCons & {head: Str} & {tail: Y}))] -> Y)
+//│ OK

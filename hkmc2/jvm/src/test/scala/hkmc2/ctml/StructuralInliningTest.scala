@@ -68,3 +68,20 @@ class StructuralInliningTest extends AnyFunSuite with BeforeAndAfterEach:
         TJointType(direction.jointMode, TVar(owner), seed), BoundKind.Asserted)
       val ctx = SubContext.empty.declTypeVar(owner, TypeVarKind.Flex).extend(bound)
       assert(bound.inline(owner)(using ctx).type_ == seed)
+
+  test("a guard in an arrow domain reverses the bound used for substitution"):
+    val lower = TClass(ClassVar("A"))
+    val upper = TJointType(JointMode.Union, lower, TClass(ClassVar("B")))
+    given SubContext = SubContext.empty.declClass("A", None).declClass("B", None)
+      .declTypeVar(owner, TypeVarKind.Rigid).declTypeVar(alias, TypeVarKind.Flex)
+      .extend(Bound(alias, Direction.Super, lower, BoundKind.Asserted))
+      .extend(Bound(alias, Direction.Sub, upper, BoundKind.Asserted))
+
+    for dir <- Direction.values do
+      /** A guard with the variable in the written left operand of the inequality. */
+      def guarded(value: Type): Type = TConstrained(lower, Constraint(value, dir, TVar(owner)))
+      val (positive, negative) = dir match
+        case Direction.Sub => (lower, upper)
+        case Direction.Super => (upper, lower)
+      assert(guarded(TVar(alias)).inline(alias) == guarded(positive))
+      assert(TLam(guarded(TVar(alias)), lower).inline(alias) == TLam(guarded(negative), lower))

@@ -621,27 +621,28 @@ nofibCharCode(false)
 
 /** Flatten rows with a trailing newline per row. */
 fun inferredUnlines(ls) = concat(map(x => append(x, LCons("\n", LNil())), ls))
-//│ inferredUnlines: ∀α, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y}), α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y
+//│ inferredUnlines: ∀α, β, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β ∨ Str}) ∧ {tail: Y}), β ≥ Str, α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y
 
 inferredUnlines(LCons(LCons("a", LNil()), LCons(LCons("b", LNil()), LNil()))) as StrList
 //│ StrList
 
 :te
 inferredUnlines(LCons("a", LNil()))
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y}), α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y ≤ β → γ.
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β ∨ Str}) ∧ {tail: Y}), β ≥ Str, α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y ≤ γ → δ.
 //│ Typing error tree:
-//│   ∀α, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y}), α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y ≤ β → γ
-//│     ∀α. {α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) ≤ β → γ
-//│       {δ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) ≤ β → γ
-//│         δ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
-//│           ε ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
-//│             Str ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
-//│               Str ≤ {ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ζ})} ⟹ ζ
-//│                 Str ≤ ζ
-//│                   Str ≤ LNil
-//│                   Str ≤ (LCons ∧ {head: Str}) ∧ {tail: ζ}
-//│                     Str ≤ LCons ∧ {head: Str}
-//│                       Str ≤ LCons
+//│   ∀α, β, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β ∨ Str}) ∧ {tail: Y}), β ≥ Str, α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y ≤ γ → δ
+//│     ∀α, β. {Str ≤ β, α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β ∨ Str}) ∧ {tail: Y})} ⟹ Y) ≤ γ → δ
+//│       {Str ≤ ζ, ε ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ ∨ Str}) ∧ {tail: Y})} ⟹ Y) ≤ γ → δ
+//│         {ε ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ ∨ Str}) ∧ {tail: Y})} ⟹ Y) ≤ γ → δ
+//│           ε ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X
+//│             η ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X
+//│               Str ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X
+//│                 Str ≤ {θ ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: θ})} ⟹ θ
+//│                   Str ≤ θ
+//│                     Str ≤ LNil
+//│                     Str ≤ (LCons ∧ {head: ζ}) ∧ {tail: θ}
+//│                       Str ≤ LCons ∧ {head: ζ}
+//│                         Str ≤ LCons
 
 :fixme // FIXME: Inference with trusted append rejects a nonempty list of lists.
 /** Flatten a list of lists in source order. */

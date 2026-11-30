@@ -5,6 +5,13 @@ import hkmc2.ctml.utils.given
 
 /** A subtyping constraint. */
 case class Constraint(val left: Type, val dir: Direction, val right: Type):
+  /** Polarity of the written left operand in a guarded type. In `{L ≤ U} ⟹ B`, enlarging L
+   *  strengthens the guard and widens the type, so L has the polarity of the enclosing type. */
+  def guardLeftPol(pol: Polarity): Polarity = pol * dir.rightPol
+
+  /** Polarity of the written right operand, opposite to that of the written left operand. */
+  def guardRightPol(pol: Polarity): Polarity = pol * dir.leftPol
+
   override def toString: String =
     this.show
 

@@ -105,16 +105,13 @@ private def inlineUniv(univ: TUniv, var_ : TypeVar, pol: Polarity)(using ctx: Su
 /** Inline in a constrained type and its guard. */
 private def inlineConstrained(constrained: TConstrained, var_ : TypeVar, pol: Polarity)(using ctx: SubContext): Type =
   val newBody = inlineType(constrained.body, var_, pol)
-  val newConstraint = inlineConstraint(constrained.constraint, var_)
+  val guard = constrained.constraint
+  val newConstraint = Constraint(
+    inlineType(guard.left, var_, guard.guardLeftPol(pol)),
+    guard.dir,
+    inlineType(guard.right, var_, guard.guardRightPol(pol)),
+  )
   if newBody == constrained.body && newConstraint == constrained.constraint then
     constrained
   else
     simplifyConstrained(newBody, newConstraint)
-
-/** Inline a variable in a constraint using the current direction-based polarity convention. */
-private def inlineConstraint(constraint: Constraint, var_ : TypeVar)(using ctx: SubContext): Constraint =
-  Constraint(
-    inlineType(constraint.left, var_, constraint.dir.rightPol),
-    constraint.dir,
-    inlineType(constraint.right, var_, constraint.dir.leftPol),
-  )

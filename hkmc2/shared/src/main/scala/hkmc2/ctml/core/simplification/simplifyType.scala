@@ -4,7 +4,7 @@ import hkmc2.ctml.core.*
 import hkmc2.ctml.core.context.*
 import hkmc2.ctml.core.subtyping.*
 import hkmc2.ctml.core.var_.*
-import hkmc2.ctml.core.structural.sameTypeSyntax
+import hkmc2.ctml.core.structural.{hasVar, sameTypeSyntax}
 import hkmc2.ctml.types.*
 
 /** Implementation of semantic type simplification. */
@@ -80,6 +80,16 @@ private def redundantJointOperand(
 
 /** Simplify a universal type after its parameter and return type have already been simplified. */
 private[simplification] def simplifyUniv(var_ : TypeVar, body: Type)(using ctx: SubContext, noInlineVars: NoInlineVars): Type =
+  // The intersection of all supertypes of L is L itself: every instance contains L, and
+  // choosing X = L attains it. A recursive lower bound depends on X and must stay quantified.
+  body match
+    case TConstrained(TVar(`var_`), guard) =>
+      val (lower, upper) = guard.dir match
+        case Direction.Sub => (guard.left, guard.right)
+        case Direction.Super => (guard.right, guard.left)
+      if upper == TVar(var_) && !lower.hasVar(var_) then return lower
+    case _ => ()
+
   val dependencies = nestedGuardDependencies(body)
   if noInlineVars.contains(var_) || dependencies.contains(var_) then
     return TUniv(var_, body)

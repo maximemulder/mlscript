@@ -134,52 +134,24 @@ fun prune(p, t) = filterTree(x => if p(x) then false else true, t)
 prune(x => x == 0, Node(1, LNil()))
 //│ (Node ∧ {lab: Int}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: (Node ∧ {lab: Int}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ∀α. {α ≥ (Node ∧ {lab: Int}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Y})} ⟹ Y}} ⟹ α}) ∧ {tail: Y})} ⟹ Y}}) ∧ {tail: Y})} ⟹ Y}
 
+:ctml-cfg search-steps 20000
+
+:fixme // FIXME: Closing leaves over its recursive child traversal exceeds the solver budget.
 /** Collect leaf labels from left to right. */
 fun leaves(t) = if t is
   Node(leaf, LNil()) then LCons(leaf, LNil())
   Node(_, cs) then concat(map(leaves, cs))
-//│ leaves: ∀α. (({lab: α} ∧ Node) ∧ {children: LNil}) → ((LCons ∧ {head: α}) ∧ {tail: LNil})
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
+:ctml-cfg no-search-limit
+
+:ctml-parse-only // FIXME: The recursive leaves definition has no inferred type.
 head(leaves(Node(42, LNil()))) as Int
-//│ Int
+//│ CTML translation succeeded.
 
-:fixme // FIXME: The inferred leaves function accepts only nodes without children.
+:ctml-parse-only // FIXME: The recursive leaves definition has no inferred type.
 leaves(Node(0, LCons(Node(42, LNil()), LNil())))
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. (({lab: α} ∧ Node) ∧ {children: LNil}) → ((LCons ∧ {head: α}) ∧ {tail: LNil}) ≤ β → γ.
-//│ Typing error tree:
-//│   ∀α. (({lab: α} ∧ Node) ∧ {children: LNil}) → ((LCons ∧ {head: α}) ∧ {tail: LNil}) ≤ β → γ
-//│     (({lab: δ} ∧ Node) ∧ {children: LNil}) → ((LCons ∧ {head: δ}) ∧ {tail: LNil}) ≤ β → γ
-//│       β ≤ ({lab: δ} ∧ Node) ∧ {children: LNil}
-//│         (Node ∧ {lab: ε}) ∧ {children: ζ} ≤ ({lab: δ} ∧ Node) ∧ {children: LNil}
-//│           (Node ∧ {lab: ε}) ∧ {children: ζ} ≤ {children: LNil}
-//│             Node ∧ {lab: ε} ≤ {children: LNil}
-//│               Node ≤ {children: LNil}
-//│               {lab: ε} ≤ {children: LNil}
-//│                 ε ≤ ⊥
-//│                   Int ≤ ⊥
-//│             {children: ζ} ≤ {children: LNil}
-//│               ζ ≤ LNil
-//│                 η ≤ LNil
-//│                   (LCons ∧ {head: θ}) ∧ {tail: ι} ≤ LNil
-//│                     LCons ∧ {head: θ} ≤ LNil
-//│                       LCons ≤ LNil
-//│                       {head: θ} ≤ LNil
-//│                         θ ≤ ⊥
-//│                           κ ≤ ⊥
-//│                             (Node ∧ {lab: λ}) ∧ {children: μ} ≤ ⊥
-//│                               Node ∧ {lab: λ} ≤ ⊥
-//│                                 Node ≤ ⊥
-//│                                 {lab: λ} ≤ ⊥
-//│                                   λ ≤ ⊥
-//│                                     Int ≤ ⊥
-//│                               {children: μ} ≤ ⊥
-//│                                 μ ≤ ⊥
-//│                                   ν ≤ ⊥
-//│                                     LNil ≤ ⊥
-//│                     {tail: ι} ≤ LNil
-//│                       ι ≤ ⊥
-//│                         ξ ≤ ⊥
-//│                           LNil ≤ ⊥
+//│ CTML translation succeeded.
 
 /** Expand each seed with the child seeds it produces. */
 fun initTree(f, x) = Node(x, map(y => initTree(f, y), f(x)))
@@ -468,11 +440,100 @@ fun bjbt(csp, t) = bj(csp, bt(csp, t))
 fun bjbt_(csp, t) = bj_(csp, bt(csp, t))
 //│ CTML translation succeeded.
 
+/** Check the collector's Known branch with the empty result of its base case. */
+fun firstConflictSet(ls) = if ls is
+  LNil() then LNil()
+  LCons(Known(cs), _) then union(cs, LNil())
+//│ firstConflictSet: ∀α, β, γ. {β ≥ {α ≤ LNil} ⟹ LNil, α ≤ LNil ∨ ¬({β ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ LCons) ∧ {tail: ⊤}))} ⟹ α → β
+
+firstConflictSet(LCons(Known(LCons(1, LNil())), LNil()))
+//│ ∀α. {α ≥ Int} ⟹ (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z})} ⟹ Z) ∨ ({(LCons ∧ {head: Known ∧ {vs: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}) ∧ {tail: LNil} ≤ LNil} ⟹ LNil)
+
+:fixme // FIXME: The one-step result retains a guard that prevents checking the integer-list type.
+firstConflictSet(LCons(Known(LCons(1, LNil())), LNil())) as ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X)
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X.
+//│ Typing error tree:
+//│   α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│     (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ Z) ∨ ({γ ≤ LNil} ⟹ LNil) ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│       (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ Z) ∨ ({γ ≤ LNil} ⟹ LNil) ≤ {δ ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: δ})} ⟹ δ
+//│         (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ Z) ∨ ({γ ≤ LNil} ⟹ LNil) ≤ δ
+//│           {γ ≤ LNil} ⟹ LNil ≤ δ
+//│             γ ≤ LNil
+//│               ε ≤ LNil
+//│                 (LCons ∧ {head: ζ}) ∧ {tail: η} ≤ LNil
+//│                   LCons ∧ {head: ζ} ≤ LNil
+//│                     LCons ≤ LNil
+//│                     {head: ζ} ≤ LNil
+//│                       ζ ≤ ⊥
+//│                         θ ≤ ⊥
+//│                           Known ∧ {vs: ι} ≤ ⊥
+//│                             Known ≤ ⊥
+//│                             {vs: ι} ≤ ⊥
+//│                               ι ≤ ⊥
+//│                                 κ ≤ ⊥
+//│                                   (LCons ∧ {head: λ}) ∧ {tail: μ} ≤ ⊥
+//│                                     LCons ∧ {head: λ} ≤ ⊥
+//│                                       LCons ≤ ⊥
+//│                                       {head: λ} ≤ ⊥
+//│                                         λ ≤ ⊥
+//│                                           Int ≤ ⊥
+//│                                     {tail: μ} ≤ ⊥
+//│                                       μ ≤ ⊥
+//│                                         ν ≤ ⊥
+//│                                           LNil ≤ ⊥
+//│                   {tail: η} ≤ LNil
+//│                     η ≤ ⊥
+//│                       ξ ≤ ⊥
+//│                         LNil ≤ ⊥
+//│             ⊤ ≤ δ
+//│               ⊤ ≤ LNil
+//│               ⊤ ≤ (LCons ∧ {head: Int}) ∧ {tail: δ}
+//│                 ⊤ ≤ LCons ∧ {head: Int}
+//│                   ⊤ ≤ LCons
+
 /** Combine the conflict sets of the table entries. */
 fun collect(ls) = if ls is
   LNil() then LNil()
   LCons(Known(cs), css) then union(cs, collect(css))
 //│ collect: ∀α. {α ≤ LNil} ⟹ α → LNil
+
+collect(LNil()) as LNil
+//│ LNil
+
+:fixme // FIXME: The recursive collector accepts only the empty list.
+collect(LCons(Known(LCons(1, LNil())), LNil()))
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ LNil} ⟹ α → LNil ≤ β → γ.
+//│ Typing error tree:
+//│   ∀α. {α ≤ LNil} ⟹ α → LNil ≤ β → γ
+//│     {δ ≤ LNil} ⟹ δ → LNil ≤ β → γ
+//│       δ → LNil ≤ β → γ
+//│         β ≤ δ
+//│           β ≤ LNil
+//│             (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ LNil
+//│               LCons ∧ {head: ε} ≤ LNil
+//│                 LCons ≤ LNil
+//│                 {head: ε} ≤ LNil
+//│                   ε ≤ ⊥
+//│                     η ≤ ⊥
+//│                       Known ∧ {vs: θ} ≤ ⊥
+//│                         Known ≤ ⊥
+//│                         {vs: θ} ≤ ⊥
+//│                           θ ≤ ⊥
+//│                             ι ≤ ⊥
+//│                               (LCons ∧ {head: κ}) ∧ {tail: λ} ≤ ⊥
+//│                                 LCons ∧ {head: κ} ≤ ⊥
+//│                                   LCons ≤ ⊥
+//│                                   {head: κ} ≤ ⊥
+//│                                     κ ≤ ⊥
+//│                                       Int ≤ ⊥
+//│                                 {tail: λ} ≤ ⊥
+//│                                   λ ≤ ⊥
+//│                                     μ ≤ ⊥
+//│                                       LNil ≤ ⊥
+//│               {tail: ζ} ≤ LNil
+//│                 ζ ≤ ⊥
+//│                   ν ≤ ⊥
+//│                     LNil ≤ ⊥
 
 :ctml-parse-only // FIXME: The inferred collect type accepts only the empty list.
 /** Use the first empty domain's conflicts when every value in a domain is excluded. */

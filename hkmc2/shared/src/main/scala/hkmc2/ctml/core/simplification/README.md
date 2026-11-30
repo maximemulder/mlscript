@@ -14,7 +14,9 @@ levels: solving, wrapping constraints, and quantifying the remaining variables b
   Clauses store the most recent declarations first; candidates are tried from the oldest one.
   Each successful step removes a declaration, so the iteration terminates.
 - `Type.simplify` recursively simplifies type constructors under a context. Constrained bodies
-  are simplified assuming their guard; the guard itself is simplified in the ambient context.
+  use the consequences of assuming their guard. A guard with two possible solutions may entail
+  neither solution individually. Each endpoint and any decision to remove the guard are checked
+  in the ambient context.
 - `eliminateLocalVars` prepares branch clauses for a context join. It discards effective bounds
   and eliminates branch-local variables before the join nests them in guards at both polarities.
   There is no result type at this boundary, so elimination uses `TTop` as an empty observation.
@@ -52,15 +54,20 @@ would treat every variable as unobserved and could lose relations needed by the 
   from the replacement before substitution would lose that obligation. Bound lookups must respect
   the temporary overrides.
 - Polarity selects the lower bound at a positive occurrence and the upper bound at a negative
-  occurrence. Negations and function parameters reverse polarity. In a constrained type `{L ≤ U} ⇒ B`, L and B
-  inherit the enclosing polarity and U has the opposite polarity. This applies to occurrence
-  analysis, dependency tracking, and substitution.
+  occurrence. Negations and function parameters reverse polarity. In a constrained type
+  `{L ≤ U} ⇒ B`, L and B inherit the enclosing polarity and U has the opposite polarity.
+  This applies to occurrence analysis, dependency tracking, and substitution.
 
 ## Rebuilding types
 
 The `make*Type` constructors in `core/constraint.scala` perform local normalization. Simplification
 uses them directly where that is sufficient. Context-dependent rules for joints, quantifiers, and
 constraints are shared by recursive simplification and inlining.
+
+A universal introduces a fresh rigid variable. If its name is already in scope, renaming the
+binder keeps any reference introduced from an ambient bound free. In `∀X. {L ≤ X} ⇒ X`, the
+instance `X = L` attains the lower bound when `X` is absent from `L`. A recursive list bound
+mentions `X` beneath its tail field and must keep that dependency.
 
 A joint is checked for an operand equal to the other operand's effective bound both before and
 after recursively simplifying its operands. The first check preserves the exact shape of the

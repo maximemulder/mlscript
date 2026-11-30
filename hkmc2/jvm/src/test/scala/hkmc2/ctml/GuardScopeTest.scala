@@ -4,8 +4,11 @@ import org.scalatest.funsuite.AnyFunSuite
 
 import hkmc2.ctml.core.*
 import hkmc2.ctml.core.simplification.simplify
+import hkmc2.ctml.core.clauses.assertedBounds
+import hkmc2.ctml.core.subtyping.{checkSubtypeResult, subtype, SubtypeCheck}
 import hkmc2.ctml.core.structural.*
-import hkmc2.ctml.core.var_.declTypeVar
+import hkmc2.ctml.core.context.extend
+import hkmc2.ctml.core.var_.{declClass, declTypeVar}
 import hkmc2.ctml.types.*
 
 /** Check binder scope during guard construction and arrow simplification. */
@@ -81,3 +84,105 @@ class GuardScopeTest extends AnyFunSuite:
     val guard = Constraint(TVar(b), Direction.Sub, TClass(ClassVar("Int")))
     assert(makeConstrainedType(body, List(guard)).getVars == Set(b))
     assert(makeConstrainingType(body, List(guard)).getVars == Set(b))
+
+  test("simplifying a body may use only consequences of its guard"):
+    val p = TypeVar("P")
+    val q = TypeVar("Q")
+    val int = TClass(ClassVar("Int"))
+    val str = TClass(ClassVar("Str"))
+    given SubContext = SubContext.empty.declClass("Int", None).declClass("Str", None)
+      .declTypeVar(p, TypeVarKind.Flex).declTypeVar(q, TypeVarKind.Flex)
+    // The outer guard holds if P ≤ Int *or* Q ≤ Str. Neither disjunct alone is entailed.
+    val left = TConstrained(TBot, Constraint(TVar(p), Direction.Sub, int))
+    val right = TNeg(TConstrained(TBot, Constraint(TVar(q), Direction.Sub, str)))
+    val before = TConstrained(TJointType(JointMode.Inter, TVar(p), int),
+      Constraint(left, Direction.Sub, right))
+    val after = before.simplify()
+    for pv <- subsets; qv <- subsets do
+      val env = Map(p -> pv, q -> qv)
+      assert(denote(after, env) == denote(before, env), s"P=$pv Q=$qv $before became $after")
+
+  test("a universal binder shadows an ambient variable with the same name and bounds"):
+    val x = TypeVar("X")
+    val int = TClass(ClassVar("Int"))
+    given SubContext = SubContext.empty.declClass("Int", None).declTypeVar(x, TypeVarKind.Flex)
+      .extend(Bound(x, Direction.Super, int, BoundKind.Asserted))
+    val before = TUniv(x, TVar(x))
+    val after = before.simplify()
+    assert(denote(after, Map(x -> Set(0))) == denote(before, Map(x -> Set(0))), s"$after")
+
+  test("an unresolved instantiation cannot discharge a guard"):
+    val x = TypeVar("X")
+    val n = TUniv(x, TConstrained(TVar(x), Constraint(TNeg(TVar(x)), Direction.Sub, TVar(x))))
+    given SubContext = SubContext.empty
+    assert(denote(n, Map.empty) == universe)
+    val before = TConstrained(TBot, Constraint(n, Direction.Sub, TNeg(n)))
+    val after = before.simplify()
+    assert(denote(after, Map.empty) == denote(before, Map.empty), s"$before became $after")
+    assert(checkSubtypeResult(n, TNeg(n)) != SubtypeCheck.Proven)
+
+  test("a repeated receipt goal records the missing bound during required solving"):
+    val x = TypeVar("X")
+    val a = TypeVar("A")
+    val base = SubContext.empty.declTypeVar(x, TypeVarKind.Flex).declTypeVar(a, TypeVarKind.Rigid)
+    val receipt = TNeg(TConstrained(TBot, Constraint(TVar(a), Direction.Sub, TBot)))
+    for (sub, sup, dir) <- List((TVar(x), receipt, Direction.Sub),
+        (receipt, TVar(x), Direction.Super)) do
+      val ctx = base.mapTrail(_.add(sub, sup))
+      assert(subtype(sub, sup)(using ctx).assertedBounds.contains(
+        Bound(x, dir, receipt, BoundKind.Asserted)))
+
+  test("a quantified identity has a checked witness at a higher-rank argument"):
+    val a = TypeVar("A")
+    val b = TypeVar("B")
+    val id = TUniv(a, TLam(TVar(a), TVar(a)))
+    val target = TUniv(b, TLam(id, TLam(TVar(b), TVar(b))))
+    given SubContext = SubContext.empty
+    assert(checkSubtypeResult(id, target) == SubtypeCheck.Proven)
+    assert(TJointType(JointMode.Union, id, target).simplify() == target)
+
+  test("a guard supports absorption in its body and requires independent evidence to leave"):
+    val x = TypeVar("X")
+    val int = TClass(ClassVar("Int"))
+    val c = Constraint(TVar(x), Direction.Sub, int)
+    val joint = TJointType(JointMode.Inter, TVar(x), int)
+    for kind <- TypeVarKind.values do
+      val ctx = SubContext.empty.declClass("Int", None).declTypeVar(x, kind)
+      assert(joint.simplify()(using ctx) == joint)
+      assert(TConstrained(joint, c).simplify()(using ctx) == TConstrained(TVar(x), c))
+      val bounded = ctx.extend(Bound(x, Direction.Sub, int, BoundKind.Asserted))
+      assert(TConstrained(joint, c).simplify()(using bounded) == TVar(x))
+
+  test("a recursive upper or lower guard keeps the component that implies its sibling"):
+    val x = TypeVar("X")
+    val int = TClass(ClassVar("Int"))
+    given SubContext = SubContext.empty.declClass("Int", None).declTypeVar(x, TypeVarKind.Flex)
+    for dir <- Direction.values do
+      val keep = Constraint(TVar(x), dir, int)
+      // When the independent bound holds, its receipt is top and its guard with bottom is bottom.
+      val condition = TConstrained(TBot, keep)
+      val recursive = if dir == Direction.Sub then TNeg(condition) else condition
+      for (a, b) <- List((int, recursive), (recursive, int)) do
+        val joint = TJointType(dir.jointMode, a, b)
+        for written <- List(Constraint(TVar(x), dir, joint), Constraint(joint, !dir, TVar(x))) do
+          val expected = if written.dir == dir then keep else Constraint(int, !dir, TVar(x))
+          assert(written.simplify() == expected)
+
+  test("quantified guards preserve their meaning at all assignments in the finite model"):
+    val x = TypeVar("X")
+    val p = TypeVar("P")
+    val int = TClass(ClassVar("Int"))
+    given SubContext = SubContext.empty.declClass("Int", None).declTypeVar(p, TypeVarKind.Rigid)
+    val variable = TVar(x)
+    val quantified = for
+      endpoint <- List(TVar(p), int, TNeg(variable))
+      dir <- Direction.values.toList
+      body <- List(variable, TNeg(variable))
+    yield TUniv(x, TConstrained(body, Constraint(endpoint, dir, variable)))
+
+    for lower <- quantified; upper <- quantified; target <- List(upper, TNeg(upper)) do
+      val before = TConstrained(TBot, Constraint(lower, Direction.Sub, target))
+      val after = before.simplify()
+      for pv <- subsets do
+        val env = Map(p -> pv)
+        assert(denote(after, env) == denote(before, env), s"P=$pv: $before became $after")

@@ -140,7 +140,7 @@ data class Board(a: Int, b: Int, c: Delayed & {resume: () -> [Int, Int]}, d: Tra
 
 /** Start the trail at the given square. */
 fun createBoard(x, t) = Board(x, 1, delay(() => t), LCons(t, LNil()))
-//│ createBoard: ∀α, β. {β ≤ ¬({β ≤ ⟨Int, Int⟩} ⟹ ⊥) ∧ ⟨Int, Int⟩, α ≤ Int} ⟹ α → β → ((((Board ∧ {a: α}) ∧ {b: Int}) ∧ {c: Delayed ∧ {resume: Unit → β}}) ∧ {d: (LCons ∧ {head: β}) ∧ {tail: LNil}})
+//│ createBoard: ∀α, β. {β ≤ ⟨Int, Int⟩, α ≤ Int} ⟹ α → β → ((((Board ∧ {a: α}) ∧ {b: Int}) ∧ {c: Delayed ∧ {resume: Unit → β}}) ∧ {d: (LCons ∧ {head: β}) ∧ {tail: LNil}})
 
 /** Read the board size. */
 fun sizeBoard(b) = if b is Board(a, count, first, trail) then a
@@ -280,7 +280,7 @@ fun move(d, xy) = if xy is [x, y] and d is
 fun startTour(st, size) =
   if intMod(size, 2) === 0 then createBoard(size, st)
   else raiseError("Tour doesnt exist for odd size board")
-//│ startTour: ∀α, β. {α ≤ ¬({α ≤ ⟨Int, Int⟩} ⟹ ⊥) ∧ ⟨Int, Int⟩, β ≤ Int} ⟹ α → β → ((((Board ∧ {a: β}) ∧ {b: Int}) ∧ {c: Delayed ∧ {resume: Unit → α}}) ∧ {d: (LCons ∧ {head: α}) ∧ {tail: LNil}})
+//│ startTour: ∀α, β. {α ≤ ⟨Int, Int⟩, β ≤ Int} ⟹ α → β → ((((Board ∧ {a: β}) ∧ {b: Int}) ∧ {c: Delayed ∧ {resume: Unit → α}}) ∧ {d: (LCons ∧ {head: α}) ∧ {tail: LNil}})
 
 :ctml-parse-only // FIXME: The direction dispatch is translation-only.
 /** Extend the board by moving from its most recent square. */
@@ -536,11 +536,8 @@ createBoard(8, ["one", 1])
 //│   α ≤ ⟨Str, Int⟩ → β
 //│     γ → ((((Board ∧ {a: δ}) ∧ {b: Int}) ∧ {c: Delayed ∧ {resume: Unit → γ}}) ∧ {d: (LCons ∧ {head: γ}) ∧ {tail: LNil}}) ≤ ⟨Str, Int⟩ → β
 //│       ⟨Str, Int⟩ ≤ γ
-//│         ⟨Str, Int⟩ ≤ ¬({γ ≤ ⟨Int, Int⟩} ⟹ ⊥) ∧ ⟨Int, Int⟩
-//│           ⟨Str, Int⟩ ≤ ¬({γ ≤ ⟨Int, Int⟩} ⟹ ⊥)
-//│             γ ≤ ⟨Int, Int⟩
-//│               ⟨Str, Int⟩ ≤ ⟨Int, Int⟩
-//│                 Str ≤ Int
+//│         ⟨Str, Int⟩ ≤ ⟨Int, Int⟩
+//│           Str ≤ Int
 
 :te
 Board(8, 1, delay(() => [1, 1]), LCons([1, 1], LCons("not a square", LNil())))

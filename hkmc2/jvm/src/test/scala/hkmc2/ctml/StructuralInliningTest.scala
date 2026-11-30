@@ -6,6 +6,8 @@ import org.scalatest.funsuite.AnyFunSuite
 import hkmc2.ctml.config.*
 import hkmc2.ctml.core.context.*
 import hkmc2.ctml.core.var_.*
+import hkmc2.ctml.core.structural.{getDeps, getTransDeps, getVars, isAcyclicLookup, PolarVar}
+import hkmc2.ctml.core.type_.impls.getVarPolarities.getVarPolarities
 import hkmc2.ctml.types.*
 
 /** Preserve recursive structural obligations when eliminating an alias in a bound. */
@@ -69,7 +71,7 @@ class StructuralInliningTest extends AnyFunSuite with BeforeAndAfterEach:
       val ctx = SubContext.empty.declTypeVar(owner, TypeVarKind.Flex).extend(bound)
       assert(bound.inline(owner)(using ctx).type_ == seed)
 
-  test("a guard in an arrow domain reverses the bound used for substitution"):
+  test("occurrences, dependencies and substitution agree under a negated or contravariant guard"):
     val lower = TClass(ClassVar("A"))
     val upper = TJointType(JointMode.Union, lower, TClass(ClassVar("B")))
     given SubContext = SubContext.empty.declClass("A", None).declClass("B", None)
@@ -77,11 +79,74 @@ class StructuralInliningTest extends AnyFunSuite with BeforeAndAfterEach:
       .extend(Bound(alias, Direction.Super, lower, BoundKind.Asserted))
       .extend(Bound(alias, Direction.Sub, upper, BoundKind.Asserted))
 
-    for dir <- Direction.values do
-      /** A guard with the variable in the written left operand of the inequality. */
-      def guarded(value: Type): Type = TConstrained(lower, Constraint(value, dir, TVar(owner)))
-      val (positive, negative) = dir match
-        case Direction.Sub => (lower, upper)
-        case Direction.Super => (upper, lower)
-      assert(guarded(TVar(alias)).inline(alias) == guarded(positive))
-      assert(TLam(guarded(TVar(alias)), lower).inline(alias) == TLam(guarded(negative), lower))
+    val contexts: List[(Type => Type, Polarity)] = List(
+      (t => t, Polarity.Positive),
+      (t => TLam(t, lower), Polarity.Negative),
+      (TNeg.apply, Polarity.Negative),
+    )
+    for
+      dir <- Direction.values
+      inLower <- List(true, false)
+      (wrap, enclosing) <- contexts
+    do
+      /** Both spellings of the same inequality must choose the same effective bound. */
+      def guarded(value: Type): Type =
+        val (lo, hi) = if inLower then (value, TVar(owner)) else (TVar(owner), value)
+        val guard = if dir == Direction.Sub then Constraint(lo, dir, hi)
+          else Constraint(hi, dir, lo)
+        wrap(TConstrained(lower, guard))
+
+      val polarity = if inLower then enclosing else !enclosing
+      val original = guarded(TVar(alias))
+      assert(original.getVarPolarities(alias) == Polarities.fromPolarity(polarity))
+      assert(original.getDeps(Polarity.Positive).all.filter(_.var_ == alias) ==
+        Set(PolarVar(alias, polarity)))
+      assert(original.inline(alias) == guarded(if polarity == Polarity.Positive then lower else upper))
+
+  test("inlining a bound under a universal preserves its free variables"):
+    given SubContext = context
+    val body = TUniv(owner, TLam(TVar(owner), TJointType(JointMode.Union, TVar(alias), TVar(owner))))
+    val result = body.inline(alias)
+    assert(result.getVars == Set(owner), s"$result captured the owner of the replacement")
+
+  test("inlining an outer binder preserves a protected inner binder"):
+    val a = TypeVar("A")
+    val b = TypeVar("B")
+    val ctx = SubContext.empty
+    val scheme = TUniv(a, TUniv(b, TLam(TVar(a), TVar(b))))
+    assert(scheme.simplify()(using ctx, NoInlineVars.empty) == TLam(TTop, TBot))
+    val protectedResult = scheme.simplify()(using ctx, NoInlineVars(Set(b)))
+    assert(protectedResult == TUniv(b, TLam(TTop, TVar(b))))
+
+  test("an exhausted optional proof leaves the union and the guard intact"):
+    val int = TClass(ClassVar("Int"))
+    given SubContext = SubContext.empty.declClass("Int", None)
+    val sub = TLam(TTop, int)
+    val sup = TLam(int, TTop)
+    val union = TJointType(JointMode.Union, sub, sup)
+    val guarded = TConstrained(int, Constraint(sub, Direction.Sub, sup))
+    assert(union.simplify() == sup)
+    assert(guarded.simplify() == int)
+    config.checkSteps = Some(1)
+    assert(union.simplify() == union)
+    assert(guarded.simplify() == guarded)
+
+  test("cycle lookup follows direct and indirect paths at their polarity and effective bound"):
+    val left = TypeVar("Left")
+    val right = TypeVar("Right")
+    val shared = TypeVar("Shared")
+    val variables = List(owner, left, right, shared)
+    val diamond = variables.foldLeft(SubContext.empty)(_.declTypeVar(_, TypeVarKind.Rigid))
+      .extend(Bound(owner, Direction.Sub, TJointType(JointMode.Inter, TVar(left), TVar(right)),
+        BoundKind.Asserted))
+      .extend(Bound(left, Direction.Sub, TField("tail", TVar(shared)), BoundKind.Asserted))
+      .extend(Bound(right, Direction.Sub, TVar(shared), BoundKind.Asserted))
+    val closed = diamond.extend(Bound(shared, Direction.Sub, TVar(owner), BoundKind.Asserted))
+    val flipped = closed.extend(
+      Bound(shared, Direction.Sub, TNeg(TVar(owner)), BoundKind.Effective))
+
+    for scope <- List(diamond, closed, flipped); v <- variables; pol <- Polarity.values do
+      val deps = v.getTransDeps(pol)(using scope)
+      assert(v.isAcyclicLookup(pol)(using scope) == !deps.all.contains(PolarVar(v, pol)))
+    assert(!owner.isAcyclicLookup(Polarity.Negative)(using closed))
+    assert(owner.isAcyclicLookup(Polarity.Negative)(using flipped))

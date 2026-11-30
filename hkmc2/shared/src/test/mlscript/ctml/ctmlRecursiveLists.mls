@@ -265,7 +265,19 @@ fun inferredLength(xs: IntList): Int = if xs is
 //   if a == b then LNil() else LCons(a, inferredRange(a + 1, b) as IntList)
 
 // Both list types contain LNil, including when their element types are disjoint.
-:breakme // FIXME: Contraposing a negated universal revisits a flexible goal without asserting it.
 :te
 ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) <:< ~([Y restricts (LNil | (LCons & {head: Str} & {tail: Y}))] -> Y)
-//│ OK
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ ¬(∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y).
+//│ Typing error tree:
+//│   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ ¬(∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)
+//│     {α ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α})} ⟹ α ≤ ¬(∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)
+//│       α ≤ ¬(∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)
+//│         ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ¬α
+//│           α ≤ ¬(∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)
+//│             LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α}) ≤ ¬(∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)
+//│               ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ¬(LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α}))
+//│                 ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ¬LNil
+//│                   {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β ≤ ¬LNil
+//│                     β ≤ ¬LNil
+//│                       LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β}) ≤ ¬LNil
+//│                         LNil ≤ ¬LNil

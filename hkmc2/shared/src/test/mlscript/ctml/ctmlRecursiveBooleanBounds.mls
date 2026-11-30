@@ -16,6 +16,22 @@ Negative <:< ~Negative
 //│         α ≤ ¬Negative
 //│           ⊤ ≤ ¬Negative
 
+// A negated universal can be opened directly on the right when the alias is expanded.
+:te
+([X restricts ~X] -> X) <:< ~([X restricts ~X] -> X)
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀X. {X ≥ ¬X} ⟹ X ≤ ¬(∀X. {X ≥ ¬X} ⟹ X).
+//│ Typing error tree:
+//│   ∀X. {X ≥ ¬X} ⟹ X ≤ ¬(∀X. {X ≥ ¬X} ⟹ X)
+//│     {α ≥ ¬α} ⟹ α ≤ ¬(∀X. {X ≥ ¬X} ⟹ X)
+//│       α ≤ ¬(∀X. {X ≥ ¬X} ⟹ X)
+//│         ∀X. {X ≥ ¬X} ⟹ X ≤ ¬α
+//│           α ≤ ¬(∀X. {X ≥ ¬X} ⟹ X)
+//│             ⊤ ≤ ¬(∀X. {X ≥ ¬X} ⟹ X)
+//│               ∀X. {X ≥ ¬X} ⟹ X ≤ ⊥
+//│                 {β ≥ ¬β} ⟹ β ≤ ⊥
+//│                   β ≤ ⊥
+//│                     ⊤ ≤ ⊥
+
 :te
 val invalidNegative = (x: Negative) => (x as ~Negative)
 //│ ═══[TYPE ERROR] Cannot solve judgment ¬Negative → ¬Negative ≤ Negative → ⊤.

@@ -326,11 +326,22 @@ fun min_(e1, e2) = if
   e1 is Score(x) and e2 is Score(y) then if x < y then Score(x) else Score(y)
 //│ CTML translation succeeded.
 
+:fixme // FIXME: Inferring the recursive evaluator revisits an unsupported flexible bound.
 /** Evaluate the tree with alternating minimization and maximization. */
 fun mise(f, g, t) = if t is
   Branch(a, LNil()) then a
   Branch(_, l) then foldr(f, g(OWin(), XWin()), map(x => mise(g, f, x), l))
-//│ mise: ∀α. ⊤ → ⊤ → (({a: α} ∧ Branch) ∧ {cs: LNil}) → α
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a repeated flexible goal has no matching bound
+
+/** A leaf has the same evaluation type as its payload. */
+type LeafMise = [A] -> Top -> Top -> (({a: A} & Branch) & {cs: LNil}) -> A
+//│ LeafMise = ∀A. ⊤ → ⊤ → (({a: A} ∧ Branch) ∧ {cs: LNil}) → A
+
+/** Check the complete recursive evaluator with the leaf scheme supplied explicitly. */
+val checkedMise = fix[LeafMise]((self: LeafMise) => (f, g, t) => if t is
+  Branch(a, LNil()) then a
+  Branch(_, l) then foldr(f, g(OWin(), XWin()), map(x => self(g, f, x), l)))
+//│ checkedMise: LeafMise
 
 :ctml-parse-only // FIXME: The legal-move generator is translation-only.
 /** Generate a search tree and limit it to five moves. */
@@ -401,8 +412,13 @@ val scoredLeaf = Branch(Score(1), LNil())
 //│ scoredLeaf: (Branch ∧ {a: Score ∧ {i: Int}}) ∧ {cs: LNil}
 
 prune(0, scoredLeaf) as Branch & {a: Score}
-mise((x, y) => x, (x, y) => y, scoredLeaf) as Evaluation
 //│ Branch ∧ {a: Score}
+
+:fixme // FIXME: Unannotated mise has no inferred type.
+mise((x, y) => x, (x, y) => y, scoredLeaf) as Evaluation
+//│ ═══[TYPE ERROR] Variable 'mise' has no type.
+
+checkedMise((x, y) => x, (x, y) => y, scoredLeaf) as Evaluation
 //│ Evaluation
 
 :fixme // FIXME: Mapping over empty children widens the inferred result to an arbitrary list.

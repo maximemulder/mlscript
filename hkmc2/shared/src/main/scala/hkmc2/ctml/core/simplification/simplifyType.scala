@@ -2,8 +2,10 @@ package hkmc2.ctml.core.simplification
 
 import hkmc2.ctml.core.*
 import hkmc2.ctml.core.context.*
+import hkmc2.ctml.core.clauses.{hasVar as declares}
 import hkmc2.ctml.core.subtyping.*
 import hkmc2.ctml.core.var_.*
+import hkmc2.ctml.core.type_.impls.substitute.substitute
 import hkmc2.ctml.core.structural.{hasVar, sameTypeSyntax}
 import hkmc2.ctml.types.*
 
@@ -41,21 +43,13 @@ extension (type_ : Type)
           abs.simplify(),
           arg.simplify(),
         )
-      case TUniv(var_, body) =>
-        val newBody = body.simplify()(using ctx.declTypeVar(var_, TypeVarKind.Flex), noInlineVars)
-        simplifyUniv(var_, newBody)
+      case univ: TUniv =>
+        simplifyUnderBinder(univ)((body, scope) => body.simplify()(using scope, noInlineVars))
       case TConstrained(body, constraint) =>
-        val constraintClauses = try
-          subtypeConstraint(constraint)(using ctx)
-        catch
-          case _: TypeError =>
-            // An unprovable guard supplies no usable bounds for simplifying the body.
-            SubClauses.empty
-
-        simplifyConstrained(
-          body.simplify()(using ctx.extend(constraintClauses)),
-          constraint.simplify(),
-        )
+        // Solving a guard can choose one sufficient branch. Its body must be valid in every
+        // branch satisfying the guard, so only the consequences of assuming it are available.
+        val scope = ctx.assumeConstraint(constraint).getOrElse(ctx)
+        simplifyConstrained(body.simplify()(using scope, noInlineVars), constraint.simplify())
 
 /** Simplify a join or meet after both operands have already been simplified. */
 private[simplification] def simplifyJoint(mode: JointMode, left: Type, right: Type)(using ctx: SubContext): Type =
@@ -78,8 +72,28 @@ private def redundantJointOperand(
     case (_, TVar(var_)) if sameTypeSyntax(var_.bound(dir), left) => Some(right)
     case _ => None
 
-/** Simplify a universal type after its parameter and return type have already been simplified. */
-private[simplification] def simplifyUniv(var_ : TypeVar, body: Type)(using ctx: SubContext, noInlineVars: NoInlineVars): Type =
+/** Enter a universal at a fresh name when its written binder shadows a caller variable.
+ *  The new scope keeps the caller's bounds and hypotheses, including references to the shadowed
+ *  name. A replacement read from them remains free beneath the new binder. */
+private[simplification] def simplifyUnderBinder(univ: TUniv)(rewrite: (Type, SubContext) => Type)
+    (using ctx: SubContext, noInlineVars: NoInlineVars): Type =
+  val scoped = if ctx.declares(univ.var_) then
+    val name = Iterator.continually(new TypeVar(newFreshVarName(), univ.var_.provenance))
+      .find(v => !ctx.declares(v) && !univ.body.hasVar(v)).get
+    TUniv(name, univ.body.substitute(univ.var_, TVar(name)))
+  else univ
+  val scope = ctx.declTypeVar(scoped.var_, TypeVarKind.Rigid)
+  val body = rewrite(scoped.body, scope)
+  simplifyUniv(scoped.var_, body, noInlineVars.contains(univ.var_))(using scope, noInlineVars) match
+    // Keep the written name whenever substitution did not expose a free reference to it.
+    case TUniv(bound, result) if bound == scoped.var_ && bound != univ.var_ &&
+        !result.hasVar(univ.var_) =>
+      TUniv(univ.var_, result.substitute(bound, TVar(univ.var_)))
+    case result => result
+
+/** Choose the least instance of an independent lower bound or inline a single-polarity binder. */
+private def simplifyUniv(var_ : TypeVar, body: Type, protectedVar: Boolean)
+    (using ctx: SubContext, noInlineVars: NoInlineVars): Type =
   // The intersection of all supertypes of L is L itself: every instance contains L, and
   // choosing X = L attains it. A recursive lower bound depends on X and must stay quantified.
   body match
@@ -91,7 +105,7 @@ private[simplification] def simplifyUniv(var_ : TypeVar, body: Type)(using ctx: 
     case _ => ()
 
   val dependencies = nestedGuardDependencies(body)
-  if noInlineVars.contains(var_) || dependencies.contains(var_) then
+  if protectedVar || dependencies.contains(var_) then
     return TUniv(var_, body)
 
   body.getInlinePolarities(var_, guardBoundUses(dependencies)) match
@@ -110,8 +124,23 @@ private[simplification] def simplifyConstrained(body: Type, constraint: Constrai
 extension (constraint: Constraint)
   /** Simplify both sides of a constraint in the ambient context, without assuming the guard. */
   def simplify()(using ctx: SubContext, noInlineVars: NoInlineVars): Constraint =
-    Constraint(
-      constraint.left.simplify(),
-      constraint.dir,
-      constraint.right.simplify(),
-    )
+    val left = constraint.left.simplify()
+    val right = constraint.right.simplify()
+    val dir = constraint.dir
+    redundantBound(left, dir, right).map(Constraint(left, dir, _))
+      .orElse(redundantBound(right, !dir, left).map(Constraint(_, dir, right)))
+      .getOrElse(Constraint(left, dir, right))
+
+/** An independent conjunct of an upper bound may imply its recursive sibling, as in
+ *  X ≤ P ∧ ¬({X ≤ P} ⟹ ⊥). The dual test applies to disjuncts of a lower bound. Limit these
+ *  extra proof searches to recursive bounds: ordinary joint subsumption handles plain operands. */
+private def redundantBound(endpoint: Type, dir: Direction, bound: Type)
+    (using ctx: SubContext): Option[Type] = (endpoint, bound) match
+  case (TVar(v), TJointType(mode, a, b)) if mode == dir.jointMode =>
+    val recursiveA = a.hasVar(v)
+    if recursiveA == b.hasVar(v) then None
+    else
+      val (keep, rest) = if recursiveA then (b, a) else (a, b)
+      val scope = ctx.assumeConstraint(Constraint(endpoint, dir, keep))
+      Option.when(scope.exists(s => checkConstraint(Constraint(endpoint, dir, rest))(using s)))(keep)
+  case _ => None

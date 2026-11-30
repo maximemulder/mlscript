@@ -38,6 +38,8 @@ case class SubtypingTrail(
   /** Target-directed universal instances being checked on this path. A revisit skips that
    *  witness; it does not establish the judgment. */
   val instances: Set[(Type, Type)] = Set(),
+  /** Repeated flexible judgments whose assertion is already being propagated. */
+  retryBounds: Set[(Type, Type)] = Set.empty,
   /** Stable binder marks opened along this search path. */
   flow: Set[VarOrigin] = Set.empty,
   /** Resource accounting shared by descendants of one inference or subtyping operation. */

@@ -98,7 +98,14 @@ not individually metered by solver-call limits.
 `checkSubtypeResult` distinguishes `Proven`, `NotProved`, and `Inconclusive`. `NotProved` means
 the existing solver found no proof, not semantic falsity in the general type language.
 The existing Boolean `checkSubtype` is a proof-availability query: only `Proven` returns true.
-Thus a stopped simplification keeps the unsimplified type or asserted constraint.
+An exact repeat through a flexible variable needs evidence in its current bounds. Required
+solving can also record and propagate the missing bound on its flexible endpoint. Other unsupported
+repeats cut that proof path. An inconclusive rewrite keeps the original operands or constraint.
+
+A successful solver call can emit bounds on a freshly opened universal. For an outer check to
+return `Proven`, each bounded variable must be fresh and admit a witness. One-sided instances
+take the appropriate extremum. Opposite bounds with equal caller-scoped endpoints share that
+endpoint as a witness. Other residuals give `Inconclusive`.
 
 Two uses of failed queries require explicit care:
 

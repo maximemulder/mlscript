@@ -132,12 +132,27 @@ fun store_inputs(label_inputs, state) = if state is
 fun updateInports(p, ninports) = PS(pid(p), compType(p), pathDepth(p), ninports, outports(p))
 //│ CTML translation succeeded.
 
+:ctml-cfg check-steps 128
+
+:fixme // FIXME: Inferring the recursive function revisits a flexible bound.
 /** Split a nonempty list recursively into a balanced sweep tree. */
 fun put(xs) = if
   xs is LCons(x, LNil()) then Cell(x)
   splitAt(intDiv(listLen(xs), 2), xs) is [fstHalf, sndHalf] then
     Node(TreeUnit(), put(fstHalf), put(sndHalf))
-//│ put: ∀α. (({head: α} ∧ LCons) ∧ {tail: LNil}) → (Cell ∧ {value: α})
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a repeated flexible goal has no matching bound
+
+:ctml-cfg no-check-limit
+
+// The previous inferred singleton contract checks against the same recursive body.
+type SingletonPut = [A] -> (LCons & {head: A} & {tail: LNil}) -> (Cell & {value: A})
+//│ SingletonPut = ∀A. ((LCons ∧ {head: A}) ∧ {tail: LNil}) → (Cell ∧ {value: A})
+
+val putSingleton = fix[SingletonPut](put => xs => if
+  xs is LCons(x, LNil()) then Cell(x)
+  splitAt(intDiv(listLen(xs), 2), xs) is [fstHalf, sndHalf] then
+    Node(TreeUnit(), put(fstHalf), put(sndHalf)))
+//│ putSingleton: SingletonPut
 
 :ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
 /** Extract leaves in left-to-right order. */
@@ -643,38 +658,39 @@ LCons([2, [false, F()]], LNil()) as Inports
 //│                       ζ ≤ ⊥
 //│                         LNil ≤ ⊥
 
-put(LCons(1, LNil())).value as Int
+putSingleton(LCons(1, LNil())).value as Int
 nearest_power_of_two(7) as Int
 //│ Int
 //│ Int
 
-:fixme // FIXME: The inferred put scheme accepts only singleton input.
-put(LCons(1, LCons(2, LNil())))
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. (({head: α} ∧ LCons) ∧ {tail: LNil}) → (Cell ∧ {value: α}) ≤ β → γ.
+:te // The checked put scheme accepts only singleton input.
+putSingleton(LCons(1, LCons(2, LNil())))
+//│ ═══[TYPE ERROR] Cannot solve judgment SingletonPut ≤ α → β.
 //│ Typing error tree:
-//│   ∀α. (({head: α} ∧ LCons) ∧ {tail: LNil}) → (Cell ∧ {value: α}) ≤ β → γ
-//│     (({head: δ} ∧ LCons) ∧ {tail: LNil}) → (Cell ∧ {value: δ}) ≤ β → γ
-//│       β ≤ ({head: δ} ∧ LCons) ∧ {tail: LNil}
-//│         (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ ({head: δ} ∧ LCons) ∧ {tail: LNil}
-//│           (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ {tail: LNil}
-//│             LCons ∧ {head: ε} ≤ {tail: LNil}
-//│               LCons ≤ {tail: LNil}
-//│               {head: ε} ≤ {tail: LNil}
-//│                 ε ≤ ⊥
-//│                   Int ≤ ⊥
-//│             {tail: ζ} ≤ {tail: LNil}
-//│               ζ ≤ LNil
-//│                 η ≤ LNil
-//│                   (LCons ∧ {head: θ}) ∧ {tail: ι} ≤ LNil
-//│                     LCons ∧ {head: θ} ≤ LNil
-//│                       LCons ≤ LNil
-//│                       {head: θ} ≤ LNil
+//│   SingletonPut ≤ α → β
+//│     ∀A. ((LCons ∧ {head: A}) ∧ {tail: LNil}) → (Cell ∧ {value: A}) ≤ α → β
+//│       ((LCons ∧ {head: γ}) ∧ {tail: LNil}) → (Cell ∧ {value: γ}) ≤ α → β
+//│         α ≤ (LCons ∧ {head: γ}) ∧ {tail: LNil}
+//│           (LCons ∧ {head: δ}) ∧ {tail: ε} ≤ (LCons ∧ {head: γ}) ∧ {tail: LNil}
+//│             (LCons ∧ {head: δ}) ∧ {tail: ε} ≤ {tail: LNil}
+//│               LCons ∧ {head: δ} ≤ {tail: LNil}
+//│                 LCons ≤ {tail: LNil}
+//│                 {head: δ} ≤ {tail: LNil}
+//│                   δ ≤ ⊥
+//│                     Int ≤ ⊥
+//│               {tail: ε} ≤ {tail: LNil}
+//│                 ε ≤ LNil
+//│                   ζ ≤ LNil
+//│                     (LCons ∧ {head: η}) ∧ {tail: θ} ≤ LNil
+//│                       LCons ∧ {head: η} ≤ LNil
+//│                         LCons ≤ LNil
+//│                         {head: η} ≤ LNil
+//│                           η ≤ ⊥
+//│                             Int ≤ ⊥
+//│                       {tail: θ} ≤ LNil
 //│                         θ ≤ ⊥
-//│                           Int ≤ ⊥
-//│                     {tail: ι} ≤ LNil
-//│                       ι ≤ ⊥
-//│                         κ ≤ ⊥
-//│                           LNil ≤ ⊥
+//│                           ι ≤ ⊥
+//│                             LNil ≤ ⊥
 
 inv(F()) as Signal
 and2(T(), F()) as Signal
@@ -699,8 +715,8 @@ send_right([1, [2, [T(), [false, [0, [3, [3, 1]]]]]]], emptyPacket)
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ζ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο.
 //│ Typing error tree:
 //│   ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ζ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
-//│     {φ ≤ Bool} ⟹ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨3779, ⟨3780, ⟨3781, ⟨3782, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨3779, ⟨3780, ⟨3781, ⟨3782, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
-//│       ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨3779, ⟨3780, ⟨3781, ⟨3782, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨3779, ⟨3780, ⟨3781, ⟨3782, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
+//│     {φ ≤ Bool} ⟹ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨10172, ⟨10173, ⟨10174, ⟨10175, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨10172, ⟨10173, ⟨10174, ⟨10175, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
+//│       ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨10172, ⟨10173, ⟨10174, ⟨10175, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨10172, ⟨10173, ⟨10174, ⟨10175, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
 //│         ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ≤ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩
 //│           ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩ ≤ ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩
 //│             ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩ ≤ ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩

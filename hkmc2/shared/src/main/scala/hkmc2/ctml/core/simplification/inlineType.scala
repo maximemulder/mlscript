@@ -4,13 +4,12 @@ import hkmc2.ctml.core.*
 import hkmc2.ctml.core.clauses.*
 import hkmc2.ctml.core.context.*
 import hkmc2.ctml.core.structural.*
-import hkmc2.ctml.core.var_.*
 import hkmc2.ctml.types.*
 
 extension (type_ : Type)
   /** Replace a variable by its effective lower bound at positive occurrences and by its
    *  effective upper bound at negative occurrences, simplifying the result. */
-  private[simplification] def inline(var_ : TypeVar)(using ctx: SubContext): Type =
+  private[simplification] def inline(var_ : TypeVar)(using ctx: SubContext, noInlineVars: NoInlineVars): Type =
     inlineType(type_, var_, Polarity.Positive)
 
 extension (bound: Bound)
@@ -32,7 +31,8 @@ extension (bound: Bound)
     bound.copy(type_ = newBoundType)
 
 /** Implementation of semantic type variable inlining. */
-private def inlineType(type_ : Type, var_ : TypeVar, pol: Polarity)(using ctx: SubContext): Type =
+private def inlineType(type_ : Type, var_ : TypeVar, pol: Polarity)
+    (using ctx: SubContext, noInlineVars: NoInlineVars): Type =
   type_ match
     case TVar(typeVar) if typeVar == var_ =>
       var_.bound(pol.dir).removeDirectVar(var_, pol)
@@ -58,13 +58,15 @@ private def inlineType(type_ : Type, var_ : TypeVar, pol: Polarity)(using ctx: S
       type_
 
 /** Inline under a negation, reversing the replacement polarity. */
-private def inlineNegation(neg: TNeg, var_ : TypeVar, pol: Polarity)(using ctx: SubContext): Type =
+private def inlineNegation(neg: TNeg, var_ : TypeVar, pol: Polarity)
+    (using ctx: SubContext, noInlineVars: NoInlineVars): Type =
   makeNegationType(
     inlineType(neg.body, var_, !pol)
   )
 
 /** Inline in both covariant tuple components. */
-private def inlineTuple(tuple: TTuple, var_ : TypeVar, pol: Polarity)(using ctx: SubContext): Type =
+private def inlineTuple(tuple: TTuple, var_ : TypeVar, pol: Polarity)
+    (using ctx: SubContext, noInlineVars: NoInlineVars): Type =
   val newLeft = inlineType(tuple.left, var_, pol)
   val newRight = inlineType(tuple.right, var_, pol)
   if newLeft == tuple.left && newRight == tuple.right then
@@ -73,14 +75,16 @@ private def inlineTuple(tuple: TTuple, var_ : TypeVar, pol: Polarity)(using ctx:
     TTuple(newLeft, newRight)
 
 /** Inline in a function, reversing the polarity of its parameter. */
-private def inlineLambda(lam: TLam, var_ : TypeVar, pol: Polarity)(using ctx: SubContext): Type =
+private def inlineLambda(lam: TLam, var_ : TypeVar, pol: Polarity)
+    (using ctx: SubContext, noInlineVars: NoInlineVars): Type =
   TLam(
     inlineType(lam.param, var_, !pol),
     inlineType(lam.ret, var_, pol),
   )
 
 /** Inline in both operands, combining them only when an operand changes. */
-private def inlineJoint(joint: TJointType, var_ : TypeVar, pol: Polarity)(using ctx: SubContext): Type =
+private def inlineJoint(joint: TJointType, var_ : TypeVar, pol: Polarity)
+    (using ctx: SubContext, noInlineVars: NoInlineVars): Type =
   val newLeft = inlineType(joint.left, var_, pol)
   val newRight = inlineType(joint.right, var_, pol)
   if newLeft == joint.left && newRight == joint.right then
@@ -89,7 +93,8 @@ private def inlineJoint(joint: TJointType, var_ : TypeVar, pol: Polarity)(using 
     simplifyJoint(joint.mode, newLeft, newRight)
 
 /** Inline in both components of a type application. */
-private def inlineApp(app: TApp, var_ : TypeVar, pol: Polarity)(using ctx: SubContext): Type =
+private def inlineApp(app: TApp, var_ : TypeVar, pol: Polarity)
+    (using ctx: SubContext, noInlineVars: NoInlineVars): Type =
   val newAbs = inlineType(app.abs, var_, pol)
   val newArg = inlineType(app.arg, var_, pol)
   if newAbs == app.abs && newArg == app.arg then
@@ -98,12 +103,13 @@ private def inlineApp(app: TApp, var_ : TypeVar, pol: Polarity)(using ctx: SubCo
     TApp(newAbs, newArg)
 
 /** Inline under a universal binder with its variable declared in the context. */
-private def inlineUniv(univ: TUniv, var_ : TypeVar, pol: Polarity)(using ctx: SubContext): Type =
-  val newBody = inlineType(univ.body, var_, pol)(using ctx.declTypeVar(univ.var_, TypeVarKind.Rigid))
-  simplifyUniv(univ.var_, newBody)
+private def inlineUniv(univ: TUniv, var_ : TypeVar, pol: Polarity)
+    (using ctx: SubContext, noInlineVars: NoInlineVars): Type =
+  simplifyUnderBinder(univ)((body, scope) => inlineType(body, var_, pol)(using scope, noInlineVars))
 
 /** Inline in a constrained type and its guard. */
-private def inlineConstrained(constrained: TConstrained, var_ : TypeVar, pol: Polarity)(using ctx: SubContext): Type =
+private def inlineConstrained(constrained: TConstrained, var_ : TypeVar, pol: Polarity)
+    (using ctx: SubContext, noInlineVars: NoInlineVars): Type =
   val newBody = inlineType(constrained.body, var_, pol)
   val guard = constrained.constraint
   val newConstraint = Constraint(

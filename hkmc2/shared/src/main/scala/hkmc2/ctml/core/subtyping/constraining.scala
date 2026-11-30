@@ -9,7 +9,7 @@ import hkmc2.ctml.core.type_.*
 import hkmc2.ctml.core.type_.impls.substitute.substitute
 import hkmc2.ctml.core.var_.*
 import hkmc2.ctml.core.inference.*
-import hkmc2.ctml.core.structural.{getVars, isAcyclicLookup}
+import hkmc2.ctml.core.structural.{getVars, isAcyclicLookup, sameTypeSyntax}
 import hkmc2.ctml.types.*
 import hkmc2.ctml.utils.*
 
@@ -63,10 +63,11 @@ def subtype(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
  *
  *  A judgment that repeats a judgment in progress is answered according to the rule that resolves
  *  the judgment in progress:
- *  - A judgment whose side is a flexible variable, or a negated flexible variable, is a bound of
- *    that variable, which is checked against the opposite bounds of the variable before being
- *    recorded (see `subtypeFlexVar`). The repeated judgment is satisfied by that bound, as by the
- *    hypothesis rule of the paper (`C-Hyp`), so it is discharged.
+ *  - When a flexible variable is bounded, its pending bound is visible while checking its
+ *    opposite bounds (see `subtypeFlexVar`). The hypothesis rule discharges a repeat if the
+ *    current bounds imply it. If opening a binder revisits the goal before a bound was
+ *    asserted, required solving can still assert and propagate the missing bound. Other
+ *    unsupported repeats cut this proof path.
  *  - Otherwise, the judgment in progress is resolved through the bounds of rigid variables, and
  *    repeats because these bounds form a cycle. Discharging it would assume the judgment in order
  *    to derive it, which is unsound: `A ≤ Str` does not follow from `A ≤ B ∨ Str` and
@@ -76,9 +77,13 @@ def subtype(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
 def subtypeTrail(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
   if ctx.trail.contains(sub, sup) then
     ctx.trail.search.foreach(session => session.exactRepeats += 1)
-    val discharged = sub.lookupVar.exists(_.isFlex) || sup.lookupVar.exists(_.isFlex)
-    debugTrail(sub, sup, discharged)
-    if !discharged then
+    val flexible = sub.lookupVar.exists(_.isFlex) || sup.lookupVar.exists(_.isFlex)
+    val entailed = flexible &&
+      (holdsByCurrentBound(sub, sup) || holdsByCurrentBound(sup.negate(), sub.negate()))
+    debugTrail(sub, sup, entailed)
+    if flexible && !entailed then
+      return assertRepeatedBound(sub, sup)
+    if !flexible then
       throw TypeError(Some(
         s"Judgment ${sub} ≤ ${sup} repeats a judgment in progress through a cycle of bounds."
       ))
@@ -106,6 +111,31 @@ def subtypeTrail(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
       trail.copy(provenanceKeys = trail.provenanceKeys.updated(key, (sub, sup)))))
   else
     subtypeImpl(sub, sup)(using ctx.mapTrail(_ => trail))
+
+/** Required solving may reach a flexible goal through a binder before a bound has been
+ *  asserted. Record the obligation itself and check it against the opposite bounds. Retrying
+ *  this assertion can revisit the same goal, so only a visible bound can discharge it then.
+ *  A read-only query can decline at the first unsupported repeat. */
+private def assertRepeatedBound(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
+  val goal = (sub, sup)
+  if ctx.trail.checking.isDefined || ctx.trail.retryBounds.contains(goal) then
+    throw SearchInconclusive("a repeated flexible goal has no matching bound")
+  val scoped = ctx.mapTrail(t => t.copy(retryBounds = t.retryBounds + goal))
+  val (lhs, rhs) = if sub.isFlexVar || sup.isFlexVar then goal else (sup.negate(), sub.negate())
+  flexibleBound(lhs, rhs)(using scoped).getOrElse(
+    throw IllegalStateException("repeated flexible judgment has no flexible endpoint"))
+
+/** The effective upper bound entails each conjunct, and the lower bound entails each disjunct.
+ *  Read through the current scope, which can temporarily mask a variable's own bounds. */
+private def holdsByCurrentBound(sub: Type, sup: Type)(using ctx: SubContext): Boolean =
+  /** Match a variable's bound or any of its components in this direction. */
+  def hasBound(t: Type, dir: Direction, other: Type): Boolean = t match
+    case TVar(x) =>
+      val current = x.bound(dir)
+      sameTypeSyntax(current, other) ||
+        current.exactComponents(dir.jointMode).exists(sameTypeSyntax(_, other))
+    case _ => false
+  hasBound(sub, Direction.Sub, sup) || hasBound(sup, Direction.Super, sub)
 
 /** A proof through a scoped guard needs no new bounds, so it subsumes a conditional solution
  *  from the ordinary rules. Check the guard in the incoming context, before adding those bounds. */
@@ -259,14 +289,9 @@ private def subtypeRules(sub: Type, sup: Type)(using ctx: SubContext): SubClause
 
   // Subtyping of flexible type variables.
 
-  (sub, sup) match
-    case (TVar(sub), TVar(sup)) if sub.isFlex && sup.isFlex =>
-      return subtypeFlexVars(sub, sup)
-    case (TVar(sub), _) if sub.isFlex =>
-      return subtypeFlexVar(sub, sup, Direction.Sub)
-    case (_, TVar(sup)) if sup.isFlex =>
-      return subtypeFlexVar(sup, sub, Direction.Super)
-    case (_, _) =>
+  flexibleBound(sub, sup) match
+    case Some(clauses) => return clauses
+    case None => ()
 
   // Expand transparent rigid aliases before structural decomposition, so that rules under the
   // alias (notably right universal introduction) govern the whole judgment.
@@ -543,6 +568,14 @@ private def guardedOperand(t: Type, accept: TConstrained => Boolean)
 
 // Flexible type variables.
 
+/** Record and propagate a bound when a judgment has a flexible variable as an endpoint. */
+private def flexibleBound(sub: Type, sup: Type)(using SubContext): Option[SubClauses] =
+  (sub, sup) match
+    case (TVar(x), TVar(y)) if x.isFlex && y.isFlex => Some(subtypeFlexVars(x, y))
+    case (TVar(x), _) if x.isFlex => Some(subtypeFlexVar(x, sup, Direction.Sub))
+    case (_, TVar(x)) if x.isFlex => Some(subtypeFlexVar(x, sub, Direction.Super))
+    case _ => None
+
 /** Constrain a type variable to be subtype of another type variable. */
 def subtypeFlexVars(sub: TypeVar, sup: TypeVar)(using ctx: SubContext): SubClauses =
   // The constraint `α ≤ β` is recorded as a bound of the variable of the higher level, so that the
@@ -675,16 +708,24 @@ private def distributeForall(variables: List[TypeVar], source: Type, target: Typ
       distribute(value, Set.empty)(TField(f, _))
     case _ => None
 
-/** Try the witness X = target for `forall X. {guards} => X`. This is ordinary universal
- *  elimination: constrain every substituted guard and return its obligations. Failure leaves
- *  other instances available. Repeated attempts are skipped, never discharged coinductively. */
+/** Try an explicit instance suggested by the target. An identity result takes the target
+ *  itself as its witness. For a proof query on ∀X. X → R against D → S, the argument D is
+ *  already available, so it suffices to show R[D/X] ≤ S. Pay every guard at the same witness.
+ *  A repeated instance leaves other proof paths available. */
 private def subtypeTargetInstance(sub: TUniv, sup: Type)(using ctx: SubContext): Option[SubClauses] =
+  if ctx.trail.instances.contains((sub, sup)) then return None
   val (body, guards) = sub.body.getConstrainedComponents
-  if body != TVar(sub.var_) || ctx.trail.instances.contains((sub, sup)) then return None
-  val instanceCtx = ctx.mapTrail(trail => trail.copy(instances = trail.instances + ((sub, sup))))
+  val (witness, result) = (body, sup) match
+    case (TVar(x), _) if x == sub.var_ => (sup, None)
+    case (TLam(TVar(x), ret), TLam(domain, wanted)) if x == sub.var_ &&
+        ctx.trail.checking.isDefined && carrierSubstitutionFits(List(sub.body), x, domain) =>
+      (domain, Some((ret.substitute(x, domain), wanted)))
+    case _ => return None
+  val scoped = ctx.mapTrail(trail => trail.copy(instances = trail.instances + ((sub, sup))))
   try
-    Some(guards.reverse.foldLeft(SubClauses.empty)((clauses, guard) =>
-      subtypeConstraintSeq(guard.substitute(sub.var_, sup), clauses)(using instanceCtx)))
+    val paid = guards.reverse.foldLeft(SubClauses.empty)((clauses, guard) =>
+      subtypeConstraintSeq(guard.substitute(sub.var_, witness), clauses)(using scoped))
+    Some(result.fold(paid)((r, wanted) => subtypeSeq(r, wanted, paid)(using scoped)))
   catch
     case _: TypeError => None
 
@@ -791,14 +832,29 @@ def checkSubtypeResult(sub: Type, sup: Type)(using ctx: SubContext): SubtypeChec
   val checking = ctx.rigidify().mapTrail(trail =>
     trail.copy(checking = Some(trail.checking.getOrElse(CheckingBudget()))))
   try
-    withCheckingMode(subtype(sub, sup)(using checking))
-    SubtypeCheck.Proven
+    val residual = withCheckingMode(subtype(sub, sup)(using checking))
+    if hasCheckingWitnesses(residual, checking) then SubtypeCheck.Proven
+    else SubtypeCheck.Inconclusive
   catch
     case _: TypeError => SubtypeCheck.NotProved
     case error: SearchInconclusive if !error.global => SubtypeCheck.Inconclusive
 
+/** A rigid caller may still leave bounds on fresh instances. A one-sided instance admits
+ *  bottom or top regardless of the other assignments. Equal, caller-scoped endpoints supply
+ *  the witness itself. Returning an obligation on a caller or a rigid binder fails this check. */
+private def hasCheckingWitnesses(residual: SubClauses, caller: SubContext): Boolean =
+  val bounds = residual.assertedBounds
+  if bounds.isEmpty then return true
+  val instances = residual.typeVarDecls.filter(_.kind == TypeVarKind.Flex).map(_.var_).toSet
+  val available = caller.typeVars.toSet
+  bounds.groupBy(_.var_).forall: (v, requirements) =>
+    val first = requirements.head
+    instances(v) && !available(v) && (requirements.forall(_.dir == first.dir) ||
+      (first.type_.getVars.subsetOf(available) &&
+        requirements.tail.forall(b => sameTypeSyntax(b.type_, first.type_))))
+
 /** Check whether a subtype query completes successfully, for optional simplifications. An
- *  inconclusive query supplies no permission to simplify or to discard a constraint. */
+ *  inconclusive query leaves the operands or the asserted constraint available to the caller. */
 def checkSubtype(sub: Type, sup: Type)(using ctx: SubContext): Boolean =
   checkSubtypeResult(sub, sup) == SubtypeCheck.Proven
 

@@ -2,6 +2,7 @@ package hkmc2.ctml.core.structural
 
 import hkmc2.ctml.core.context.bound
 import hkmc2.ctml.types.*
+import scala.collection.mutable
 
 extension (type_ : Type)
   /** Get the polar dependencies occurring in a type. */
@@ -26,7 +27,14 @@ extension (var_ : TypeVar)
    *  at the polarity of their occurrence, and so on, never meets the variable at that polarity
    *  again. */
   def isAcyclicLookup(pol: Polarity)(using ctx: SubContext): Boolean =
-    !var_.getTransDeps(pol).all.contains(PolarVar(var_, pol))
+    val start = PolarVar(var_, pol)
+    val seen = mutable.HashSet.empty[PolarVar]
+    val pending = mutable.ArrayDeque.from(var_.getDeps(pol).all)
+    while pending.nonEmpty do
+      val next = pending.removeLast()
+      if next == start then return false
+      if seen.add(next) then pending ++= next.var_.getDeps(next.pol).all
+    true
 
 /** A type variable occurrence together with the polarity selecting its effective bound. */
 case class PolarVar(var_ : TypeVar, pol: Polarity)

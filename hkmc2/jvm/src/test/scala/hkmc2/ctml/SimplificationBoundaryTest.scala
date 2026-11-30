@@ -1,0 +1,70 @@
+package hkmc2.ctml
+
+import org.scalatest.funsuite.AnyFunSuite
+
+import hkmc2.ctml.core.context.*
+import hkmc2.ctml.core.inference.processLevel
+import hkmc2.ctml.core.simplification.*
+import hkmc2.ctml.core.subtyping.*
+import hkmc2.ctml.core.type_.*
+import hkmc2.ctml.core.type_.impls.substitute.*
+import hkmc2.ctml.core.var_.*
+import hkmc2.ctml.types.*
+
+/** Observe a simplified level or branch after fixing both caller variables. */
+class SimplificationBoundaryTest extends AnyFunSuite:
+  /** Endpoints in the caller's scope and the private witness in between. */
+  private val a = TypeVar("A")
+  private val b = TypeVar("B")
+  private val x = TypeVar("X")
+
+  /** Closed types for the caller assignments. */
+  private val int = TClass(ClassVar("Int"))
+  private val str = TClass(ClassVar("Str"))
+  private val classes = SubContext.empty.declClass("Int", None).declClass("Str", None)
+  private val inner = classes.declTypeVar(a, TypeVarKind.Flex)
+    .declTypeVar(b, TypeVarKind.Flex).mapLevel(_ + 1)
+
+  /** A ≤ X ≤ B with result X. Either the returned type or the level clauses can supply it. */
+  private val interval = TUniv(x, TConstrained(
+    TConstrained(TVar(x), Constraint(TVar(x), Direction.Sub, TVar(b))),
+    Constraint(TVar(a), Direction.Sub, TVar(x))))
+
+  /** Run the same solver that produces the input clauses at a level or in a branch. */
+  private def solvedInterval: SubClauses = solve(interval.unwrapCtx._2)(using inner)
+
+  /** Fix both caller variables, then check the remaining private bounds and result together. */
+  private def accepts(scheme: Type, lower: Type, upper: Type, expected: Type): Boolean =
+    val fixed = scheme.substitute(a, lower).substitute(b, upper)
+    val (body, obligations) = fixed.unwrapCtx
+    try
+      val solved = solve(obligations)(using classes)
+      subtypeSeq(body, expected, solved)(using classes)
+      true
+    catch case _: TypeError => false
+
+  /** An interval has a witness below U exactly when A ≤ B and A ≤ U. */
+  private def checkResult(scheme: Type): Unit =
+    for lower <- List(int, str); upper <- List(int, str, TTop); expected <- List(int, str) do
+      val admissible = (lower == upper || upper == TTop) && lower == expected
+      assert(accepts(scheme, lower, upper, expected) == admissible,
+        s"$scheme with A = $lower, B = $upper, result ≤ $expected")
+
+  test("level simplification retains the interval from the returned type"):
+    checkResult(inner.processLevel(inner.level, interval, SubClauses.empty))
+
+  test("level simplification retains the interval from the level clauses"):
+    checkResult(inner.processLevel(inner.level, TVar(x), solvedInterval))
+
+  test("pre-join projection retains the relationship between caller variables"):
+    val branch = inner.eliminateLocalVars(solvedInterval)
+    // This closed body always checks against itself, so only the residual clauses decide.
+    val guarded = int.wrapCtx(branch)
+    for lower <- List(int, str); upper <- List(int, str, TTop) do
+      val admissible = lower == upper || upper == TTop
+      assert(accepts(guarded, lower, upper, int) == admissible,
+        s"$branch with A = $lower, B = $upper")
+
+  test("level solving rejects an inconsistent interval before elimination"):
+    val impossible = interval.substitute(a, int).substitute(b, str)
+    intercept[TypeError](inner.processLevel(inner.level, impossible, SubClauses.empty))

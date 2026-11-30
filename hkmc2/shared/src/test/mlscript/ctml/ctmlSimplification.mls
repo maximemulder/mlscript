@@ -163,3 +163,29 @@ keep(1) as Str
 //│       {β ≤ ¬Str} ⟹ β ≤ Str
 //│         β ≤ Str
 //│           Int ≤ Str
+
+// The consumer applies one returned identity at Int and Str. Its caller can also choose
+// each instance explicitly.
+
+fun makeIdentity(u) = x => x
+type Identity = [A] -> A -> A
+fun useIdentity(f: Identity) = [f(1) as Int, f("s") as Str]
+//│ makeIdentity: ∀α. ⊤ → α → α
+//│ Identity = ∀A. A → A
+//│ useIdentity: Identity → ⟨Int, Str⟩
+
+val returned = makeIdentity(unit)
+useIdentity(returned) as [Int, Str]
+returned[Int](1) as Int
+returned[Str]("s") as Str
+//│ returned: ∀α. α → α
+//│ ⟨Int, Str⟩
+//│ Int
+//│ Str
+
+:te
+returned[Int](1) as Str
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
+//│ Typing error tree:
+//│   α ≤ Str
+//│     Int ≤ Str

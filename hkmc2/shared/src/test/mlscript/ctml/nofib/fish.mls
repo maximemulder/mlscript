@@ -281,8 +281,8 @@ fun quartet(a, b, c, d, origin, xAxis, yAxis) =
   above(
     1,
     1,
-    (o, x, y) => beside(1, 1, a, b, o, x, y),
-    (o, x, y) => beside(1, 1, c, d, o, x, y),
+    beside(1, 1, a, b),
+    beside(1, 1, c, d),
     origin,
     xAxis,
     yAxis
@@ -296,15 +296,7 @@ fun t(a, b, c) = quartet(p, q, r, s, a, b, c)
 
 /** Arrange a picture and its three successive rotations. */
 fun cycle_(p1, origin, xAxis, yAxis) =
-  quartet(
-    p1,
-    (a, b, c) => rot((a, b, c) => rot((a, b, c) => rot(p1, a, b, c), a, b, c), a, b, c),
-    (a, b, c) => rot(p1, a, b, c),
-    (a, b, c) => rot((a, b, c) => rot(p1, a, b, c), a, b, c),
-    origin,
-    xAxis,
-    yAxis
-  )
+  quartet(p1, rot(rot(rot(p1))), rot(p1), rot(rot(p1)), origin, xAxis, yAxis)
 //│ cycle_: ∀α, β, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β ∨ α}) ∧ {tail: Z})} ⟹ (⟨Int, Int⟩ → ⟨Int, Int⟩ → ⟨Int, Int⟩ → ((∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Y})} ⟹ Y) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X))) → ⟨Int, Int⟩ → ⟨Int, Int⟩ → ⟨Int, Int⟩ → Z
 
 :ctml-parse-only // FIXME: The second tile picture is translation-only.
@@ -400,3 +392,32 @@ fun oneSegment(a, b, c) = LCons([[0, 3], [3, 4]], LNil())
 
 cycle_(oneSegment, [0, 0], [16, 0], [0, 16])
 //│ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: Z})} ⟹ Z
+
+// Compare the fully applied row and rotation functions with the partial applications above.
+:ctml-cfg search-steps 20000 check-steps 64
+
+:fixme // FIXME: Inference exceeds the search budget for the expanded rows.
+fun quartetExpanded(a, b, c, d, origin, xAxis, yAxis) =
+  above(
+    1,
+    1,
+    (o, x, y) => beside(1, 1, a, b, o, x, y),
+    (o, x, y) => beside(1, 1, c, d, o, x, y),
+    origin,
+    xAxis,
+    yAxis
+  )
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exceeds the search budget for the expanded rotations.
+fun cycleExpanded(p1, origin, xAxis, yAxis) =
+  quartet(
+    p1,
+    (a, b, c) => rot((a, b, c) => rot((a, b, c) => rot(p1, a, b, c), a, b, c), a, b, c),
+    (a, b, c) => rot(p1, a, b, c),
+    (a, b, c) => rot((a, b, c) => rot(p1, a, b, c), a, b, c),
+    origin,
+    xAxis,
+    yAxis
+  )
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls

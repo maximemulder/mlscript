@@ -1,13 +1,11 @@
 package hkmc2.ctml.core.simplification
 
-import hkmc2.ctml.config.debugInlineVar
 import hkmc2.ctml.core.clauses.*
 import hkmc2.ctml.core.context.*
 import hkmc2.ctml.core.structural.*
 import hkmc2.ctml.core.subtyping.*
 import hkmc2.ctml.core.type_.impls.getAllVarPolarities.*
 import hkmc2.ctml.core.type_.impls.getVarPolarities.getVarPolarities
-import hkmc2.ctml.core.validation.validateInferenceState
 import hkmc2.ctml.types.*
 
 /** Variables whose dependency on an enclosing level must survive simplification. */
@@ -55,53 +53,21 @@ extension (type_ : Type)
 
     None
 
-/** Try ordinary polarity inlining in an open result. The caller chooses a local, unprotected
- *  variable declared in the output clauses; those clauses must have summarized effective bounds.
- *  The result type and its guard dependencies determine which bounds to keep. Every surviving
- *  clause occurrence must admit a non-recursive replacement. */
+/** Inline a private variable observed through the result, retained clauses and guard dependencies.
+ *  If these observations need different witnesses, the two endpoints must be equivalent. */
 private[simplification] def tryInlineVar(
   type_ : Type,
   var_ : TypeVar,
   outs: SubClauses,
   guardBoundUses: Set[PolarVar],
 )(using ctx: SubContext): Option[(Type, SubClauses)] =
-  assert(outs.hasVar(var_))
-  assert(!outs.hasEffectiveBounds)
-  val fullCtx = ctx.extend(outs)
-  if !canInlineOpenState(type_, outs, var_)(using fullCtx) then
-    return None
-  type_.getInlinePolarities(var_, guardBoundUses)(using fullCtx).map((polarities) =>
-    val (newType, newOuts) = debugInlineVar(inlineVar)(type_, var_, polarities, outs)
-    validateInferenceState(s"inlining ${var_}", newType, newOuts)
-    (newType, newOuts)
+  val full = ctx.extend(outs)
+  val guardPolarities = Polarities(
+    guardBoundUses.contains(PolarVar(var_, Polarity.Negative)),
+    guardBoundUses.contains(PolarVar(var_, Polarity.Positive)),
   )
-
-/** Inline using the output bounds selected by the observed polarities. */
-private def inlineVar(type_ : Type, var_ : TypeVar, polarities: Polarities, outs: SubClauses)(using ctx: SubContext): (Type, SubClauses) =
-  val relevantOuts = outs.filterBounds((bound) =>
-    bound.var_ != var_ || polarities.contains(bound.dir.leftPol)
-  )
-  given SubContext = ctx.extend(relevantOuts)
-  (
-    type_.inline(var_),
-    outs.mapBounds(_.inline(var_)).removeTypeVar(var_),
-  )
-
-/** Check that every surviving occurrence of a variable can be replaced without retaining a
-  * recursive occurrence of that variable in the selected effective bound. */
-private def canInlineOpenState(type_ : Type, outs: SubClauses, var_ : TypeVar)(using ctx: SubContext): Boolean =
-  val typePolarities = type_.getVarPolarities(var_)
-  val boundPolarities = outs.assertedBounds.iterator
-    .filterNot(_.var_ == var_)
-    .map((bound) =>
-      val polarities = bound.type_.getVarPolarities(var_)
-      if bound.dir.leftPol == Polarity.Positive then polarities else polarities.invert
-    )
-    .foldLeft(Polarities.empty)(Polarities.join)
-  val polarities = Polarities.join(typePolarities, boundPolarities)
-
-  (!polarities.negative || !var_.isIndirectRecursive(Polarity.Negative)) &&
-    (!polarities.positive || !var_.isIndirectRecursive(Polarity.Positive))
+  val observed = Polarities.join(type_.getAllVarPolarities(var_)(using full), guardPolarities)
+  projectVariable(type_, var_, outs, observed, recover = false)
 
 /** Free variables related to a quantified variable by a guard. Function construction can move
  *  the quantifier outside an arrow while the guard stays in its result. The direction-based

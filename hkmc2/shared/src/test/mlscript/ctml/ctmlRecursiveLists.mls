@@ -29,49 +29,50 @@ roll(unroll(pair)) as IntList
 fun firstOrZero(xs: IntLayer): Int = if xs is
   LNil() then 0
   LCons(head, _) then head
-//│ firstOrZero: ∀α. {α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: Int} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer} ⟹ α → Int
+//│ firstOrZero: ∀α, β. {β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥), α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: β} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer ∧ (¬({β ≥ Int} ⟹ ¬LNil) ∨ (({head: β} ∧ LCons) ∧ {tail: ⊤})), β ≤ Int} ⟹ α → Int
 
 :fixme // FIXME: Retained self guards require one constructor branch for the entire union input.
 firstOrZero(unroll(pair)) as Int
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: Int} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer} ⟹ α → Int ≤ β → γ.
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥), α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: β} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer ∧ (¬({β ≥ Int} ⟹ ¬LNil) ∨ (({head: β} ∧ LCons) ∧ {tail: ⊤})), β ≤ Int} ⟹ α → Int ≤ γ → δ.
 //│ Typing error tree:
-//│   ∀α. {α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: Int} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer} ⟹ α → Int ≤ β → γ
-//│     {δ ≤ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: Int} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer} ⟹ δ → Int ≤ β → γ
-//│       δ ≤ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: Int} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer
-//│         β ≤ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: Int} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer
-//│           IntLayer ≤ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: Int} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer
-//│             LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: IntList}) ≤ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: Int} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer
-//│               LNil ≤ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: Int} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer
-//│                 LNil ≤ ¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: Int} ∧ LCons) ∧ {tail: ⊤}))
-//│                   LNil ≤ ¬({δ ≤ LNil} ⟹ ¬LNil)
-//│                     δ ≤ LNil
-//│                       β ≤ LNil
-//│                         IntLayer ≤ LNil
-//│                           LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: IntList}) ≤ LNil
-//│                             (LCons ∧ {head: Int}) ∧ {tail: IntList} ≤ LNil
-//│                               LCons ∧ {head: Int} ≤ LNil
-//│                                 LCons ≤ LNil
-//│                                 {head: Int} ≤ LNil
-//│                                   Int ≤ ⊥
-//│                               {tail: IntList} ≤ LNil
-//│                                 IntList ≤ ⊥
-//│                                   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ ⊥
-//│                                     {ε ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ε})} ⟹ ε ≤ ⊥
-//│                                       ε ≤ ⊥
-//│                                         LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ε}) ≤ ⊥
-//│                                           LNil ≤ ⊥
-//│                   LNil ≤ ¬({δ ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: Int} ∧ LCons) ∧ {tail: ⊤}))
-//│                     δ ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}
-//│                       β ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}
-//│                         IntLayer ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}
-//│                           LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: IntList}) ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}
-//│                             LNil ≤ ({head: Int} ∧ LCons) ∧ {tail: ⊤}
-//│                               LNil ≤ {head: Int} ∧ LCons
-//│                                 LNil ≤ {head: Int}
+//│   ∀α, β. {β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥), α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: β} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer ∧ (¬({β ≥ Int} ⟹ ¬LNil) ∨ (({head: β} ∧ LCons) ∧ {tail: ⊤})), β ≤ Int} ⟹ α → Int ≤ γ → δ
+//│     {ζ ≥ ({ε ≤ LNil} ⟹ Int) ∧ ({ε ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥), ε ≤ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ε ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: ζ} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer ∧ (¬({ζ ≥ Int} ⟹ ¬LNil) ∨ (({head: ζ} ∧ LCons) ∧ {tail: ⊤})), ζ ≤ Int} ⟹ ε → Int ≤ γ → δ
+//│       {ε ≤ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ε ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: ζ} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer ∧ (¬({ζ ≥ Int} ⟹ ¬LNil) ∨ (({head: ζ} ∧ LCons) ∧ {tail: ⊤})), ζ ≤ Int} ⟹ ε → Int ≤ γ → δ
+//│         ε ≤ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ε ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: ζ} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer ∧ (¬({ζ ≥ Int} ⟹ ¬LNil) ∨ (({head: ζ} ∧ LCons) ∧ {tail: ⊤}))
+//│           γ ≤ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ε ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: ζ} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer ∧ (¬({ζ ≥ Int} ⟹ ¬LNil) ∨ (({head: ζ} ∧ LCons) ∧ {tail: ⊤}))
+//│             IntLayer ≤ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ε ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: ζ} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer ∧ (¬({ζ ≥ Int} ⟹ ¬LNil) ∨ (({head: ζ} ∧ LCons) ∧ {tail: ⊤}))
+//│               LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: IntList}) ≤ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ε ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: ζ} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer ∧ (¬({ζ ≥ Int} ⟹ ¬LNil) ∨ (({head: ζ} ∧ LCons) ∧ {tail: ⊤}))
+//│                 LNil ≤ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ε ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: ζ} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer ∧ (¬({ζ ≥ Int} ⟹ ¬LNil) ∨ (({head: ζ} ∧ LCons) ∧ {tail: ⊤}))
+//│                   LNil ≤ ¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ε ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: ζ} ∧ LCons) ∧ {tail: ⊤}))
+//│                     LNil ≤ ¬({ε ≤ LNil} ⟹ ¬LNil)
+//│                       ε ≤ LNil
+//│                         γ ≤ LNil
+//│                           IntLayer ≤ LNil
+//│                             LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: IntList}) ≤ LNil
+//│                               (LCons ∧ {head: Int}) ∧ {tail: IntList} ≤ LNil
+//│                                 LCons ∧ {head: Int} ≤ LNil
+//│                                   LCons ≤ LNil
+//│                                   {head: Int} ≤ LNil
+//│                                     Int ≤ ⊥
+//│                                 {tail: IntList} ≤ LNil
+//│                                   IntList ≤ ⊥
+//│                                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ ⊥
+//│                                       {η ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: η})} ⟹ η ≤ ⊥
+//│                                         η ≤ ⊥
+//│                                           LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: η}) ≤ ⊥
+//│                                             LNil ≤ ⊥
+//│                     LNil ≤ ¬({ε ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: ζ} ∧ LCons) ∧ {tail: ⊤}))
+//│                       ε ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}
+//│                         γ ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}
+//│                           IntLayer ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}
+//│                             LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: IntList}) ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}
+//│                               LNil ≤ ({head: ζ} ∧ LCons) ∧ {tail: ⊤}
+//│                                 LNil ≤ {head: ζ} ∧ LCons
+//│                                   LNil ≤ {head: ζ}
 
 val enumFromTo = fix[Int -> Int -> IntList](self => a => b =>
   if a == b then LNil() else LCons(a, self(a + 1, b)))
-//│ enumFromTo: Int → Int → IntList
+//│ enumFromTo: ∀α. {IntList ≤ α} ⟹ Int → Int → IntList
 
 enumFromTo(1, 5) as IntList
 //│ IntList

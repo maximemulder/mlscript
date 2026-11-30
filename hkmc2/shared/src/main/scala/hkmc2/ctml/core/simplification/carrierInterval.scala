@@ -1,0 +1,61 @@
+package hkmc2.ctml.core.simplification
+
+import java.util.IdentityHashMap
+
+import hkmc2.ctml.core.context.*
+import hkmc2.ctml.core.structural.*
+import hkmc2.ctml.core.type_.impls.getVarPolarities.getVarPolarities
+import hkmc2.ctml.core.type_.impls.substitute.substitute
+import hkmc2.ctml.types.*
+
+/** Check a structural value against a recursive carrier or its rigid alias. For C = ∀X.(F(X) ≤ X) ⇒ X
+ *  with monotone F, F(C) ≤ C: every pre-fixed X contains C, hence F(C) ≤ F(X) ≤ X.
+ *  This permits checking a list by following its concrete fields against one unfolding. */
+private[simplification] def fitsCarrier(source: Type, target: Type)(using ctx: SubContext): Boolean =
+  /** Extract the expression defining a carrier under the exact single lower guard. */
+  def generator(scheme: Type): Option[(TypeVar, Type)] = scheme match
+    case TUniv(x, TConstrained(TVar(y), g)) if x == y =>
+      val (l, h) = if g.dir == Direction.Sub then (g.left, g.right) else (g.right, g.left)
+      val positive = l.getVarPolarities(x) == Polarities.fromPolarity(Polarity.Positive)
+      Option.when(h == TVar(x) && positive)((x, l))
+    case _ => None
+
+  target match
+    case _: TUniv => ()
+    case TVar(v) if v.isRigid && v.hasEqualBounds => ()
+    case _ => return false
+  val expansions = IdentityHashMap[Type, Option[Type]]()
+
+  /** Reuse one unfolding for every tail of the same finite list. */
+  def unfold(carrier: Type): Option[Type] =
+    expansions.computeIfAbsent(carrier, h =>
+      val definition = h match
+        case TVar(v) if v.isRigid && v.hasEqualBounds => v.lowerBound
+        case other => other
+      generator(definition).map((x, layer) => layer.substitute(x, h))
+    )
+
+  if unfold(target).isEmpty then return false
+  var fuel = 1024
+
+  /** Compare finite constructors. If l is itself μG, its instance at h suffices as soon as
+   *  G(h) ≤ F(h) ≤ h. Otherwise compare l itself against the unfolding F(h). */
+  def included(l: Type, h: Type): Boolean =
+    fuel -= 1
+    if fuel <= 0 then false
+    else if l == TBot || h == TTop || sameTypeSyntax(l, h) then true
+    else (l, h) match
+      case (_, _: TUniv | TVar(_)) if unfold(h).isDefined =>
+        val atCarrier = generator(l).fold(l)((x, layer) => layer.substitute(x, h))
+        included(atCarrier, unfold(h).get)
+      case (_, TVar(v)) if v.isRigid && v.hasEqualBounds => included(l, v.lowerBound)
+      case (TVar(v), _) => included(v.upperBound, h)
+      case (TJointType(JointMode.Union, a, b), _) => included(a, h) && included(b, h)
+      case (_, TJointType(JointMode.Inter, a, b)) => included(l, a) && included(l, b)
+      case (_, TJointType(JointMode.Union, a, b)) => included(l, a) || included(l, b)
+      case (TJointType(JointMode.Inter, a, b), _) => included(a, h) || included(b, h)
+      case (TField(k, v), TField(m, w)) => k == m && included(v, w)
+      case (TTuple(a, b), TTuple(x, y)) => included(a, x) && included(b, y)
+      case (TLam(a, b), TLam(x, y)) => included(x, a) && included(b, y)
+      case _ => false
+  included(source, target)

@@ -29,52 +29,50 @@ g1(true)
 fun g2(a) =
   let x = if a is Int then 1 else "s"
   if a is Int then x ++ "!" else x + 1
-//│ g2: ⊥ → Int
+//│ g2: ∀α. {α ≥ ({α ≥ Str} ⟹ Str) ∧ ({α ≥ Int} ⟹ Int)} ⟹ ⊥ → α
 
 :te
 g2(1)
-//│ ═══[TYPE ERROR] Cannot solve judgment ⊥ → Int ≤ Int → α.
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≥ ({α ≥ Str} ⟹ Str) ∧ ({α ≥ Int} ⟹ Int)} ⟹ ⊥ → α ≤ Int → β.
 //│ Typing error tree:
-//│   ⊥ → Int ≤ Int → α
-//│     Int ≤ ⊥
+//│   ∀α. {α ≥ ({α ≥ Str} ⟹ Str) ∧ ({α ≥ Int} ⟹ Int)} ⟹ ⊥ → α ≤ Int → β
+//│     {γ ≥ ({γ ≥ Str} ⟹ Str) ∧ ({γ ≥ Int} ⟹ Int)} ⟹ ⊥ → γ ≤ Int → β
+//│       ⊥ → γ ≤ Int → β
+//│         Int ≤ ⊥
 
 :te
 g2("Hello")
-//│ ═══[TYPE ERROR] Cannot solve judgment ⊥ → Int ≤ Str → α.
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≥ ({α ≥ Str} ⟹ Str) ∧ ({α ≥ Int} ⟹ Int)} ⟹ ⊥ → α ≤ Str → β.
 //│ Typing error tree:
-//│   ⊥ → Int ≤ Str → α
-//│     Str ≤ ⊥
+//│   ∀α. {α ≥ ({α ≥ Str} ⟹ Str) ∧ ({α ≥ Int} ⟹ Int)} ⟹ ⊥ → α ≤ Str → β
+//│     {γ ≥ ({γ ≥ Str} ⟹ Str) ∧ ({γ ≥ Int} ⟹ Int)} ⟹ ⊥ → γ ≤ Str → β
+//│       ⊥ → γ ≤ Str → β
+//│         Str ≤ ⊥
 
 // The result of a match used outside of any match bounds the parameter by the pattern.
 
 fun g3(a) =
   let x = if a is Int then a else "s"
   x + 1
-//│ g3: ∀α. {α ≤ Int} ⟹ α → Int
+//│ g3: Int → Int
 
 g3(1)
 //│ Int
 
 :te
 g3("Hello")
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Int} ⟹ α → Int ≤ Str → β.
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
 //│ Typing error tree:
-//│   ∀α. {α ≤ Int} ⟹ α → Int ≤ Str → β
-//│     {γ ≤ Int} ⟹ γ → Int ≤ Str → β
-//│       γ → Int ≤ Str → β
-//│         Str ≤ γ
-//│           Str ≤ Int
+//│   Int → Int ≤ Str → α
+//│     Str ≤ Int
 
 :te
 g3(int_or_string)
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Int} ⟹ α → Int ≤ (Int ∨ Str) → β.
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ (Int ∨ Str) → α.
 //│ Typing error tree:
-//│   ∀α. {α ≤ Int} ⟹ α → Int ≤ (Int ∨ Str) → β
-//│     ∀α. {α ≤ Int} ⟹ α → Int ≤ Str → β
-//│       {γ ≤ Int} ⟹ γ → Int ≤ Str → β
-//│         γ → Int ≤ Str → β
-//│           Str ≤ γ
-//│             Str ≤ Int
+//│   Int → Int ≤ (Int ∨ Str) → α
+//│     Int ∨ Str ≤ Int
+//│       Str ≤ Int
 
 // Matches on several parameters
 
@@ -82,7 +80,7 @@ fun g4(a, b) =
   if a is
     Int then (if b is Int then a + b else a)
     else (if b is Str then b else "none")
-//│ g4: ∀α, β, γ. {α ≤ ¬({β ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬Int, γ ≥ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)} ⟹ ¬Int) ∨ ¬({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ Int), β ≤ ¬({α ≤ Int, γ ≥ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)} ⟹ ¬(¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬Int)) ∨ ¬({α ≤ ¬Int, γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ ¬(¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str))), γ ≥ ({β ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬Int, α ≤ Int} ⟹ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)) ∧ ({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), α ≤ ¬Int} ⟹ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str))} ⟹ α → β → γ
+//│ g4: ∀α, β, γ. {α ≤ ¬({β ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ α} ⟹ Int), γ ≥ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)} ⟹ ¬Int) ∨ ¬({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ Int), β ≤ ¬({α ≤ Int, γ ≥ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)} ⟹ ¬(¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬Int)) ∨ ¬({α ≤ ¬Int, γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ ¬(¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str))), γ ≥ ({β ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ α} ⟹ Int), α ≤ Int} ⟹ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)) ∧ ({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), α ≤ ¬Int} ⟹ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str))} ⟹ α → β → γ
 
 g4(1, 2)
 //│ Int
@@ -94,7 +92,7 @@ g4("Hello", "World")
 //│ Str
 
 g4("Hello", 1)
-//│ Str
+//│ ∀α, β, γ. {γ ≥ ((({β ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ α} ⟹ Int), α ≤ Int} ⟹ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)) ∧ ({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), α ≤ ¬Int} ⟹ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str))) ∨ (({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str))) ∨ Str, β ≥ Int, α ≤ ¬({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ Int), β ≤ (¬({α ≤ Int, γ ≥ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)} ⟹ ¬(¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬Int)) ∨ ¬({α ≤ ¬Int, γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ ¬(¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str)))) ∧ (¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str)), α ≥ Str} ⟹ γ
 
 // A parameter used at different types in both branches is checked against the branch taken by the
 // argument of the scrutinee.
@@ -253,7 +251,7 @@ g10("Hello")
 // the constraints of the function.
 
 fun g11(a) = if pick(a) is Int then a + 1 else a ++ "!"
-//│ g11: ∀α, β, γ. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ (¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ Str} ⟹ ¬Str)) ∧ (¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ ¬Str)) ∧ (¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)) ∧ (¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≤ ¬Int, γ ≥ Str} ⟹ ¬Str)), γ ≥ (({α ≤ Int, γ ≥ Int} ⟹ Int) ∧ ({α ≤ Str, γ ≥ Str} ⟹ Str)) ∨ (({α ≤ Int, β ≤ Int} ⟹ Int) ∧ ({α ≤ Str, β ≤ ¬Int} ⟹ Str)), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ Str, γ ≥ Str} ⟹ Int)} ⟹ α → γ
+//│ g11: ∀α, β, γ. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ (¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ Str} ⟹ ¬Str)) ∧ ((¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ Str, γ ≥ Str} ⟹ Int)) ∧ (¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int))) ∧ (¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ ¬Str)) ∧ (¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)) ∧ (¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≤ ¬Int, γ ≥ Str} ⟹ ¬Str)), γ ≥ (({α ≤ Int, γ ≥ Int} ⟹ Int) ∧ ({α ≤ Str, γ ≥ Str} ⟹ Str)) ∨ (({α ≤ Int, β ≤ Int} ⟹ Int) ∧ ({α ≤ Str, β ≤ ¬Int} ⟹ Str)), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ Str, γ ≥ Str} ⟹ Int)} ⟹ α → γ
 
 g11(1)
 //│ Int

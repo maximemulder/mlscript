@@ -172,16 +172,12 @@ def debugQuantifyVar(impl: (Type, TypeVar, SubClauses) => (Type, SubClauses))(us
     output(s"= ${newType}")
     (newType, newOuts)
 
-/** Decorate the type variable inlining function to print debug information. */
-def debugInlineVar(impl: (Type, TypeVar, Polarities, SubClauses) => (Type, SubClauses))(using ctx: SubContext): (Type, TypeVar, Polarities, SubClauses) => (Type, SubClauses) =
-  if !config.debug.inline then
-    return impl
-
-  (type_ : Type, var_ : TypeVar, polarities: Polarities, outs: SubClauses) =>
-    outputContext(s"inline ${var_} in ${type_}")(using ctx.extend(outs))
-    val (newType, newOuts) = impl(type_, var_, polarities, outs)
-    output(s"= ${newType}")
-    (newType, newOuts)
+/** Print a successful one-variable projection and its witness. */
+def debugInlineVar(var_ : TypeVar, witness: Type, before: Type, after: Type)
+    (using ctx: SubContext): Unit =
+  if config.debug.inline then
+    outputContext(s"inline ${var_} = ${witness} in ${before}")
+    output(s"= ${after}")
 
 /** Print a judgment that repeats a judgment in progress of the subtyping trail, and whether it is
  *  discharged or failed, as a debug information. */

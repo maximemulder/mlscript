@@ -47,19 +47,19 @@ if value is Int then value + 1
 
 :te
 if value is Int then value ++ "!" else value
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {α ≤ ¬({β ≥ α} ⟹ Int), β ≥ {α ≤ ¬Int} ⟹ α} ⟹ α → β ≤ (Int ∨ Str) → γ.
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ ¬Int} ⟹ α → α ≤ (Int ∨ Str) → β.
 //│ Typing error tree:
-//│   ∀α, β. {α ≤ ¬({β ≥ α} ⟹ Int), β ≥ {α ≤ ¬Int} ⟹ α} ⟹ α → β ≤ (Int ∨ Str) → γ
-//│     ∀α, β. {α ≤ ¬({β ≥ α} ⟹ Int), β ≥ {α ≤ ¬Int} ⟹ α} ⟹ α → β ≤ Int → γ
-//│       {δ ≤ ¬({ε ≥ δ} ⟹ Int), ε ≥ {δ ≤ ¬Int} ⟹ δ} ⟹ δ → ε ≤ Int → γ
-//│         δ ≤ ¬({ε ≥ δ} ⟹ Int)
-//│           δ ≤ ¬Int
+//│   ∀α. {α ≤ ¬Int} ⟹ α → α ≤ (Int ∨ Str) → β
+//│     ∀α. {α ≤ ¬Int} ⟹ α → α ≤ Int → β
+//│       {γ ≤ ¬Int} ⟹ γ → γ ≤ Int → β
+//│         γ → γ ≤ Int → β
+//│           Int ≤ γ
 //│             Int ≤ ¬Int
 
 // A nested conditional rebinds the same scrutinee without capturing other variables.
 
 if value is Int then (if value is Nat then "nat" else value + 1) else value ++ "!"
-//│ (Str ∨ (({Int ∧ ¬Nat ≤ Nat} ⟹ Str) ∧ Int)) ∨ Int
+//│ ∀α, β, γ. {α ≥ (((((({β ≤ ¬({α ≥ Str} ⟹ ¬Nat) ∨ ¬({α ≥ Int} ⟹ ¬(Int ∧ ¬Nat))} ⟹ ({β ≤ Nat} ⟹ Str) ∧ ({β ≤ Int ∧ ¬Nat} ⟹ Int)) ∧ ({β ≤ Str ∧ ¬Int} ⟹ Str)) ∨ Str) ∨ (({β ≤ Nat} ⟹ Str) ∧ ({β ≤ Int ∧ ¬Nat} ⟹ Int))) ∨ (({γ ≤ ¬({α ≥ Str} ⟹ ¬Nat) ∨ ¬({α ≥ Int} ⟹ ¬(Int ∧ ¬Nat))} ⟹ ({γ ≤ Nat} ⟹ Str) ∧ ({γ ≤ Int ∧ ¬Nat} ⟹ Int)) ∧ ({γ ≤ Str ∧ ¬Int} ⟹ Str))) ∨ Int) ∨ (({γ ≤ Nat} ⟹ Str) ∧ ({γ ≤ Int ∧ ¬Nat} ⟹ Int)), γ ≤ ¬({α ≥ ({γ ≤ Nat} ⟹ Str) ∧ ({γ ≤ Int ∧ ¬Nat} ⟹ Int)} ⟹ ¬(¬({α ≥ Str} ⟹ ¬Nat) ∨ ¬({α ≥ Int} ⟹ ¬(Int ∧ ¬Nat)))) ∨ ¬({α ≥ Str} ⟹ ¬(Str ∧ ¬Int)), γ ≥ Int ∧ ¬Nat, β ≤ ¬({α ≥ ({β ≤ Nat} ⟹ Str) ∧ ({β ≤ Int ∧ ¬Nat} ⟹ Int)} ⟹ ¬(¬({α ≥ Str} ⟹ ¬Nat) ∨ ¬({α ≥ Int} ⟹ ¬(Int ∧ ¬Nat)))) ∨ ¬({α ≥ Str} ⟹ ¬(Str ∧ ¬Int)), β ≥ Nat} ⟹ α
 
 // A branch may shadow the scrutinee with a local variable.
 
@@ -98,15 +98,15 @@ if scrutinee is Int then 1
 //│ ...
 //│ infer EApp(ELam(Some(LambdaParam(scrutinee,None)),EMatch(EVar(scrutinee),Int,EVar(int),None)),EVar(scrutinee))
 //│ ...
-//│ OK 96 ⇝ eff 96 ≥ Int, 96 ≥ Int, 96 flex (1)
+//│ OK 95 ⇝ eff 95 ≥ Int, 95 ≥ Int, 95 flex (1)
 //│ ...
-//│ LEVEL CLAUSES (1) 96 OUT 96 ≥ Int, 96 flex (1)
+//│ LEVEL CLAUSES (1) 95 OUT 95 ≥ Int, 95 flex (1)
 //│ ...
-//│ LEVEL UNWRAP 96 OUT ∅
+//│ LEVEL UNWRAP 95 OUT ∅
 //│ ...
-//│ LEVEL SIMPLIFY TYPE 96 OUT ∅
+//│ LEVEL SIMPLIFY TYPE 95 OUT ∅
 //│ ...
-//│ LEVEL WRAP TYPE 96
+//│ LEVEL WRAP TYPE 95
 //│ ...
 //│ LEVEL SIMPLIFY Int OUT ∅
 //│ ...
@@ -117,15 +117,15 @@ if 1 is Int then 1
 //│ ...
 //│ infer EApp(ELam(Some(LambdaParam(scrut,None)),EMatch(EVar(scrut),Int,EVar(int),None)),EVar(int))
 //│ ...
-//│ OK 98 ⇝ eff 98 ≥ Int, 98 ≥ Int, 98 flex (1)
+//│ OK 97 ⇝ eff 97 ≥ Int, 97 ≥ Int, 97 flex (1)
 //│ ...
-//│ LEVEL CLAUSES (1) 98 OUT 98 ≥ Int, 98 flex (1)
+//│ LEVEL CLAUSES (1) 97 OUT 97 ≥ Int, 97 flex (1)
 //│ ...
-//│ LEVEL UNWRAP 98 OUT ∅
+//│ LEVEL UNWRAP 97 OUT ∅
 //│ ...
-//│ LEVEL SIMPLIFY TYPE 98 OUT ∅
+//│ LEVEL SIMPLIFY TYPE 97 OUT ∅
 //│ ...
-//│ LEVEL WRAP TYPE 98
+//│ LEVEL WRAP TYPE 97
 //│ ...
 //│ LEVEL SIMPLIFY Int OUT ∅
 //│ ...
@@ -157,15 +157,15 @@ if 1 is Int then 1
 //│ ...
 //│ infer EApp(ELam(Some(LambdaParam(scrut,None)),EMatch(EVar(scrut),Int,EVar(int),None)),EVar(int))
 //│ ...
-//│ OK 100 ⇝ eff 100 ≥ Int, 100 ≥ Int, 100 flex (1)
+//│ OK 99 ⇝ eff 99 ≥ Int, 99 ≥ Int, 99 flex (1)
 //│ ...
-//│ LEVEL CLAUSES (1) 100 OUT 100 ≥ Int, 100 flex (1)
+//│ LEVEL CLAUSES (1) 99 OUT 99 ≥ Int, 99 flex (1)
 //│ ...
-//│ LEVEL UNWRAP 100 OUT ∅
+//│ LEVEL UNWRAP 99 OUT ∅
 //│ ...
-//│ LEVEL SIMPLIFY TYPE 100 OUT ∅
+//│ LEVEL SIMPLIFY TYPE 99 OUT ∅
 //│ ...
-//│ LEVEL WRAP TYPE 100
+//│ LEVEL WRAP TYPE 99
 //│ ...
 //│ LEVEL SIMPLIFY Int OUT ∅
 //│ ...

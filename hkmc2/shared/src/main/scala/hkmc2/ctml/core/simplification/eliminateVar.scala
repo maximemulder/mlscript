@@ -1,107 +1,153 @@
 package hkmc2.ctml.core.simplification
 
+import hkmc2.ctml.config.debugInlineVar
+import hkmc2.ctml.core.makeJointType
 import hkmc2.ctml.core.clauses.*
 import hkmc2.ctml.core.context.*
 import hkmc2.ctml.core.structural.*
-import hkmc2.ctml.core.type_.impls.containsVar
+import hkmc2.ctml.core.subtyping.*
+import hkmc2.ctml.core.type_.impls.substitute.substitute
 import hkmc2.ctml.core.type_.impls.getVarPolarities.getVarPolarities
 import hkmc2.ctml.core.validation.validateInferenceState
 import hkmc2.ctml.types.*
 
-/** Try to eliminate a local variable, recovering bounds recorded on other variables first.
- *  The caller chooses an unprotected variable declared in the output clauses; those clauses must
- *  have summarized effective bounds. Analysis and rewriting share the same state, so the recovered
- *  bounds cannot be omitted from the replacement context. */
+/** Recover interval endpoints recorded on other variables before choosing the witness.
+ *  In Y ≥ X ∨ T, the direct occurrence gives X ≤ Y and leaves the observation Y ≥ T.
+ *  Dually, Y ≤ X ∧ T supplies Y ≤ X. */
 private[simplification] def tryEliminateVar(
   type_ : Type,
   var_ : TypeVar,
   outs: SubClauses,
 )(using ctx: SubContext): Option[(Type, SubClauses)] =
-  assert(outs.hasVar(var_))
-  assert(!outs.hasEffectiveBounds)
-  getEliminationBounds(type_, var_, outs)(using ctx.extend(outs)).map((flipped) =>
-    val (newType, newOuts) = ctx.eliminateVar(type_, var_, outs.concat(SubClauses(flipped)))
-    validateInferenceState(s"eliminating ${var_}", newType, newOuts)
-    (newType, newOuts)
-  )
+  projectVariable(type_, var_, outs, type_.getVarPolarities(var_), recover = true)
 
-extension (ctx: SubContext)
-  /** Eliminate a variable from a type and its clauses by replacing it by its lower bound at its
-   *  positive occurrences and by its upper bound at its negative occurrences, and by removing its
-   *  bounds. The clauses include the additional bounds selected by `getEliminationBounds`. */
-  private def eliminateVar(
-    type_ : Type,
-    var_ : TypeVar,
-    outs: SubClauses,
-  ): (Type, SubClauses) =
-    // The variable is replaced in its own bounds first, so that the other bounds are inlined with
-    // bounds that do not mention it.
-    val selfOuts = outs.mapBounds((bound) =>
-      if bound.var_ == var_ then bound.inline(var_)(using ctx.extend(outs)) else bound
-    )
-    val fullCtx = ctx.extend(selfOuts)
-    val result = (
-      type_.inline(var_)(using fullCtx),
-      selfOuts.mapBounds(_.inline(var_)(using fullCtx)).removeTypeVar(var_),
-    )
-    assert(!result._1.containsVar(var_))
-    assert(!result._2.assertedBounds.exists(_.type_.containsVar(var_)))
-    result
-
-/** Check whether a local variable can be eliminated from a type and its clauses, and get the
- *  bounds read from its direct occurrences in the bounds of the other variables.
- *
- *  A direct occurrence of the variable in the bound of another variable is a bound between the two
- *  variables, which the solver records on the other variable (see `subtypeFlexVars`): `β ≥ γ ∨ …`
- *  bounds `γ` by `β` from above, and `β ≤ γ ∧ …` from below. These occurrences are thus read as
- *  bounds of the variable rather than as occurrences of it: the result variable `γ` of a nested
- *  match is bounded from above by the result variable `β` of the enclosing match it flows into.
- *
- *  The variable can then be eliminated when its other occurrences are all positive or all
- *  negative, as at a level (see `getInlinePolarities`). It is replaced by its bound in the
- *  direction of these occurrences, which is combined with the bounds read from its direct
- *  occurrences in that direction, and its direct occurrences in the other direction are replaced
- *  by its bound in that other direction, which keeps the constraints between its bounds: e.g. `γ`
- *  is replaced by `β` in `{γ ≥ τ, β ≥ γ, α ≤ ¬({γ ≥ Str} ⟹ ¬Str)}`, which becomes
- *  `{β ≥ τ, α ≤ ¬({β ≥ Str} ⟹ ¬Str)}`.
- *
- *  Occurrences in the result type also determine the direction of elimination: a parameter `α`
- *  in `α → γ` with `β ≥ α` is negative, so its replacement includes the upper bound `β`. When
- *  `α` and `β` share the same other upper bounds, this identifies the two parameters without
- *  duplicating the constraints of an intervening lambda application.
- *
- *  The bound that replaces the variable must not mention it, and its other bound must not mention
- *  it at the polarity of the occurrences that this other bound replaces, since the variable would
- *  otherwise remain in the clauses. */
-private def getEliminationBounds(
+/** Choose one private witness for the result and all residual inequalities. For the least
+ *  witness, lowering X must decrease the result and the left of each residual inequality and
+ *  increase its right. The greatest witness is dual. Equal endpoints allow either variance.
+ *  A recovered direct occurrence already contributes to the interval, so only its siblings
+ *  contribute to the variance test. */
+private[simplification] def projectVariable(
   type_ : Type,
   var_ : TypeVar,
   outs: SubClauses,
-)(using ctx: SubContext): Option[List[Bound]] =
-  var nested = type_.getVarPolarities(var_)
-  var lowerVars = List[TypeVar]()
-  var upperVars = List[TypeVar]()
-  for bound <- outs.assertedBounds if bound.var_ != var_ do
-    val pol = bound.dir.leftPol
-    val stripped = bound.type_.removeDirectVar(var_, pol)
-    nested = Polarities.join(nested, stripped.getVarPolarities(var_, pol))
-    if stripped != bound.type_ then
-      bound.dir match
-        case Direction.Sub   => lowerVars ::= bound.var_
-        case Direction.Super => upperVars ::= bound.var_
-  if nested.positive && nested.negative then
-    return None
-  // The variable is replaced by its lower bound unless it occurs negatively, so that no bound is
-  // read from its direct occurrences in the common case of a variable that only flows into others.
-  val dir = if nested.negative then Direction.Sub else Direction.Super
-  val flippedVars = dir match
-    case Direction.Sub   => upperVars
-    case Direction.Super => lowerVars
-  val flipped = flippedVars.map((other) => Bound(var_, dir, TVar(other), BoundKind.Asserted))
-  given SubContext = ctx.extend(SubClauses(flipped))
-  val pol = dir.leftPol
-  val bound = var_.bound(dir).removeDirectVar(var_, pol)
-  val otherBound = var_.bound(!dir).removeDirectVar(var_, !pol)
-  if bound.containsVar(var_) || otherBound.getVarPolarities(var_, !pol).contains(!pol) then
-    return None
-  Some(flipped)
+  observations: Polarities,
+  recover: Boolean,
+)(using ctx: SubContext): Option[(Type, SubClauses)] =
+  assert(outs.hasVar(var_) && !outs.hasEffectiveBounds)
+  val full = ctx.extend(outs)
+  val remaining = outs.removeTypeVar(var_).mapBounds: b =>
+    b.type_ match
+      case TUniv(x, body) => leastIdentityInstance(x, body).fold(b)(t => b.copy(type_ = t))
+      case _ => b
+  val (lower, upper, occurrences) = projectionBounds(var_, remaining, recover)(using full)
+  val uses = occurrences.foldLeft(observations)((all, ref) => Polarities.join(all, ref._2))
+  val preferred = if observations != Polarities.empty then observations else uses
+  val greatest = preferred.negative && !preferred.positive ||
+    !preferred.positive && lower.hasVar(var_)
+  val pol = if greatest then Polarity.Negative else Polarity.Positive
+  val favored = if greatest then upper else lower
+  val witness = independentSeed(favored, var_, pol)
+  val mixed = uses.contains(!pol)
+  // Equality of the original endpoints forces X to equal the chosen endpoint only if the
+  // witness is that endpoint itself. A proper recursive seed need not be unique.
+  val forced = mixed && !favored.hasVar(var_) &&
+    (sameTypeSyntax(lower, upper) || knownSubtype(upper, lower)(using full))
+  if !forced && observations.contains(!pol) then return None
+
+  // Rewrite dependent bounds using only the facts shared by both states. Two simultaneous
+  // rewrites must not each justify discarding an obligation by looking up the other.
+  val independent = remaining.filterBounds(b => !b.type_.hasVar(var_))
+  val rewriting = ctx.extend(independent).overrideVarBounds(var_, witness, witness)
+  if mixed && !forced then
+    // A retained inequality whose variance opposes the result may already follow from
+    // propagation. Every old solution must imply that inequality at the proposed witness.
+    val unfavorable = occurrences.iterator.collect { case (b, ps) if ps.contains(!pol) => b }
+    if !unfavorable.forall(b => boundHolds(TVar(b.var_), b.dir,
+        b.type_.substitute(var_, witness))(using full)) then return None
+  val projected = remaining.mapBounds: b =>
+    if !b.type_.hasVar(var_) then b
+    else
+      val rewritten = b.inline(var_)(using rewriting)
+      rewritten.copy(type_ = normalizeRecursiveBound(b.var_, b.dir, rewritten.type_))
+  projectOwnedBounds(var_, witness, pol, outs, projected, rewriting).map: residual =>
+    val resultScope = ctx.extend(residual).overrideVarBounds(var_, witness, witness)
+    val result = if type_.hasVar(var_) then
+      type_.inline(var_)(using resultScope, NoInlineVars.empty)
+    else type_
+    debugInlineVar(var_, witness, type_, result)(using full)
+    validateInferenceState(s"eliminating ${var_}", result, residual)
+    (result, residual)
+
+/** Collect the interval owned by X, together with the variance of every occurrence still
+ *  observable outside it. Recovered direct occurrences contribute additional interval endpoints. */
+private def projectionBounds(var_ : TypeVar, remaining: SubClauses, recover: Boolean)
+    (using ctx: SubContext): (Type, Type, List[(Bound, Polarities)]) =
+  var lower = normalizeRecursiveBound(var_, Direction.Super, var_.lowerBound)
+  var upper = normalizeRecursiveBound(var_, Direction.Sub, var_.upperBound)
+  val occurrences = List.newBuilder[(Bound, Polarities)]
+  for b <- remaining.assertedBounds do
+    val pol = b.dir.leftPol
+    val direct = recover && b.type_.getDeps(pol).direct.contains(PolarVar(var_, pol))
+    val nested = if direct then b.type_.removeDirectVar(var_, pol) else b.type_
+    val uses = nested.getVarPolarities(var_, pol)
+    if uses != Polarities.empty then occurrences += ((b, uses))
+    if direct then
+      b.dir match
+        case Direction.Sub => lower = makeJointType(JointMode.Union, TVar(b.var_), lower)
+        case Direction.Super => upper = makeJointType(JointMode.Inter, TVar(b.var_), upper)
+  (lower, upper, occurrences.result())
+
+/** Every old solution is above an independent component of its lower bound, including the
+ *  body of a guard; the upper-bound case is dual. For recursive bounds this gives a candidate
+ *  witness. The original recursive requirements must still hold at that candidate. */
+private def independentSeed(bound: Type, var_ : TypeVar, pol: Polarity): Type =
+  if !bound.hasVar(var_) then return bound
+  val mode = pol.dir.jointMode
+  bound.exactComponents(mode).flatMap:
+    case t if !t.hasVar(var_) => Some(t)
+    case TConstrained(body, _) if pol == Polarity.Positive && !body.hasVar(var_) => Some(body)
+    case TNeg(TConstrained(TNeg(body), _)) if pol == Polarity.Negative && !body.hasVar(var_) =>
+      Some(body)
+    case _ => None
+  .foldRight(getExtremalType(pol.dir))(makeJointType(mode, _, _))
+
+/** Check or emit the obligations of the eliminated variable itself. For A ≤ X ≤ B and
+ *  witness A, A ≤ B must survive unless the remaining facts already prove it. A recursive
+ *  requirement whose truth at the candidate does not follow by variance needs that proof. */
+private def projectOwnedBounds(var_ : TypeVar, witness: Type, pol: Polarity, outs: SubClauses,
+    projected: SubClauses, rewriting: SubContext)(using ctx: SubContext): Option[SubClauses] =
+  var residual = projected
+  val owned = outs.varAssertedBounds(var_).iterator
+  while owned.hasNext do
+    val b = owned.next()
+    val rhs = normalizeRecursiveBound(var_, b.dir, b.type_)
+    val recursive = rhs.hasVar(var_)
+    if b.dir != pol.dir || recursive then
+      val endpoint = if recursive then rhs.inline(var_)(using rewriting, NoInlineVars.empty)
+        else rhs
+      if !boundHolds(witness, b.dir, endpoint)(using ctx.extend(residual)) then
+        if recursive && (b.dir == pol.dir || rhs.getVarPolarities(var_).positive) then return None
+        intervalBound(Constraint(witness, b.dir, endpoint))(using ctx.extend(residual)) match
+          case Some(extra) => residual = residual.concat(SubClauses.single(extra))
+          case None => return None
+  Some(residual)
+
+/** Prove an endpoint comparison using the orientation of the original bound. */
+private def boundHolds(owner: Type, dir: Direction, rhs: Type)(using ctx: SubContext): Boolean =
+  val (sub, sup) = if dir == Direction.Sub then (owner, rhs) else (rhs, owner)
+  knownSubtype(sub, sup)
+
+/** Defer recording an interval on a rigid alias while a flexible dependency has a lower
+ *  (dually upper) bound with structure to substitute first. If the next level opens the alias
+ *  with that field still abstract, it can prematurely choose an empty type. */
+private def intervalBound(c: Constraint)(using SubContext): Option[Bound] =
+  def ready(owner: TypeVar, dir: Direction, t: Type): Boolean =
+    owner.isFlex || !t.getVars.filter(_.isFlex).exists: x =>
+      val endpoint = x.bound(dir)
+      endpoint != getExtremalType(dir) && !endpoint.isInstanceOf[TVar]
+  (c.left, c.right) match
+    case (TVar(v), t) if ready(v, c.dir, t) =>
+      Some(Bound(v, c.dir, t.removeDirectVar(v, c.dir.leftPol), BoundKind.Asserted))
+    case (t, TVar(v)) if ready(v, !c.dir, t) =>
+      Some(Bound(v, !c.dir, t.removeDirectVar(v, c.dir.rightPol), BoundKind.Asserted))
+    case _ => None

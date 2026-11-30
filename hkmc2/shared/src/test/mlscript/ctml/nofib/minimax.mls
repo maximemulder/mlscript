@@ -60,7 +60,7 @@ fun showEvaluation(e) = if e is
   XWin() then nofibStringToList("XWin")
   OWin() then nofibStringToList("OWin")
   Score(i) then append(nofibStringToList("Score "), nofibStringToList(stringOfInt(i)))
-//│ showEvaluation: ∀α, β. {β ≥ ({α ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ OWin ∨ ({i: Int} ∧ Score)} ⟹ ({α ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {α ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)), α ≤ XWin ∨ ¬({β ≥ ({α ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {α ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)} ⟹ ¬(OWin ∨ ({i: Int} ∧ Score)))} ⟹ α → β
+//│ showEvaluation: ∀α, β. {β ≥ ({α ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ ¬({β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬OWin) ∨ ¬({β ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({α ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {α ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)), α ≤ XWin ∨ ¬({β ≥ ({α ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {α ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)} ⟹ ¬(OWin ∨ ({i: Int} ∧ Score)))} ⟹ α → β
 
 /** The character-list result shared by the three evaluation constructors. */
 type CharList = [X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X
@@ -70,19 +70,19 @@ showEvaluation(XWin()) as CharList
 //│ CharList
 
 showEvaluation(OWin()) as CharList
-//│ CharList
+//│ ∀α, β. {α ≤ CharList, β ≤ OWin ∧ (XWin ∨ ¬({α ≥ ({β ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {β ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)} ⟹ ¬(OWin ∨ ({i: Int} ∧ Score)))), α ≥ (({β ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {β ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ∨ (({β ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({β ≤ ¬({α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬OWin) ∨ ¬({α ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({β ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {β ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z))), β ≥ OWin} ⟹ CharList
 
 showEvaluation(Score(3)) as CharList
-//│ CharList
+//│ ∀α, β. {β ≤ CharList, α ≤ (¬({β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬OWin) ∨ ¬({β ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))) ∧ {i: Int} ∧ Score ∧ (XWin ∨ ¬({β ≥ ({α ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {α ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)} ⟹ ¬(OWin ∨ ({i: Int} ∧ Score)))), β ≥ (({α ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {α ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ∨ (({α ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ ¬({β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬OWin) ∨ ¬({β ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({α ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {α ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z))), α ≥ Score ∧ {i: Int}} ⟹ CharList
 
 :te
 showEvaluation(XWin()) as Int
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
 //│ Typing error tree:
 //│   α ≤ Int
-//│     ({γ ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})) ∧ ({γ ≤ OWin ∨ ({i: Int} ∧ Score)} ⟹ ({γ ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})) ∧ (∀Z. {γ ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ Int
-//│       (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})) ∧ ({γ ≤ OWin ∨ ({i: Int} ∧ Score)} ⟹ ({γ ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})) ∧ (∀Z. {γ ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ Int
-//│         LNil ∧ ({γ ≤ OWin ∨ ({i: Int} ∧ Score)} ⟹ ({γ ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})) ∧ (∀Z. {γ ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ Int
+//│     ({γ ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})) ∧ ({γ ≤ ¬({δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})} ⟹ ¬OWin) ∨ ¬({δ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({γ ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})) ∧ (∀Z. {γ ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ Int
+//│       (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})) ∧ ({γ ≤ ¬({δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})} ⟹ ¬OWin) ∨ ¬({δ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({γ ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})) ∧ (∀Z. {γ ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ Int
+//│         LNil ∧ ({γ ≤ ¬({δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})} ⟹ ¬OWin) ∨ ¬({δ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({γ ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})) ∧ (∀Z. {γ ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ Int
 //│           (({γ ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})) ∧ (∀Z. {γ ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ∧ LNil ≤ Int
 //│             (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β})) ∧ (∀Z. {γ ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z) ∧ LNil ≤ Int
 //│               LNil ∧ (∀Z. {γ ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z) ∧ LNil ≤ Int
@@ -91,7 +91,7 @@ showEvaluation(XWin()) as Int
 //│                   ∀Z. {γ ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z ≤ Int
 //│                     {γ ≤ {i: Int}, γ ≤ Score} ⟹ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z ≤ Int
 //│                       γ ≤ {i: Int}
-//│                         δ ≤ {i: Int}
+//│                         ε ≤ {i: Int}
 //│                           XWin ≤ {i: Int}
 //│                   LNil ≤ Int
 
@@ -141,7 +141,7 @@ fun showPiece(p) = if p is
   X() then nofibStringToList("X")
   O() then nofibStringToList("O")
   Empty() then nofibStringToList(" ")
-//│ showPiece: ∀α, β. {β ≥ ({α ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ O ∨ Empty} ⟹ ({α ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ}))), α ≤ X ∨ ¬({β ≥ ({α ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ}))} ⟹ ¬(O ∨ Empty))} ⟹ α → β
+//│ showPiece: ∀α, β. {β ≥ ({α ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ ¬({β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬O) ∨ ¬({β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬Empty)} ⟹ ({α ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ}))), α ≤ X ∨ ¬({β ≥ ({α ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ}))} ⟹ ¬(O ∨ Empty))} ⟹ α → β
 
 :ctml-parse-only // FIXME: The inferred showPiece result does not instantiate the append contract.
 /** Render one three-square row with column separators. */
@@ -245,7 +245,7 @@ fun scorePiece(p, score) = if p is
   X() then score
   Empty() then 0
   O() then 0 - score
-//│ scorePiece: ∀α, β, γ. {β ≤ ¬({α ≤ X, γ ≥ β} ⟹ ⊥) ∨ ¬({α ≤ Empty ∨ ¬({β ≤ Int} ⟹ ¬O), γ ≥ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int)} ⟹ ¬(¬({α ≤ Empty} ⟹ ⊥) ∨ ¬({α ≤ O} ⟹ ¬Int))), α ≤ ¬({γ ≥ β} ⟹ ¬X) ∨ ¬({β ≤ ¬({α ≤ Empty} ⟹ ⊥) ∨ ¬({α ≤ O} ⟹ ¬Int), γ ≥ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int)} ⟹ ¬(Empty ∨ ¬({β ≤ Int} ⟹ ¬O))), γ ≥ ({α ≤ X} ⟹ β) ∧ ({β ≤ ¬({α ≤ Empty} ⟹ ⊥) ∨ ¬({α ≤ O} ⟹ ¬Int), α ≤ Empty ∨ ¬({β ≤ Int} ⟹ ¬O)} ⟹ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int))} ⟹ α → β → γ
+//│ scorePiece: ∀α, β, γ. {β ≤ ¬({α ≤ X, γ ≥ β} ⟹ ⊥) ∨ ¬({α ≤ ¬({γ ≥ Int} ⟹ ¬Empty) ∨ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬O), γ ≥ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int)} ⟹ ¬(¬({α ≤ Empty} ⟹ ⊥) ∨ ¬({α ≤ O} ⟹ ¬Int))), α ≤ ¬({γ ≥ β} ⟹ ¬X) ∨ ¬({β ≤ ¬({α ≤ Empty, γ ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ O, γ ≥ Int} ⟹ ¬Int), γ ≥ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int)} ⟹ ¬(Empty ∨ ¬({β ≤ Int} ⟹ ¬O))), γ ≥ ({α ≤ X} ⟹ β) ∧ ({β ≤ ¬({α ≤ Empty, γ ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ O, γ ≥ Int} ⟹ ¬Int), α ≤ ¬({γ ≥ Int} ⟹ ¬Empty) ∨ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬O)} ⟹ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int))} ⟹ α → β → γ
 
 :ctml-parse-only // FIXME: The recursive pairwise traversal exceeds the 20000-call solver budget.
 /** Combine successive elements until either list ends. */

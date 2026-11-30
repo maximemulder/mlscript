@@ -21,7 +21,7 @@ case class SearchInconclusive(reason: String, global: Boolean = false)
   extends Exception(s"Subtyping search inconclusive: $reason") with NoStackTrace
 
 /** A budget shared by nested optional proof queries. It is local to a checking invocation. */
-class CheckingBudget:
+class CheckingBudget(val limit: Option[Int] = config.checkSteps):
   /** The number of subtyping calls made within this optional query. */
   var steps = 0
 
@@ -73,7 +73,7 @@ class SearchSession:
         throw SearchInconclusive(s"operation exceeded $limit solver calls", true)
     ctx.trail.checking.foreach: budget =>
       budget.steps += 1
-      config.checkSteps.foreach: limit =>
+      budget.limit.foreach: limit =>
         if budget.steps > limit then
           cuts += 1
           throw SearchInconclusive(s"optional query exceeded $limit solver calls")
@@ -90,7 +90,8 @@ class SearchSession:
 def withSearchSession[T](f: SubContext => T)(using ctx: SubContext): T =
   if ctx.trail.search.isDefined ||
       (config.provenancePolicy == ProvenancePolicy.Off && !config.profileSearch &&
-        config.searchSteps.isEmpty && config.checkSteps.isEmpty) then f(ctx)
+        config.searchSteps.isEmpty && config.checkSteps.isEmpty &&
+        !ctx.trail.checking.exists(_.limit.nonEmpty)) then f(ctx)
   else
     val session = SearchSession()
     try f(ctx.mapTrail(_.copy(search = Some(session))))

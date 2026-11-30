@@ -252,7 +252,7 @@ fun negate(value) = if value then false else true
 
 /** Render the side's name. */
 fun showColour(c) = nofibStringToList(if c is Black() then "Black" else "White")
-//│ showColour: ∀α. {α ≤ ¬({α ≤ Black} ⟹ ¬Black) ∨ ¬({α ≤ ¬Black} ⟹ Black)} ⟹ α → (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β}))
+//│ showColour: ∀α, β. {β ≥ ({α ≤ Black} ⟹ Str) ∧ ({α ≤ ¬Black} ⟹ Str), α ≤ ¬({α ≤ Black} ⟹ ¬Black) ∨ ¬({α ≤ ¬Black} ⟹ Black), β ≤ Str} ⟹ α → (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ}))
 
 :ctml-parse-only // FIXME: Recursive lookup in the board's force lists exceeds bounded inference.
 /** Find the piece on a square, preferring white if both lists contain it. */
@@ -600,7 +600,7 @@ fun moveDetailsFor(c, bd) =
 
 /** Recognize an empty line or one beginning with the two comment characters. */
 fun comment(s) = (s is LNil()) || listEq(take(2, s), nofibStringToList("--"))
-//│ comment: ∀α, β. {α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ¬LNil} ⟹ LNil)) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X)} ⟹ α → Bool
+//│ comment: ∀α, β, γ. {β ≥ ({α ≤ LNil} ⟹ Bool) ∧ ({α ≤ ¬LNil} ⟹ Bool), α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ¬LNil} ⟹ LNil)) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X), β ≤ Bool} ⟹ α → Bool
 
 comment(LCons("-", LNil())) as Bool
 //│ Bool

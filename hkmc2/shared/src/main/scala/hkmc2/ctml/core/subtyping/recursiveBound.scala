@@ -1,6 +1,9 @@
 package hkmc2.ctml.core.subtyping
 
 import hkmc2.ctml.core.makeJointType
+import hkmc2.ctml.core.structural.{hasVar, sameTypeSyntax}
+import hkmc2.ctml.core.type_.impls.getVarPolarities.getVarPolarities
+import hkmc2.ctml.core.type_.impls.substitute.substitute
 import hkmc2.ctml.types.*
 
 /** Remove Boolean self occurrences from a bound without unfolding structural recursion.
@@ -22,4 +25,11 @@ def normalizeRecursiveBound(var_ : TypeVar, dir: Direction, bound: Type): Type =
     case TJointType(mode, left, right) => makeJointType(mode, restrict(left), restrict(right))
     case _ => type_
 
-  restrict(bound)
+  restrict(bound) match
+    case t @ TJointType(mode, a, b) if mode == dir.jointMode && a.getClass == b.getClass &&
+        a.hasVar(var_) && b.hasVar(var_) =>
+      /** F(X) ≤ X implies F(F(X)) ≤ F(X) ≤ X for monotone F. The upper-bound case is dual. */
+      def iterates(f: Type, twice: Type): Boolean =
+        !f.getVarPolarities(var_).negative && sameTypeSyntax(f.substitute(var_, f), twice)
+      if iterates(a, b) then a else if iterates(b, a) then b else t
+    case other => other

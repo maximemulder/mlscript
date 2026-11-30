@@ -189,8 +189,26 @@ val d4 = app(runST, argST)
 // OK
 
 val d5 = revapp(argST, runST)
-//│ d5: Int
+//│ d5: ∀α, β, γ. {α ≤ (∀A. (∀S. ST[S][A]) → A) → γ, β ≤ γ, γ ≥ Int, β ≥ Int, α ≥ ((∀S. ST[S][Int]) → β) → β} ⟹ γ
 // OK
+
+d5 as Int
+//│ Int
+
+:te
+d5 as Str
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ. {α ≤ (∀A. (∀S. ST[S][A]) → A) → γ, β ≤ γ, γ ≥ Int, β ≥ Int, α ≥ ((∀S. ST[S][Int]) → β) → β} ⟹ γ ≤ Str.
+//│ Typing error tree:
+//│   ∀α, β, γ. {α ≤ (∀A. (∀S. ST[S][A]) → A) → γ, β ≤ γ, γ ≥ Int, β ≥ Int, α ≥ ((∀S. ST[S][Int]) → β) → β} ⟹ γ ≤ Str
+//│     {ε ≤ (∀A. (∀S. ST[S][A]) → A) → δ, ζ ≤ δ, δ ≥ Int, ζ ≥ Int, ε ≥ ((∀S. ST[S][Int]) → ζ) → ζ} ⟹ δ ≤ Str
+//│       {ζ ≤ δ, δ ≥ Int, ζ ≥ Int, ε ≥ ((∀S. ST[S][Int]) → ζ) → ζ} ⟹ δ ≤ Str
+//│         {δ ≥ Int, ζ ≥ Int, ε ≥ ((∀S. ST[S][Int]) → ζ) → ζ} ⟹ δ ≤ Str
+//│           {ζ ≥ Int, ε ≥ ((∀S. ST[S][Int]) → ζ) → ζ} ⟹ δ ≤ Str
+//│             {ε ≥ ((∀S. ST[S][Int]) → ζ) → ζ} ⟹ δ ≤ Str
+//│               δ ≤ Str
+//│                 ζ ∨ Int ≤ Str
+//│                   ζ ≤ Str
+//│                     Int ≤ Str
 
 declare fun k: [A] -> (A,  List[A]) -> A
 //│ k: ∀A. A → List[A] → A
@@ -271,7 +289,7 @@ val g5 = fst(fst(fst(n3((x) => [x, 0], 1))))
 // OK
 
 val g7 = (s(s(z)))(s(s(z)))
-//│ g7: ∀α, β, γ. {α ≥ γ} ⟹ ((α → γ) ∧ (β → α)) → β → γ
+//│ g7: ∀α, β, γ, δ. {α ≥ γ → δ, β ≥ δ, α ≤ (β → δ) ∧ (γ → β)} ⟹ ((β → δ) ∧ (γ → β)) → γ → δ
 
 val g8 = toChurch
 //│ g8: ∀α, β. Int → ((((β ∨ α) → α) → β → α) ∨ (⊤ → β → β))
@@ -281,15 +299,25 @@ val g8a = toChurch as ((Int) -> ChurchInt)
 // OK
 
 fun g9(x) = if true then x else g9(g9)(x)
-//│ g9: ∀α, β. {α ≤ α → β, β ≥ α, β ≤ α → β, α ≥ α → (β ∨ α)} ⟹ α → β
+//│ g9: ∀α. {α ≤ α → α, α ≥ α → α} ⟹ α → α
 
 val g10 = ((x) => x(x))((x) => x(x))
-//│ g10: ⊥
+//│ g10: ∀α, β. {β ≤ β → α, β ≥ ∀γ, δ. {γ ≤ γ → δ} ⟹ γ → δ} ⟹ α
 // OK
 
 val g11 = auto(auto2(id))
-//│ g11: ∀A. A → A
+//│ g11: ∀α, β, A. {α ≤ ∀A. A → A, α ≥ β → β} ⟹ A → A
 // OK
+
+// Exercise the returned identity at two instances and as a first-class polymorphic value.
+g11(1) as Int
+//│ ∀α, β. {α ≥ β → β, α ≤ ∀A. A → A} ⟹ Int
+
+g11("a") as Str
+//│ ∀α, β. {α ≥ β → β, α ≤ ∀A. A → A} ⟹ Str
+
+g11 as ([A] -> A -> A)
+//│ ∀α, β, A. {α ≥ β → β, α ≤ ∀A. A → A} ⟹ A → A
 
 val g12 = ((y) =>
     let tmp = y(id)

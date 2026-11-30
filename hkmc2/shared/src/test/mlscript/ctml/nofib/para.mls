@@ -178,22 +178,22 @@ val nil_ = [LNil(), LNil()]
 /** Read the front of the deque. */
 fun head_(q) = if q is [x, y] then
   if null_(x) then head(y) else head(x)
-//│ head_: ∀α, β, γ. {α ≤ ({tail: ⊤} ∧ {head: γ}) ∧ LCons} ⟹ ⟨α, ({tail: ⊤} ∧ {head: β}) ∧ LCons⟩ → (γ ∨ β)
+//│ head_: ∀α, β. ⟨{tail: ⊤} ∧ {head: β} ∧ LCons, ({tail: ⊤} ∧ {head: α}) ∧ LCons⟩ → (β ∨ α)
 
 /** Read the back of the deque. */
 fun last_(q) = if q is [y, x] then
   if null_(x) then head(y) else head(x)
-//│ last_: ∀α, β, γ. {α ≤ ({tail: ⊤} ∧ {head: γ}) ∧ LCons} ⟹ ⟨({tail: ⊤} ∧ {head: β}) ∧ LCons, α⟩ → (γ ∨ β)
+//│ last_: ∀α, β. ⟨({tail: ⊤} ∧ {head: α}) ∧ LCons, {tail: ⊤} ∧ {head: β} ∧ LCons⟩ → (β ∨ α)
 
 /** Add to the front, keeping the old front as the back when needed. */
 fun cons_(a, q) = if q is [x, y] then
   if null_(y) then [LCons(a, LNil()), x] else [LCons(a, x), y]
-//│ cons_: ∀α, β, γ. {γ ≤ ¬({γ ≤ LNil} ⟹ ¬LNil) ∨ ¬({γ ≤ ¬LNil} ⟹ LNil)} ⟹ α → ⟨β, γ⟩ → (⟨(LCons ∧ {head: α}) ∧ {tail: LNil}, β⟩ ∨ ⟨(LCons ∧ {head: α}) ∧ {tail: β}, γ⟩)
+//│ cons_: ∀α, β, γ, δ. {δ ≥ ({γ ≤ LNil} ⟹ Bool) ∧ ({γ ≤ ¬LNil} ⟹ Bool), γ ≤ ¬({γ ≤ LNil} ⟹ ¬LNil) ∨ ¬({γ ≤ ¬LNil} ⟹ LNil), δ ≤ Bool} ⟹ α → ⟨β, γ⟩ → (⟨(LCons ∧ {head: α}) ∧ {tail: LNil}, β⟩ ∨ ⟨(LCons ∧ {head: α}) ∧ {tail: β}, γ⟩)
 
 /** Add to the back, keeping the old back as the front when needed. */
 fun snoc_(a, q) = if q is [y, x] then
   if null_(y) then [x, LCons(a, LNil())] else [y, LCons(a, x)]
-//│ snoc_: ∀α, β, γ. {β ≤ ¬({β ≤ LNil} ⟹ ¬LNil) ∨ ¬({β ≤ ¬LNil} ⟹ LNil)} ⟹ α → ⟨β, γ⟩ → (⟨γ, (LCons ∧ {head: α}) ∧ {tail: LNil}⟩ ∨ ⟨β, (LCons ∧ {head: α}) ∧ {tail: γ}⟩)
+//│ snoc_: ∀α, β, γ, δ. {δ ≥ ({β ≤ LNil} ⟹ Bool) ∧ ({β ≤ ¬LNil} ⟹ Bool), β ≤ ¬({β ≤ LNil} ⟹ ¬LNil) ∨ ¬({β ≤ ¬LNil} ⟹ LNil), δ ≤ Bool} ⟹ α → ⟨β, γ⟩ → (⟨γ, (LCons ∧ {head: α}) ∧ {tail: LNil}⟩ ∨ ⟨β, (LCons ∧ {head: α}) ∧ {tail: γ}⟩)
 
 :ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
 /** Drop the front, rebalancing from the back when the front runs out. */

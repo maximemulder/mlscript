@@ -43,7 +43,7 @@ myEvalState(myReturn(7), "env") as Int
 myRunState(myBind(myReturn(7), n => MyState(s => [n, s])), "env") as [Int, Str]
 //│ ⟨Str, Str⟩
 //│ Int
-//│ ⟨Int, Str⟩
+//│ ∀α. {α ≤ {r: Str → ⟨Int, Str⟩} ∧ MyState, α ≥ MyState ∧ {r: ∀β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ν ≤ ζ, ε ≤ ⟨η, ι⟩, κ ≥ ι, ∀ο. ο → (MyState ∧ {r: ∀π. π → ⟨ο, π⟩}) ≤ κ → λ, λ ≤ {r: μ → ν} ∧ MyState, μ ≥ θ, θ ≥ η, δ ≤ ε, γ ≥ β, MyState ∧ {r: ∀ξ. ξ → ⟨ξ, Int⟩} ≤ {r: γ → δ} ∧ MyState} ⟹ β → ζ}} ⟹ ⟨Int, Str⟩
 
 :te
 myRunState(MyState(n => [n + 1, n]), "env")
@@ -170,7 +170,7 @@ fun pushVar(v, t, m) = myBind(myGet, env => withEnv(LCons([v, t], env), m))
 
 myEvalState(pushVar(LCons("x", LNil()), Con(1), myGet), LNil()) as
   (LCons & {head: [LCons, Con]} & {tail: LNil})
-//│ (LCons ∧ {head: ⟨LCons, Con⟩}) ∧ {tail: LNil}
+//│ ∀α. {α ≤ {r: LNil → ⟨⊤, (LCons ∧ {head: ⟨LCons, Con⟩}) ∧ {tail: LNil}⟩} ∧ MyState, α ≥ MyState ∧ {r: ∀β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ν ≤ ζ, ε ≤ ⟨η, ι⟩, κ ≥ ι, ∀ο, π, ρ, σ, τ, υ. {MyState ∧ {r: ∀ξ. ξ → ⟨ξ, ξ⟩} ≤ {r: τ → ⟨⊤, υ⟩} ∧ MyState, τ ≥ σ, σ ≥ (LCons ∧ {head: π}) ∧ {tail: ρ}, ρ ≥ ο, π ≥ ⟨(LCons ∧ {head: Str}) ∧ {tail: LNil}, Con ∧ {i: Int}⟩} ⟹ ο → (MyState ∧ {r: ∀φ. φ → ⟨φ, υ⟩}) ≤ κ → λ, λ ≤ {r: μ → ν} ∧ MyState, μ ≥ θ, θ ≥ η, δ ≤ ε, γ ≥ β, MyState ∧ {r: ∀ξ. ξ → ⟨ξ, ξ⟩} ≤ {r: γ → δ} ∧ MyState} ⟹ β → ζ}} ⟹ (LCons ∧ {head: ⟨LCons, Con⟩}) ∧ {tail: LNil}
 
 /** Compare two terms. */
 data class CompareTerm(a, b)

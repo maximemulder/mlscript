@@ -94,15 +94,9 @@ private[simplification] def simplifyUnderBinder(univ: TUniv)(rewrite: (Type, Sub
 /** Choose the least instance of an independent lower bound or inline a single-polarity binder. */
 private def simplifyUniv(var_ : TypeVar, body: Type, protectedVar: Boolean)
     (using ctx: SubContext, noInlineVars: NoInlineVars): Type =
-  // The intersection of all supertypes of L is L itself: every instance contains L, and
-  // choosing X = L attains it. A recursive lower bound depends on X and must stay quantified.
-  body match
-    case TConstrained(TVar(`var_`), guard) =>
-      val (lower, upper) = guard.dir match
-        case Direction.Sub => (guard.left, guard.right)
-        case Direction.Super => (guard.right, guard.left)
-      if upper == TVar(var_) && !lower.hasVar(var_) then return lower
-    case _ => ()
+  leastIdentityInstance(var_, body) match
+    case Some(instance) => return instance
+    case None => ()
 
   val dependencies = nestedGuardDependencies(body)
   if protectedVar || dependencies.contains(var_) then
@@ -113,6 +107,16 @@ private def simplifyUniv(var_ : TypeVar, body: Type, protectedVar: Boolean)
       body.inline(var_)
     case None =>
       TUniv(var_, body)
+
+/** The intersection of all supertypes of L is L itself. X = L attains the bound of
+ *  ∀X. (L ≤ X) ⇒ X precisely when L is independent of X. */
+private[simplification] def leastIdentityInstance(var_ : TypeVar, body: Type): Option[Type] =
+  body match
+    case TConstrained(TVar(`var_`), guard) =>
+      val (lower, upper) = if guard.dir == Direction.Sub then (guard.left, guard.right)
+        else (guard.right, guard.left)
+      Option.when(upper == TVar(var_) && !lower.hasVar(var_))(lower)
+    case _ => None
 
 /** Simplify a constrained type after its body and constraint have already been simplified. */
 private[simplification] def simplifyConstrained(body: Type, constraint: Constraint)(using ctx: SubContext): Type =

@@ -68,7 +68,16 @@ private case class ClauseAtoms(
   def isClosed(using ctx: SubContext): Boolean =
     this.left.exists(isEmptyAtom) || this.right.contains(TTop) ||
       this.left.exists(l => this.right.exists(sameTypeSyntax(l, _))) ||
-      this.left.combinations(2).exists((pair) => areDisjointConstructors(pair(0), pair(1)))
+      hasDisjointConstructors(left)
+
+  /** Only constructors can establish disjointness. Scan pairs directly so checking a clause
+   *  never hashes the syntax of a large operand to enumerate its two-element combinations. */
+  @scala.annotation.tailrec
+  private def hasDisjointConstructors(atoms: List[Type])(using SubContext): Boolean = atoms match
+    case head :: tail =>
+      if head.isConstructor && tail.exists(areDisjointConstructors(head, _)) then true
+      else hasDisjointConstructors(tail)
+    case Nil => false
 
   /** A required field with an empty payload cannot be present in any value. */
   private def isEmptyAtom(atom: Type): Boolean = atom match

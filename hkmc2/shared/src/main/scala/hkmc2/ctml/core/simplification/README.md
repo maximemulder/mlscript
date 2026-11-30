@@ -23,22 +23,35 @@ levels: solving, wrapping constraints, and quantifying the remaining variables b
 
 ## Variable transformations
 
-`inlineVars.scala` handles ordinary inlining. The result type and the bounds of variables retained by
-quantified guards determine which polarities of a variable matter. Both bounds of a retained
-variable can constrain its instantiation, so the analysis follows its lower bound positively and
-its upper bound negatively. Mixed polarities require equal lower and upper bounds. A separate
-check on surviving clause occurrences prevents recursive replacements outside the result type.
-Bounds in unobserved directions are excluded from the replacement context.
+For one step fix every other variable and choose one witness for the private variable `X`.
+Apply that same witness to the result and to every surviving bound. To establish the forward
+direction, a least witness decreases the result, decreases the left of each residual inequality
+and increases its right. A greatest witness has the dual variance. For mixed occurrences,
+equivalent endpoints force a single value. A surviving inequality that opposes the result
+variance can also be checked directly at the proposed witness under the original assumptions.
 
-`eliminateVar.scala` handles relations recorded on other variables: for example, `β ≥ α` also
-provides the upper bound `α ≤ β`. After recovering these bounds, it requires the other occurrences
-to have a single polarity. The variable is substituted in its own bounds first and then in the
-remaining state, preserving constraints between its lower and upper bounds. Analysis and rewriting
-are exposed as one `tryEliminateVar` operation so callers cannot forget the recovered bounds.
+Ordinary inlining in `inlineVars.scala` follows the result and its guard dependencies as well as
+the surviving bounds. Recovered-bound elimination in `eliminateVar.scala` splits direct relations
+before checking variance. For instance, `Y ≥ X ∨ T` contributes the upper bound `X ≤ Y` and the
+residual observation `Y ≥ T`. A reference to `X` under a field remains an observation. Both
+strategies call `projectVariable` and use the same rewrite and interval checks.
 
-These strategies share the polarity-aware substitution in `inlineType.scala`, but their selection
-of replacement bounds differs. Applying ordinary inlining to branch clauses with no result type
-would treat every variable as unobserved and could lose relations needed by the join.
+The reverse direction chooses that witness and must satisfy the original interval. For
+`A ≤ X ≤ B`, substituting `A` still requires `A ≤ B`. Retain that inequality on a flexible
+endpoint if the remaining context cannot already prove it. A rigid alias can also carry the obligation. If a flexible
+dependency of the opposite endpoint has a structured bound ready for substitution, defer this
+step to let the next solver level see that structure. For closed endpoints such as
+`Int` and `Str`, keeping `X` preserves the obligation. With a recursive bound, independent
+components can propose a witness. For example, `X ≥ Int ∨ F(X)` proposes `Int` and must establish
+`F(Int) ≤ Int` to remove `X`. A recursive lower bound equal to the upper bound can have multiple
+solutions, so equality alone cannot force an independent component as its witness.
+
+`interval.scala` proves common consequences of propagation, including function domains and
+results and witnesses already present for a quantified guard. It also allows a bounded read-only
+subtyping query. For a positive recursive alias `C = ∀X. (F(X) ≤ X) ⇒ X`, `carrierInterval.scala`
+uses `F(C) ≤ C` to check concrete list and stream fields against one unfolding at a time. A failed check leaves the
+obligation explicit. Rewriting a surviving inequality uses only the ambient context and residual facts independent of `X`. If two inequalities
+are both being rewritten, neither can justify discarding the other.
 
 ## Invariants and contexts
 
@@ -53,8 +66,8 @@ would treat every variable as unobserved and could lose relations needed by the 
   A self-reference inserted beneath a constructor remains a structural obligation; removing it
   from the replacement before substitution would lose that obligation. Bound lookups must respect
   the temporary overrides.
-- Polarity selects the lower bound at a positive occurrence and the upper bound at a negative
-  occurrence. Negations and function parameters reverse polarity. In a constrained type
+- A positive observation favors the lower bound for the whole state and a negative observation
+  favors the upper bound. Negations and function parameters reverse polarity. In a constrained type
   `{L ≤ U} ⇒ B`, L and B inherit the enclosing polarity and U has the opposite polarity.
   This applies to occurrence analysis, dependency tracking, and substitution.
 

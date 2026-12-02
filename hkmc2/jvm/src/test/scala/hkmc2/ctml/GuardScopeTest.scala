@@ -132,6 +132,42 @@ class GuardScopeTest extends AnyFunSuite:
       assert(subtype(sub, sup)(using ctx).assertedBounds.contains(
         Bound(x, dir, receipt, BoundKind.Asserted)))
 
+  test("one target domain pays every guard and the requested result"):
+    val p = TypeVar("P")
+    val q = TypeVar("Q")
+    val x = TypeVar("X")
+    val int = TClass(ClassVar("Int"))
+    val str = TClass(ClassVar("Str"))
+    val arrow = TLam(TVar(x), TVar(x))
+    val base = SubContext.empty.declClass("Int", None).declClass("Str", None)
+      .declTypeVar(p, TypeVarKind.Rigid).declTypeVar(q, TypeVarKind.Rigid)
+    val paid = base.extend(Bound(p, Direction.Sub, int, BoundKind.Asserted))
+    def guard(lower: Type, upper: Type, body: Type): Type =
+      TConstrained(body, Constraint(lower, Direction.Sub, upper))
+    def discharges(ctx: SubContext, source: Type, target: Type): Boolean =
+      guard(source, target, str).simplify()(using ctx) == str
+    val id = TUniv(x, arrow)
+    val bounded = TUniv(x, guard(TVar(x), int, arrow))
+    val both = TUniv(x, guard(TVar(p), TVar(x), guard(TVar(x), TVar(q), arrow)))
+    assert(discharges(base, id, TLam(int, TJointType(JointMode.Union, int, str))))
+    assert(!discharges(base, id, TLam(int, str)))
+    assert(discharges(paid, bounded, TLam(TVar(p), TVar(p))))
+    assert(!discharges(base, bounded, TLam(TVar(p), TVar(p))))
+    assert(!discharges(base, bounded, TLam(str, str)))
+    val bothPaid = paid.extend(Bound(q, Direction.Super, int, BoundKind.Asserted))
+    assert(discharges(bothPaid, both, TLam(int, int)))
+    assert(!discharges(paid, both, TLam(int, int)))
+
+  test("an enclosing universal can choose an extremum across a nested guard"):
+    val a = TypeVar("A")
+    val b = TypeVar("B")
+    val id = TLam(TVar(b), TVar(b))
+    given SubContext = SubContext.empty
+    for dir <- List(Direction.Sub, Direction.Super) do
+      val guard = Constraint(TVar(a), dir, TVar(b))
+      val scheme = TUniv(a, TUniv(b, TConstrained(id, guard)))
+      assert(scheme.simplify() == TUniv(b, id))
+
   test("a quantified identity has a checked witness at a higher-rank argument"):
     val a = TypeVar("A")
     val b = TypeVar("B")

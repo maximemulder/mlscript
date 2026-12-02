@@ -215,3 +215,30 @@ selectPayload("left") as Int
 //│   α ≤ Int
 //│     Str ∨ (({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ Str)) ≤ Int
 //│       Str ≤ Int
+
+// A caller can supply both parameters of the declared scheme. The inferred value chooses
+// bottom for the outer parameter and exposes the identity's own parameter.
+declare fun guardedIdentity: [A, B] -> ([A <:< B] => B -> B)
+val inferredIdentity = guardedIdentity
+//│ guardedIdentity: ∀A, B. {A ≤ B} ⟹ B → B
+//│ inferredIdentity: ∀B. B → B
+
+guardedIdentity[Int, Int](1) as Int
+inferredIdentity[Int](1) as Int
+inferredIdentity[Str]("s") as Str
+//│ Int
+//│ Int
+//│ Str
+
+:te
+guardedIdentity[Str, Int](1)
+//│ ═══[TYPE ERROR] Cannot solve judgment Str ≤ Int.
+//│ Typing error tree:
+//│   Str ≤ Int
+
+:te
+inferredIdentity[Int]("s")
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
+//│ Typing error tree:
+//│   Int → Int ≤ Str → α
+//│     Str ≤ Int

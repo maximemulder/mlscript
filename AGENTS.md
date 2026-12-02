@@ -15,6 +15,12 @@ repository and regularly rebased on it.
 CTML is a research type checker: it does not need to be production-grade, but it must be correct
 and easily maintainable.
 
+The focus is *implicit polymorphism*. Evaluate inference and simplification by checking how
+callers use a polymorphic value with type arguments inferred. Explicit type arguments are a
+convenience for selecting or investigating a particular instance. In general, an explicit call
+alone cannot establish that inference works, and the number and order of binders in an inferred
+scheme need not be preserved for explicit callers.
+
 The paper (`/media/Data/HKUST/Research/ctml/latex`) and the Lean mechanization
 (`/media/Data/HKUST/Research/ctml/lean`) are on the main development machine, outside of this
 repository. Use them as references for the direction of the system, not as specifications to

@@ -98,10 +98,12 @@ private def simplifyUniv(var_ : TypeVar, body: Type, protectedVar: Boolean)
     case Some(instance) => return instance
     case None => ()
 
-  val dependencies = nestedGuardDependencies(body)
-  if protectedVar || dependencies.contains(var_) then
+  if protectedVar then
     return TUniv(var_, body)
 
+  // This binder ranges over the whole lattice. Its occurrences in a nested guard count
+  // at their guard polarity, along with any uses reached through other variables' bounds.
+  val dependencies = nestedGuardDependencies(body)
   body.getInlinePolarities(var_, guardBoundUses(dependencies)) match
     case Some(_) =>
       body.inline(var_)

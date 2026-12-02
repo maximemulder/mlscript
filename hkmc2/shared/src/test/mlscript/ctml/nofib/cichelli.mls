@@ -113,7 +113,16 @@ fun histo(ls) = foldr(histins, LNil(), ls)
 
 /** Test whether every element of xs is in ys. */
 fun subset(xs, ys) = all(x => inList(x, ys), xs)
-//│ subset: ∀α. (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool
+//│ subset: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool
+
+// The element type occurs only in an input list. The inferred function accepts the lists
+// directly and has no outer type parameter.
+subset(LNil(), LNil()) as Bool
+//│ Bool
+
+:te
+subset[Int](LNil(), LNil())
+//│ ═══[TYPE ERROR] Cannot apply a type argument to non-universal type (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool.
 
 :ctml-parse-only // FIXME: The list of new members exceeds the 20000-call solver budget.
 /** Append the members of ys that do not occur in xs. */

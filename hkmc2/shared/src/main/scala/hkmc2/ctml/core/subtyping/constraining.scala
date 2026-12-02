@@ -686,11 +686,11 @@ private def resultHasForall(target: Type)(using SubContext): Boolean =
     case _ => false
   visit(target)
 
-/** Distribute source universals across one matching constructor when its target requests a
- *  polymorphic result. Pure universal binders commute. Each enclosing guard stays outside the
- *  constructor with every binder it mentions, as does the domain of an arrow. */
+/** Distribute source universals across one matching constructor when its target requests or can
+ *  directly receive a polymorphic result. Keep each enclosing guard and every binder it mentions
+ *  outside the constructor. The domain of an arrow stays in its original scope. */
 private def distributeForall(variables: List[TypeVar], source: Type, target: Type)
-    (using SubContext): Option[Type] =
+    (using ctx: SubContext): Option[Type] =
   val (body, guards) = source.getConstrainedComponents
 
   /** Preserve binder order within each scope and reconstruct the original guard chain. */
@@ -701,7 +701,17 @@ private def distributeForall(variables: List[TypeVar], source: Type, target: Typ
       val guarded = guards.foldRight(distributed)((g, t) => TConstrained(t, g))
       outer.foldRight(guarded)(TUniv.apply)
 
+  /** A bound between two variables may be recorded on either endpoint. */
+  def unbounded(v: TypeVar): Boolean = !ctx.clauses.exists:
+    case Bound(`v`, _, _, _) | Bound(_, _, TVar(`v`), _) => true
+    case _ => false
+
   (body, target) match
+    // The rewritten arrow comparison checks the argument against the original parameter
+    // and lets the fresh result receive the entire independent binder prefix.
+    case (TLam(param, ret), TLam(_, TVar(v))) if v.isFlex && guards.isEmpty &&
+        !variables.exists(param.getVars) && unbounded(v) =>
+      Some(TLam(param, variables.foldRight(ret)(TUniv.apply)))
     case (TLam(param, ret), TLam(_, wanted)) if resultHasForall(wanted) =>
       distribute(ret, param.getVars)(TLam(param, _))
     case (TField(f, value), TField(g, wanted)) if f == g && resultHasForall(wanted) =>

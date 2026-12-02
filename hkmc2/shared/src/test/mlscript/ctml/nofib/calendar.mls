@@ -57,7 +57,7 @@ firstDays(1993) as (LNil | (LCons & {head: Int}))
 
 /** Construct a blank picture of the given height and width. */
 fun emptyPic(hw) = if hw is [h, w] then replicate(h, replicate(w, " "))
-//│ emptyPic: ⟨Int, Int⟩ → (((LCons ∧ {head: ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: α}) ∨ LNil} ⟹ α}) ∨ LNil}) ∧ {tail: ∀α. {α ≥ ((LCons ∧ {head: ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: α}) ∨ LNil} ⟹ α}) ∨ LNil}) ∧ {tail: α}) ∨ LNil} ⟹ α}) ∨ LNil)
+//│ emptyPic: ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: Str}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil} ⟹ ⟨Int, Int⟩ → (((LCons ∧ {head: α}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: α}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil)
 
 leap(1900) as Bool
 leap(2000) as Bool
@@ -80,15 +80,17 @@ emptyPic([1, 2]) as (LNil | (LCons & {head: LNil | (LCons & {head: Str})}))
 
 :te
 emptyPic([8, "wide"])
-//│ ═══[TYPE ERROR] Cannot solve judgment ⟨Int, Int⟩ → (((LCons ∧ {head: ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: α}) ∨ LNil} ⟹ α}) ∨ LNil}) ∧ {tail: ∀α. {α ≥ ((LCons ∧ {head: ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: α}) ∨ LNil} ⟹ α}) ∨ LNil}) ∧ {tail: α}) ∨ LNil} ⟹ α}) ∨ LNil) ≤ ⟨Int, Str⟩ → β.
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: Str}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil} ⟹ ⟨Int, Int⟩ → (((LCons ∧ {head: α}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: α}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil) ≤ ⟨Int, Str⟩ → γ.
 //│ Typing error tree:
-//│   ⟨Int, Int⟩ → (((LCons ∧ {head: ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: α}) ∨ LNil} ⟹ α}) ∨ LNil}) ∧ {tail: ∀α. {α ≥ ((LCons ∧ {head: ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: α}) ∨ LNil} ⟹ α}) ∨ LNil}) ∧ {tail: α}) ∨ LNil} ⟹ α}) ∨ LNil) ≤ ⟨Int, Str⟩ → β
-//│     ⟨Int, Str⟩ ≤ ⟨Int, Int⟩
-//│       Str ≤ Int
+//│   ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: Str}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil} ⟹ ⟨Int, Int⟩ → (((LCons ∧ {head: α}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: α}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil) ≤ ⟨Int, Str⟩ → γ
+//│     {δ ≥ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: Str}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil} ⟹ ⟨Int, Int⟩ → (((LCons ∧ {head: δ}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: δ}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil) ≤ ⟨Int, Str⟩ → γ
+//│       ⟨Int, Int⟩ → (((LCons ∧ {head: δ}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: δ}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil) ≤ ⟨Int, Str⟩ → γ
+//│         ⟨Int, Str⟩ ≤ ⟨Int, Int⟩
+//│           Str ≤ Int
 
 /** Produce a row of n spaces. */
 fun space(n) = replicate(n, " ")
-//│ space: Int → (((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: α}) ∨ LNil} ⟹ α}) ∨ LNil)
+//│ space: ∀α. {α ≥ Str} ⟹ Int → (((LCons ∧ {head: α}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: α}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil)
 
 /** Pad a row with spaces on the right. */
 fun ljustify(n, s) = append(s, space(n - listLen(s)))

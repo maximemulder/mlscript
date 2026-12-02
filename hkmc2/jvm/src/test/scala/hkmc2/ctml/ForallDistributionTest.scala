@@ -2,6 +2,7 @@ package hkmc2.ctml.core.subtyping
 
 import org.scalatest.funsuite.AnyFunSuite
 
+import hkmc2.ctml.core.clauses.{assertedBounds, typeVarDecls}
 import hkmc2.ctml.core.context.extend
 import hkmc2.ctml.core.var_.{declClass, declTypeVar}
 import hkmc2.ctml.types.*
@@ -51,3 +52,19 @@ class ForallDistributionTest extends AnyFunSuite:
     val solved = ctx.extend(subtype(source, target))
     subtype(int, TVar(p))(using solved)
     intercept[TypeError](subtype(str, TVar(p))(using solved))
+
+  test("a matching higher-rank argument leaves only the polymorphic result bound"):
+    val a = TypeVar("A")
+    val b = TypeVar("B")
+    val r = TypeVar("R")
+    val id = TUniv(a, TLam(TVar(a), TVar(a)))
+    val returned = TUniv(b, TLam(TVar(b), TVar(b)))
+    val factory = TUniv(b, TLam(id, TLam(TVar(b), TVar(b))))
+    val int = TClass(ClassVar("Int"))
+    given ctx: SubContext = SubContext.empty.declClass("Int", None).declTypeVar(r, TypeVarKind.Flex)
+    val outs = subtype(factory, TLam(returned, TVar(r)))
+    assert(outs.typeVarDecls.isEmpty)
+    assert(outs.assertedBounds == List(Bound(r, Direction.Super, returned, BoundKind.Asserted)))
+    val solved = ctx.extend(outs)
+    subtype(TVar(r), id)(using solved)
+    intercept[TypeError](subtype(TVar(r), int)(using solved))

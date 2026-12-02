@@ -4,6 +4,7 @@ import hkmc2.ctml.config.*
 import hkmc2.ctml.core.clauses.*
 import hkmc2.ctml.core.context.*
 import hkmc2.ctml.core.combine.*
+import hkmc2.ctml.core.structural.hasVar
 import hkmc2.ctml.core.subtyping.*
 import hkmc2.ctml.types.*
 import hkmc2.ctml.utils.*
@@ -21,6 +22,22 @@ def inferTopLevel(expr: Expr)(using ctx: TypeContext): (Type, SubClauses) =
 /** Infer the type of an expression. */
 def infer(expr: Expr)(using ctx: TypeContext): (Type, SubClauses) =
   inferWithDebug(inferImpl)(expr)
+
+/** A curried or explicit application can use the universal returned by its callee directly.
+ *  For an application with a private result R and sole bound P ≤ R, choose the witness R = P
+ *  when no other bound mentions R. Every obligation on the argument stays in scope. */
+private def inferCallee(expr: Expr)(using TypeContext): (Type, SubClauses) =
+  val inferred = infer(expr)
+  (expr, inferred) match
+    case (_: EApp, (TVar(r), clauses)) =>
+      clauses.varAssertedBounds(r) match
+        case List(Bound(_, Direction.Super, poly: TUniv, _)) if
+          !clauses.iterator.typeVarClauses(r).exists {
+            case b: Bound => b.type_.hasVar(r)
+            case _ => false
+          } => (poly, clauses.removeTypeVar(r))
+        case _ => inferred
+    case _ => inferred
 
 /** Implementation of `constrainSub`. */
 def inferImpl(expr: Expr)(using ctx: TypeContext): (Type, SubClauses) =
@@ -87,7 +104,7 @@ def inferImpl(expr: Expr)(using ctx: TypeContext): (Type, SubClauses) =
 
     // Lambda application.
     case app: EApp =>
-      val (lamType, lamClauses) = infer(app.lam)
+      val (lamType, lamClauses) = inferCallee(app.lam)
       val (argType, argClauses) = inferSeq(app.arg, lamClauses)
       val retDecl = ctx.sub.declInferVar()
       val retType = TVar(retDecl.var_)
@@ -97,7 +114,7 @@ def inferImpl(expr: Expr)(using ctx: TypeContext): (Type, SubClauses) =
 
     // Explicit instantiation constrains the selected guards, retaining their output obligations.
     case ETypeApp(expr, arguments) =>
-      val (type_, clauses) = infer(expr)
+      val (type_, clauses) = inferCallee(expr)
       val instance = instantiateExplicit(type_, arguments)(using ctx.sub.extend(clauses))
       val (body, guards) = instance.getConstrainedComponents
       val outs = guards.reverse.foldLeft(clauses)((outs, guard) =>

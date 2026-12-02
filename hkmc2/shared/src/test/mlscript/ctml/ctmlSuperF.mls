@@ -257,7 +257,7 @@ val f9 =
 // OK
 
 val f10 = choose(id, (x) => auto2(x))
-//│ f10: ∀α. (∀A. A → A) → α → α
+//│ f10: (∀A. A → A) → (∀B. B → B)
 // OK
 
 val toChurch = (n) => if n == 0 then z else s(toChurch(n - 1))
@@ -306,18 +306,18 @@ val g10 = ((x) => x(x))((x) => x(x))
 // OK
 
 val g11 = auto(auto2(id))
-//│ g11: ∀α, β, A. {α ≤ ∀A. A → A, α ≥ β → β} ⟹ A → A
+//│ g11: ∀A. A → A
 // OK
 
 // Exercise the returned identity at two instances and as a first-class polymorphic value.
 g11(1) as Int
-//│ ∀α, β. {α ≥ β → β, α ≤ ∀A. A → A} ⟹ Int
+//│ Int
 
 g11("a") as Str
-//│ ∀α, β. {α ≥ β → β, α ≤ ∀A. A → A} ⟹ Str
+//│ Str
 
 g11 as ([A] -> A -> A)
-//│ ∀α, β, A. {α ≥ β → β, α ≤ ∀A. A → A} ⟹ A → A
+//│ ∀A. A → A
 
 val g12 = ((y) =>
     let tmp = y(id)
@@ -334,5 +334,5 @@ val g14 = ((f) =>
     let a = ((u: Unit) => f(id))
     a(unit) as ((Int) -> ([B] -> (B) -> B))
 ) (const(const(id)))
-//│ g14: ∀α. Int → α → α
+//│ g14: ∀B. Int → B → B
 // OK

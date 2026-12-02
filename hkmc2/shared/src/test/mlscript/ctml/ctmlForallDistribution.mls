@@ -86,3 +86,66 @@ type GuardedFactory = [X] -> ([Int <:< Top] => (Top -> ([X <:< {next: X}] => (X 
 GuardedFactory <:< (Top -> EveryChoice)
 //│ GuardedFactory = ∀X. {Int ≤ ⊤} ⟹ ⊤ → ({X ≤ {next: X}} ⟹ X ∨ ¬{next: X})
 //│ OK
+
+// SuperF's g11 returns the identity through a higher-rank argument.
+declare fun id: [A] -> A -> A
+declare fun auto: ([A] -> A -> A) -> ([A] -> A -> A)
+declare fun auto2: [B] -> ([A] -> A -> A) -> (B -> B)
+//│ id: ∀A. A → A
+//│ auto: (∀A. A → A) → (∀A. A → A)
+//│ auto2: ∀B. (∀A. A → A) → B → B
+
+val g11 = auto(auto2(id))
+//│ g11: ∀A. A → A
+
+// The exported binder chooses the argument type directly.
+g11[Int](1) as Int
+//│ Int
+
+:te
+g11[Int]("a")
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
+//│ Typing error tree:
+//│   Int → Int ≤ Str → α
+//│     Str ≤ Int
+
+// Fixing the factory's result binder before the call gives a monomorphic endofunction.
+:te
+auto(auto2[Int](id))
+//│ ═══[TYPE ERROR] Cannot solve judgment (∀A. A → A) → (∀A. A → A) ≤ α → β.
+//│ Typing error tree:
+//│   (∀A. A → A) → (∀A. A → A) ≤ α → β
+//│     α ≤ ∀A. A → A
+//│       Int → Int ≤ ∀A. A → A
+//│         Int → Int ≤ γ → γ
+//│           γ ≤ Int
+//│             ⊤ ≤ Int
+
+// An ordinary argument can also return a function instantiated independently at each use.
+declare fun mkId: [B] -> Int -> (B -> B)
+//│ mkId: ∀B. Int → B → B
+
+val useMkId = let f = mkId(1) in [f(1) as Int, f("a") as Str]
+//│ useMkId: ⟨Int, Str⟩
+
+mkId(1)[Int](1) as Int
+//│ Int
+
+:te
+let f = mkId(1) in f(1) as Str
+//│ ═══[TYPE ERROR] Cannot solve judgment (Int → Str) → Str ≤ α → β.
+//│ Typing error tree:
+//│   (Int → Str) → Str ≤ α → β
+//│     α ≤ Int → Str
+//│       ∀B. B → B ≤ Int → Str
+//│         γ → γ ≤ Int → Str
+//│           γ ≤ Str
+//│             Int ≤ Str
+
+:te
+mkId("a")
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀B. Int → B → B ≤ Str → α.
+//│ Typing error tree:
+//│   ∀B. Int → B → B ≤ Str → α
+//│     Int → β → β ≤ Str → α
+//│       Str ≤ Int

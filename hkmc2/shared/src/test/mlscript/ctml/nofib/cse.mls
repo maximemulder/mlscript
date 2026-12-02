@@ -355,13 +355,13 @@ fun ltGraph(t) =
 fun visited(n) =
   bind(fetch, us => if inList(n, us) then retURN(true)
     else bind(set_(LCons(n, us)), _p => retURN(false)))
-//│ visited: ∀α, β, γ, δ, ε. {β ≥ (γ → γ → δ) → γ → δ, δ ≥ ⟨(LCons ∧ {head: α}) ∧ {tail: γ}, Bool⟩ ∨ ⟨γ, Bool⟩, γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, ε ≥ γ → δ, β ≤ (∀ζ, η. {ζ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X} ⟹ ζ → ((⊤ → ⟨(LCons ∧ {head: α}) ∧ {tail: ζ}, Bool⟩) ∨ (η → ⟨η, Bool⟩))) → ε} ⟹ α → ε
+//│ visited: ∀α, β, γ, δ, ε. {β ≥ (γ → γ → δ) → γ → δ, δ ≥ ⟨(LCons ∧ {head: α}) ∧ {tail: γ}, Bool⟩ ∨ ⟨γ, Bool⟩, γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, ε ≥ γ → δ, β ≤ (∀ζ. {ζ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X} ⟹ ζ → (∀η. (⊤ → ⟨(LCons ∧ {head: α}) ∧ {tail: ζ}, Bool⟩) ∨ (η → ⟨η, Bool⟩))) → ε} ⟹ α → ε
 
 // Check graph construction and visited-state tracking on concrete inputs.
 ltGraph(Node([1, "leaf"], LNil())) as LCons & {head: [Int, [Str, LNil | LCons]]}
 visited(1, LCons(2, LNil())) as [LNil | LCons, Bool]
 //│ LCons ∧ {head: ⟨Int, ⟨Str, LNil ∨ LCons⟩⟩}
-//│ ∀α, β, γ. {β ≤ LNil ∨ LCons, γ ≤ ⟨LNil ∨ LCons, Bool⟩, β ≥ (LCons ∧ {head: Int}) ∧ {tail: LNil}, α ≤ (∀δ, ε. {δ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X} ⟹ δ → ((⊤ → ⟨(LCons ∧ {head: Int}) ∧ {tail: δ}, Bool⟩) ∨ (ε → ⟨ε, Bool⟩))) → ((LCons ∧ {head: Int}) ∧ {tail: LNil}) → ⟨LNil ∨ LCons, Bool⟩, β ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, γ ≥ ⟨(LCons ∧ {head: Int}) ∧ {tail: β}, Bool⟩ ∨ ⟨β, Bool⟩, α ≥ (β → β → γ) → β → γ} ⟹ ⟨LNil ∨ LCons, Bool⟩
+//│ ∀α, β, γ. {β ≤ LNil ∨ LCons, γ ≤ ⟨LNil ∨ LCons, Bool⟩, β ≥ (LCons ∧ {head: Int}) ∧ {tail: LNil}, α ≤ (∀δ. {δ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X} ⟹ δ → (∀ε. (⊤ → ⟨(LCons ∧ {head: Int}) ∧ {tail: δ}, Bool⟩) ∨ (ε → ⟨ε, Bool⟩))) → ((LCons ∧ {head: Int}) ∧ {tail: LNil}) → ⟨LNil ∨ LCons, Bool⟩, β ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, γ ≥ ⟨(LCons ∧ {head: Int}) ∧ {tail: β}, Bool⟩ ∨ ⟨β, Bool⟩, α ≥ (β → β → γ) → β → γ} ⟹ ⟨LNil ∨ LCons, Bool⟩
 
 :ctml-parse-only // FIXME: This stage depends on the unchecked foldr and listEq definitions.
 /** Merge entries with the same symbol and the same redirected child labels. */

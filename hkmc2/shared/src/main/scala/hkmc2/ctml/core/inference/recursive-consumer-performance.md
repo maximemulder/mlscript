@@ -18,6 +18,9 @@ asymptotic complexity bound, or identify one optimization sufficient to make all
 infer. The checker is unchanged. The executable controls and commented timeout reductions are in
 [ctmlRecursiveConsumerInference.mls](../../../../../../test/mlscript/ctml/ctmlRecursiveConsumerInference.mls).
 
+The [follow-up on RSA `and_`](../optimization-investigations.md) isolates a guarded subtyping
+judgment and traces the repeated complement checks back to an exponential family on record fields.
+
 ## Reductions and controls
 
 Each timeout was isolated in a temporary diff-test file with its own constructors, using the

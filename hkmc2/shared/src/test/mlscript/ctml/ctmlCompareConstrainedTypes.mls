@@ -8,16 +8,20 @@ type D
 // Simple constrained types
 
 Int <:< [Bot <:< Top] => Int
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 ([Bot <:< Top] => Int) <:< Int
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 ([Bot <:< Top] => Nat) <:< ([Bot <:< Top] => Int)
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 :te
 Int <:< ([Bot <:< Top] => Nat)
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int ≤ {⊥ ≤ ⊤} ⟹ Nat.
 //│ Typing error tree:
 //│   Int ≤ {⊥ ≤ ⊤} ⟹ Nat
@@ -25,6 +29,7 @@ Int <:< ([Bot <:< Top] => Nat)
 
 :te
 ([Bot <:< Top] => Int) <:< Nat
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {⊥ ≤ ⊤} ⟹ Int ≤ Nat.
 //│ Typing error tree:
 //│   {⊥ ≤ ⊤} ⟹ Int ≤ Nat
@@ -32,6 +37,7 @@ Int <:< ([Bot <:< Top] => Nat)
 
 :te
 ([Top <:< Bot] => Int) <:< Int
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {⊤ ≤ ⊥} ⟹ Int ≤ Int.
 //│ Typing error tree:
 //│   {⊤ ≤ ⊥} ⟹ Int ≤ Int
@@ -40,10 +46,12 @@ Int <:< ([Bot <:< Top] => Nat)
 // A guarded result can span both alternatives of the target union.
 
 ([Int <:< (Int | Str)] => (Int | Str)) <:< (Int | Str)
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 :te
 ([Int <:< (Int | Str)] => (Int | Str)) <:< Int
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {Int ≤ Int ∨ Str} ⟹ Int ∨ Str ≤ Int.
 //│ Typing error tree:
 //│   {Int ≤ Int ∨ Str} ⟹ Int ∨ Str ≤ Int
@@ -52,6 +60,7 @@ Int <:< ([Bot <:< Top] => Nat)
 
 :te
 ([Str <:< Int] => (Int | Str)) <:< (Int | Str)
+//│ @ctml-search calls=45 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {Str ≤ Int} ⟹ Int ∨ Str ≤ Int ∨ Str.
 //│ Typing error tree:
 //│   {Str ≤ Int} ⟹ Int ∨ Str ≤ Int ∨ Str
@@ -80,13 +89,16 @@ type UnavailableU = [Int <:< Str] => U
 //│ UnavailableU = {Int ≤ Str} ⟹ U
 
 (GivenU & UnavailableU) <:< U
+//│ @ctml-search calls=6 cuts=0
 //│ OK
 
 (UnavailableU & GivenU) <:< U
+//│ @ctml-search calls=11 cuts=0
 //│ OK
 
 :te
 (GivenU & UnavailableU) <:< Int
+//│ @ctml-search calls=9 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment GivenU ∧ UnavailableU ≤ Int.
 //│ Typing error tree:
 //│   GivenU ∧ UnavailableU ≤ Int
@@ -100,10 +112,12 @@ type UnavailableU = [Int <:< Str] => U
 // Both guarded operands contribute to the common result Bool.
 
 (([Int <:< Int] => (Int | Bool)) & ([Int <:< Int] => (Str | Bool))) <:< (Bool | Nat)
+//│ @ctml-search calls=9 cuts=0
 //│ OK
 
 :te
 (([Int <:< Int] => (Int | Bool)) & ([Str <:< Int] => (Str | Bool))) <:< (Bool | Nat)
+//│ @ctml-search calls=38 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ({Int ≤ Int} ⟹ Int ∨ Bool) ∧ ({Str ≤ Int} ⟹ Str ∨ Bool) ≤ Bool ∨ Nat.
 //│ Typing error tree:
 //│   ({Int ≤ Int} ⟹ Int ∨ Bool) ∧ ({Str ≤ Int} ⟹ Str ∨ Bool) ≤ Bool ∨ Nat
@@ -128,13 +142,16 @@ type OtherChoice = {x: (Str | Bool)}
 //│ OtherChoice = {x: Str ∨ Bool}
 
 (WithChoice & OtherChoice) <:< {x: Bool}
+//│ @ctml-search calls=10 cuts=0
 //│ OK
 
 (OtherChoice & WithChoice) <:< ({x: Bool} | Str)
+//│ @ctml-search calls=11 cuts=0
 //│ OK
 
 :te
 (([Str <:< Int] => ({x: (Int | Bool)})) & OtherChoice) <:< {x: Bool}
+//│ @ctml-search calls=11 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ({Str ≤ Int} ⟹ {x: Int ∨ Bool}) ∧ OtherChoice ≤ {x: Bool}.
 //│ Typing error tree:
 //│   ({Str ≤ Int} ⟹ {x: Int ∨ Bool}) ∧ OtherChoice ≤ {x: Bool}
@@ -145,11 +162,13 @@ type OtherChoice = {x: (Str | Bool)}
 
 // Two same-field function requirements cover the union of the argument types.
 (([Int <:< Int] => ({call: (Int -> Bool)})) & {call: (Str -> Bool)}) <:< {call: ((Int | Str) -> Bool)}
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 // A target alternative can supply the assumption needed to open the source guard.
 
 ([A <:< Int] => Nat) <:< (([A <:< Nat] => Int) | Str)
+//│ @ctml-search calls=8 cuts=0
 //│ OK
 
 // The assumption may also be inside an intersection in a target alternative.
@@ -158,10 +177,12 @@ type GuardedArm = Int & ([A <:< Nat] => Str)
 //│ GuardedArm = Int ∧ ({A ≤ Nat} ⟹ Str)
 
 (([A <:< Int] => Str) & Int) <:< (GuardedArm | Bool)
+//│ @ctml-search calls=9 cuts=0
 //│ OK
 
 :fixme // FIXME: Moving a guard into the payload of a required field needs a declarative rule.
 (([A <:< Int] => ({x: Str})) & {x: Top}) <:< ({x: ([A <:< Nat] => Str)})
+//│ @ctml-search calls=7 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ({A ≤ Int} ⟹ {x: Str}) ∧ {x: ⊤} ≤ {x: {A ≤ Nat} ⟹ Str}.
 //│ Typing error tree:
 //│   ({A ≤ Int} ⟹ {x: Str}) ∧ {x: ⊤} ≤ {x: {A ≤ Nat} ⟹ Str}
@@ -175,19 +196,24 @@ type GuardedArm = Int & ([A <:< Nat] => Str)
 // Constrained types distributvity
 
 Int <:< (([A <:< Int] => Int) | ([A <:< Str] => Str))
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 Str <:< (([A <:< Int] => Int) | ([A <:< Str] => Str))
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 (Int | Str) <:< (([A <:< Int] => Int) | ([A <:< Str] => Str))
+//│ @ctml-search calls=9 cuts=0
 //│ OK
 
 ([A <:< Int] => Int) <:< (([A <:< Int] => Int) | ([A <:< Str] => Str))
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 :te
 (Bool | Int | Str) <:< (([A <:< Int] => Int) | ([A <:< Str] => Str))
+//│ @ctml-search calls=11 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment (Bool ∨ Int) ∨ Str ≤ ({A ≤ Int} ⟹ Int) ∨ ({A ≤ Str} ⟹ Str).
 //│ Typing error tree:
 //│   (Bool ∨ Int) ∨ Str ≤ ({A ≤ Int} ⟹ Int) ∨ ({A ≤ Str} ⟹ Str)
@@ -200,12 +226,14 @@ Str <:< (([A <:< Int] => Int) | ([A <:< Str] => Str))
 
 // Each target arm supplies its own guard.
 ([A <:< Int] => (Int | Str)) <:< (([A <:< Int] => Int) | ([A <:< Str] => Str))
+//│ @ctml-search calls=198 cuts=0
 //│ OK
 
 // Opposite bounds
 
 :te
 ([A <:< Int] => Int) <:< ([A >:> Int] => Int)
+//│ @ctml-search calls=4 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {A ≤ Int} ⟹ Int ≤ {A ≥ Int} ⟹ Int.
 //│ Typing error tree:
 //│   {A ≤ Int} ⟹ Int ≤ {A ≥ Int} ⟹ Int
@@ -215,6 +243,7 @@ Str <:< (([A <:< Int] => Int) | ([A <:< Str] => Str))
 
 :te
 ([A >:> Int] => Int) <:< ([A <:< Int] => Int)
+//│ @ctml-search calls=4 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {A ≥ Int} ⟹ Int ≤ {A ≤ Int} ⟹ Int.
 //│ Typing error tree:
 //│   {A ≥ Int} ⟹ Int ≤ {A ≤ Int} ⟹ Int
@@ -230,12 +259,15 @@ type R = (([A <:< Int] => Int) | ([A <:< Str] => Str))
 //│ R = ({A ≤ Int} ⟹ Int) ∨ ({A ≤ Str} ⟹ Str)
 
 (Int | Str) <:< R
+//│ @ctml-search calls=10 cuts=0
 //│ OK
 
 L <:< (([A <:< Int] => Int) | ([A <:< Str] => Str))
+//│ @ctml-search calls=10 cuts=0
 //│ OK
 
 L <:< R
+//│ @ctml-search calls=11 cuts=0
 //│ OK
 
 // Constrained types and rigid variables
@@ -244,13 +276,16 @@ L <:< R
 // replaced by its bound, or an operand of an intersection is chosen.
 
 A <:< ([A <:< Int] => Int)
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 (A & B) <:< ([A <:< Int] => Int)
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 :te
 A <:< ([B <:< Int] => Int)
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment A ≤ {B ≤ Int} ⟹ Int.
 //│ Typing error tree:
 //│   A ≤ {B ≤ Int} ⟹ Int
@@ -260,16 +295,19 @@ A <:< ([B <:< Int] => Int)
 // A constrained type is a subtype of itself under an intersection, without solving its constraint.
 
 (([A <:< Int] => A) & B) <:< ([A <:< Int] => A)
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 // The right guard implies the left guard, and both bodies name the same rigid variable.
 ([A <:< Int] => A) <:< ([A <:< Nat] => A)
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 // A guard containing a constrained type is still required when the body alone matches.
 
 :te
 ([([Int <:< Int] => Int) <:< Str] => Int) <:< Int
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {{Int ≤ Int} ⟹ Int ≤ Str} ⟹ Int ≤ Int.
 //│ Typing error tree:
 //│   {{Int ≤ Int} ⟹ Int ≤ Str} ⟹ Int ≤ Int

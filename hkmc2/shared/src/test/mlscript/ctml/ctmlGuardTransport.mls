@@ -11,44 +11,56 @@ type N = M
 
 // Standalone endpoint proofs.
 H[N] <:< H[F[Int]]
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 H[F[Int]] <:< H[N]
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 F[Int] <:< F[Int | Str]
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 // A nested alias in each direction.
 ([Top <:< H[N]] => Str) <:< ([Top <:< H[F[Int]]] => Str)
+//│ @ctml-search calls=9 cuts=0
 //│ OK
 
 ([Top <:< H[F[Int]]] => Str) <:< ([Top <:< H[N]] => Str)
+//│ @ctml-search calls=9 cuts=0
 //│ OK
 
 // Strict transport separately at each endpoint and then at both.
 ([H[Int] <:< F[Int | Str]] => Str) <:< ([H[Int] <:< F[Int]] => Str)
+//│ @ctml-search calls=15 cuts=0
 //│ OK
 
 ([H[Int] <:< F[Int]] => Str) <:< ([H[Int | Str] <:< F[Int]] => Str)
+//│ @ctml-search calls=15 cuts=0
 //│ OK
 
 ([H[Int] <:< F[Int | Bool]] => Str) <:< ([H[Int | Str] <:< F[Int]] => Str)
+//│ @ctml-search calls=18 cuts=0
 //│ OK
 
 // The guard proves H[X] ≤ H[Int | Str] for every X. Either component order admits X = Bool.
 ([X] -> [H[X], X -> Bool]) <:< ([H[Top] <:< H[Int]] => [H[Int | Str], Bool -> Bool])
+//│ @ctml-search calls=26 cuts=0
 //│ OK
 
 ([X] -> [X -> Bool, H[X]]) <:< ([H[Top] <:< H[Int]] => [Bool -> Bool, H[Int | Str]])
+//│ @ctml-search calls=36 cuts=0
 //│ OK
 
 // The ordinary arrow rule reverses the comparison of parameters inside an endpoint.
 ([H[Int] <:< (Int -> Bool)] => Str) <:< ([H[Int] <:< ((Int | Str) -> Bool)] => Str)
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 :te
 ([H[Int] <:< ((Int | Str) -> Bool)] => Str) <:< ([H[Int] <:< (Int -> Bool)] => Str)
+//│ @ctml-search calls=15 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {H[Int] ≤ (Int ∨ Str) → Bool} ⟹ Str ≤ {H[Int] ≤ Int → Bool} ⟹ Str.
 //│ Typing error tree:
 //│   {H[Int] ≤ (Int ∨ Str) → Bool} ⟹ Str ≤ {H[Int] ≤ Int → Bool} ⟹ Str
@@ -59,12 +71,14 @@ F[Int] <:< F[Int | Str]
 // The middle of a two-hypothesis chain widens under a constructor.
 ([H[Int] <:< J[Int | Bool]] => Str) <:< ([H[Int | Str] <:< F[Int]] =>
   ([F[Int | Bool] <:< J[Int]] => Str))
+//│ @ctml-search calls=35 cuts=0
 //│ OK
 
 // A link under J itself requires strict transport through a second guard.
 :fixme // FIXME: the endpoint check under J needs its own strict guard cut.
 ([J[H[Int]] <:< K[Int | Bool]] => Str) <:< ([H[Int] <:< F[Int]] =>
   ([J[F[Int | Str]] <:< K[Int]] => Str))
+//│ @ctml-search calls=42 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {J[H[Int]] ≤ K[Int ∨ Bool]} ⟹ Str ≤ {H[Int] ≤ F[Int], J[F[Int ∨ Str]] ≤ K[Int]} ⟹ Str.
 //│ Typing error tree:
 //│   {J[H[Int]] ≤ K[Int ∨ Bool]} ⟹ Str ≤ {H[Int] ≤ F[Int], J[F[Int ∨ Str]] ≤ K[Int]} ⟹ Str
@@ -78,6 +92,7 @@ F[Int] <:< F[Int | Str]
 // Independent directional, scope, and body checks.
 :te
 ([H[Int] <:< F[Int]] => Str) <:< ([H[Int] <:< F[Int | Str]] => Str)
+//│ @ctml-search calls=21 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {H[Int] ≤ F[Int]} ⟹ Str ≤ {H[Int] ≤ F[Int ∨ Str]} ⟹ Str.
 //│ Typing error tree:
 //│   {H[Int] ≤ F[Int]} ⟹ Str ≤ {H[Int] ≤ F[Int ∨ Str]} ⟹ Str
@@ -89,6 +104,7 @@ F[Int] <:< F[Int | Str]
 
 :te
 ([H[Int | Str] <:< F[Int]] => Str) <:< ([H[Int] <:< F[Int]] => Str)
+//│ @ctml-search calls=21 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {H[Int ∨ Str] ≤ F[Int]} ⟹ Str ≤ {H[Int] ≤ F[Int]} ⟹ Str.
 //│ Typing error tree:
 //│   {H[Int ∨ Str] ≤ F[Int]} ⟹ Str ≤ {H[Int] ≤ F[Int]} ⟹ Str
@@ -100,6 +116,7 @@ F[Int] <:< F[Int | Str]
 
 :te
 ([Top <:< H[F[Str]]] => Str) <:< ([Top <:< H[N]] => Str)
+//│ @ctml-search calls=12 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {⊤ ≤ H[F[Str]]} ⟹ Str ≤ {⊤ ≤ H[N]} ⟹ Str.
 //│ Typing error tree:
 //│   {⊤ ≤ H[F[Str]]} ⟹ Str ≤ {⊤ ≤ H[N]} ⟹ Str
@@ -108,6 +125,7 @@ F[Int] <:< F[Int | Str]
 
 :te
 ([H[Int] <:< F[Int | Str]] => Str) <:< ([H[Int] <:< F[Int]] => Int)
+//│ @ctml-search calls=21 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {H[Int] ≤ F[Int ∨ Str]} ⟹ Str ≤ {H[Int] ≤ F[Int]} ⟹ Int.
 //│ Typing error tree:
 //│   {H[Int] ≤ F[Int ∨ Str]} ⟹ Str ≤ {H[Int] ≤ F[Int]} ⟹ Int
@@ -116,6 +134,7 @@ F[Int] <:< F[Int | Str]
 
 :te
 H[Int] <:< F[Int | Str]
+//│ @ctml-search calls=4 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment H[Int] ≤ F[Int ∨ Str].
 //│ Typing error tree:
 //│   H[Int] ≤ F[Int ∨ Str]
@@ -126,6 +145,7 @@ H[Int] <:< F[Int | Str]
 // A cyclic chain cannot prove an unrelated endpoint.
 :te
 ([H[Int] <:< J[Int]] => Str) <:< ([H[Int] <:< F[Int]] => ([F[Int] <:< H[Int]] => Str))
+//│ @ctml-search calls=41 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {H[Int] ≤ J[Int]} ⟹ Str ≤ {H[Int] ≤ F[Int], F[Int] ≤ H[Int]} ⟹ Str.
 //│ Typing error tree:
 //│   {H[Int] ≤ J[Int]} ⟹ Str ≤ {H[Int] ≤ F[Int], F[Int] ≤ H[Int]} ⟹ Str
@@ -140,6 +160,7 @@ H[Int] <:< F[Int | Str]
 :te
 ([H[Int] <:< J[Int]] => Str) <:< ([H[Int] <:< F[Int | Str]] =>
   ([F[Int] <:< J[Int]] => Str))
+//│ @ctml-search calls=45 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {H[Int] ≤ J[Int]} ⟹ Str ≤ {H[Int] ≤ F[Int ∨ Str], F[Int] ≤ J[Int]} ⟹ Str.
 //│ Typing error tree:
 //│   {H[Int] ≤ J[Int]} ⟹ Str ≤ {H[Int] ≤ F[Int ∨ Str], F[Int] ≤ J[Int]} ⟹ Str
@@ -154,6 +175,7 @@ H[Int] <:< F[Int | Str]
 
 :te
 ([H[Int] <:< F[Int | Str]] => Str) <:< ([H[Int] <:< F[Int]] => Str)
+//│ @ctml-search calls=6 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {H[Int] ≤ F[Int ∨ Str]} ⟹ Str ≤ {H[Int] ≤ F[Int]} ⟹ Str.
 //│ Typing error tree:
 //│   {H[Int] ≤ F[Int ∨ Str]} ⟹ Str ≤ {H[Int] ≤ F[Int]} ⟹ Str

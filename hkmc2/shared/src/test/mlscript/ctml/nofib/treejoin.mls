@@ -2,8 +2,6 @@
 :import NofibPrelude.mls
 //│ Imported 108 member(s)
 
-:ctml-cfg search-steps 20000 check-steps 20000
-
 // Source: hkmc2/shared/src/test/mlscript-compile/nofib/treejoin.mls.
 // Input triples and five-field join rows use right-nested pairs.
 
@@ -17,23 +15,30 @@ data class Leaf(k: Int, e)
 data class Some(value)
 /** A missing tree key. */
 data class None()
+//│ @ctml-search calls=0 cuts=0
 //│ Empty: Unit → Empty
+//│ @ctml-search calls=265 cuts=0
 //│ Node: ∀α, β, γ. {α ≤ Int} ⟹ α → β → γ → (((Node ∧ {k: α}) ∧ {l: β}) ∧ {r: γ})
+//│ @ctml-search calls=113 cuts=0
 //│ Leaf: ∀δ, ε. {δ ≤ Int} ⟹ δ → ε → ((Leaf ∧ {k: δ}) ∧ {e: ε})
+//│ @ctml-search calls=22 cuts=0
 //│ Some: ∀ζ. ζ → (Some ∧ {value: ζ})
+//│ @ctml-search calls=0 cuts=0
 //│ None: Unit → None
 
 /** Recognize exactly the two separators consumed by the source parser. */
 fun isSpace(c) = c === " " || c === "\n"
+//│ @ctml-search calls=40 cuts=0
 //│ isSpace: ⊤ → Bool
 
 /** Recognize an ASCII decimal digit. */
 fun isDigit(c) =
   let n = nofibCodePoint(c)
   48 <= n && n <= 57
+//│ @ctml-search calls=63 cuts=0
 //│ isDigit: Str → Bool
 
-:ctml-parse-only // FIXME: Recursive insertion exceeds the 20000-call budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Insert a new leaf and reject a duplicate key. */
 fun insertT(k, e, t) = if t is
   Node(k_, l, r) then
@@ -46,18 +51,20 @@ fun insertT(k, e, t) = if t is
       k_ < k then Node(k_, Leaf(k_, old), entry)
       else raiseError("already exist")
   Empty() then Leaf(k, e)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=82
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Recursive lookup exceeds the 20000-call budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Follow the split keys to find a single entry. */
 fun lookupT(k, t) = if t is
   Node(k_, l, r) then
     if k <= k_ then lookupT(k, l) else lookupT(k, r)
   Leaf(k_, e) then if k === k_ then Some(e) else None()
   Empty() then None()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The recursive decimal parser exceeds the 20000-call budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Scan a decimal prefix and drop following source separators. */
 fun readInt(s) =
   /** Accumulate the digits, retaining the source re-cons of the first nondigit. */
@@ -67,9 +74,10 @@ fun readInt(s) =
     LCons(c, _) then [n, leaveWhile(isSpace, LCons(c, cs))]
     LNil() then [n, leaveWhile(isSpace, cs)]
   readInt_(0, s)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Tree insertion and lookup are translation-only.
+:fixme // FIXME: insertT has no inferred type.
 /** Join the third field of the first row to the first field of the second tree. */
 fun join(t1, t2, j) = if
   t1 is Empty() then j
@@ -78,9 +86,10 @@ fun join(t1, t2, j) = if
     None() then j
     Some([d, [e, _]]) then insertT(c, [a, [b, [c, [d, e]]]], j)
   t1 is Node(_, l, r) then join(l, t2, join(r, t2, j))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=44 cuts=0
+//│ ═══[TYPE ERROR] Variable 'insertT' has no type.
 
-:ctml-parse-only // FIXME: The decimal parser and tree insertion are translation-only.
+:fixme // FIXME: insertT has no inferred type.
 /** Read successive three-field rows and insert each with its selected key. */
 fun readTree(fk, s, t) = if
   s is LNil() then t
@@ -88,40 +97,50 @@ fun readTree(fk, s, t) = if
     let e = [f, [g, h]]
     let k = fk(e)
     readTree(fk, s___, insertT(k, e, t))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=26 cuts=0
+//│ ═══[TYPE ERROR] Variable 'insertT' has no type.
 
 /** Select the first column as the tree key. */
 fun firstColumn(row) = if row is [key, [_, _]] then key
+//│ @ctml-search calls=63 cuts=0
 //│ firstColumn: ∀α. ⟨α, ⟨⊤, ⊤⟩⟩ → α
 
 /** Render one joined row with the source five-field formatting. */
 fun renderRow(row) = if row is [a, [b, [c, [d, e]]]] then
   "[" ++ stringOfInt(a) ++ ", " ++ stringOfInt(b) ++ ", " ++ stringOfInt(c) ++ ", " ++
     stringOfInt(d) ++ ", " ++ stringOfInt(e) ++ "]"
+//│ @ctml-search calls=1414 cuts=0
 //│ renderRow: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩ → Str
 
-:ctml-parse-only // FIXME: Recursive tree rendering exceeds the 20000-call budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Render the joined tree with the source constructor names and tuple punctuation. */
 fun renderJoin(t) = if t is
   Empty() then "Empty"
   Node(k, l, r) then
     "Node(" ++ stringOfInt(k) ++ ", " ++ renderJoin(l) ++ ", " ++ renderJoin(r) ++ ")"
   Leaf(k, e) then "Leaf(" ++ stringOfInt(k) ++ ", " ++ renderRow(e) ++ ")"
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=27
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 isSpace("\n") as Bool
 isDigit("9") as Bool
 firstColumn([10, [20, 30]]) as Int
 renderRow([10, [20, [30, [40, 50]]]]) as Str
 if Leaf(10, [10, [20, 30]]) is Leaf(k, e) then [k as Int, firstColumn(e) as Int]
+//│ @ctml-search calls=8 cuts=0
 //│ Bool
+//│ @ctml-search calls=8 cuts=0
 //│ Bool
+//│ @ctml-search calls=19 cuts=0
 //│ Int
+//│ @ctml-search calls=8 cuts=0
 //│ Str
+//│ @ctml-search calls=319 cuts=0
 //│ ⟨Int, Int⟩
 
 :te
 Leaf("10", [10, [20, 30]])
+//│ @ctml-search calls=10 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {α ≤ Int} ⟹ α → β → ((Leaf ∧ {k: α}) ∧ {e: β}) ≤ Str → γ.
 //│ Typing error tree:
 //│   ∀α, β. {α ≤ Int} ⟹ α → β → ((Leaf ∧ {k: α}) ∧ {e: β}) ≤ Str → γ
@@ -130,7 +149,7 @@ Leaf("10", [10, [20, 30]])
 //│         Str ≤ δ
 //│           Str ≤ Int
 
-:ctml-parse-only // FIXME: The fixture parser and join are translation-only.
+:fixme // FIXME: join has no inferred type.
 /** Join the two original fixtures using their shared first-column key. */
 fun testTreejoin_nofib(n) =
   let c1 = nofibStringToList(
@@ -140,9 +159,11 @@ fun testTreejoin_nofib(n) =
   let a = readTree(firstColumn, c1, Empty())
   let b = readTree(firstColumn, c2, Empty())
   join(a, b, Empty())
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'join' has no type.
 
-:ctml-parse-only // FIXME: The fixture parser, join, and recursive renderer are translation-only.
+:fixme // FIXME: renderJoin has no inferred type.
 /** Run the benchmark and render the result. */
 fun main() = renderJoin(testTreejoin_nofib(0))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'renderJoin' has no type.

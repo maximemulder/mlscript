@@ -7,9 +7,13 @@ class Tag
 {left: Int, right: Str} <:< {left: Int}
 (Tag & {value: Int}) <:< Tag
 (Tag & {value: Int}) <:< {value: Int}
+//│ @ctml-search calls=2 cuts=0
 //│ OK
+//│ @ctml-search calls=1 cuts=0
 //│ OK
+//│ @ctml-search calls=1 cuts=0
 //│ OK
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 // A required field distributes over both Boolean joins.
@@ -17,27 +21,36 @@ class Tag
 {value: Int & Nat} == ({value: Int} & {value: Nat})
 {value: Bot} == Bot
 ({value: Int} & {value: Str}) <:< Bot
+//│ @ctml-search calls=8 cuts=0
 //│ OK
+//│ @ctml-search calls=8 cuts=0
 //│ OK
+//│ @ctml-search calls=2 cuts=0
 //│ OK
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 // Complement includes records without the field. It is not just a negated payload.
 {value: Str} <:< ~{value: Int}
 ({value: Top} & ~{value: Int}) == {value: ~Int}
 {left: Int, right: Str} <:< ~{left: Str}
+//│ @ctml-search calls=2 cuts=0
 //│ OK
+//│ @ctml-search calls=11 cuts=0
 //│ OK
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 :te
 Top <:< {value: Top}
+//│ @ctml-search calls=1 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ⊤ ≤ {value: ⊤}.
 //│ Typing error tree:
 //│   ⊤ ≤ {value: ⊤}
 
 :te
 {left: Int} <:< {right: Int}
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {left: Int} ≤ {right: Int}.
 //│ Typing error tree:
 //│   {left: Int} ≤ {right: Int}
@@ -45,6 +58,7 @@ Top <:< {value: Top}
 
 :te
 {value: Top} <:< {value: Int}
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {value: ⊤} ≤ {value: Int}.
 //│ Typing error tree:
 //│   {value: ⊤} ≤ {value: Int}
@@ -52,6 +66,7 @@ Top <:< {value: Top}
 
 :te
 ~{value: Int} <:< {value: ~Int}
+//│ @ctml-search calls=1 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ¬{value: Int} ≤ {value: ¬Int}.
 //│ Typing error tree:
 //│   ¬{value: Int} ≤ {value: ¬Int}
@@ -59,6 +74,7 @@ Top <:< {value: Top}
 // Class tags and fields may overlap, and different fields may coexist.
 :te
 (Tag & {value: Int}) <:< Bot
+//│ @ctml-search calls=4 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Tag ∧ {value: Int} ≤ ⊥.
 //│ Typing error tree:
 //│   Tag ∧ {value: Int} ≤ ⊥
@@ -68,6 +84,7 @@ Top <:< {value: Top}
 
 :te
 ({left: Int} & {right: Str}) <:< Bot
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {left: Int} ∧ {right: Str} ≤ ⊥.
 //│ Typing error tree:
 //│   {left: Int} ∧ {right: Str} ≤ ⊥
@@ -78,6 +95,7 @@ Top <:< {value: Top}
 
 :te
 {left: Int} <:< ~{right: Str}
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {left: Int} ≤ ¬{right: Str}.
 //│ Typing error tree:
 //│   {left: Int} ≤ ¬{right: Str}
@@ -86,7 +104,9 @@ Top <:< {value: Top}
 // Functions and tuples cannot carry record fields.
 ({value: Int} & (Int -> Int)) <:< Bot
 ({value: Int} & [Int, Str]) <:< Bot
+//│ @ctml-search calls=1 cuts=0
 //│ OK
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 // Payload transformations preserve quantifiers, constraints, and function polarity.
@@ -94,13 +114,17 @@ fun field(x) = x.value
 field as ([A] -> ({value: A}) -> A)
 val poly: {value: [A] -> A -> A}
 [field(poly)(1), field(poly)("hello")] as [Int, Str]
+//│ @ctml-search calls=9 cuts=0
 //│ field: ∀α. {value: α} → α
+//│ @ctml-search calls=5 cuts=0
 //│ ∀A. {value: A} → A
 //│ poly: {value: ∀A. A → A}
+//│ @ctml-search calls=75 cuts=0
 //│ ⟨Int, Str⟩
 
 :te
 field(poly)(1) as Str
+//│ @ctml-search calls=30 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
 //│ Typing error tree:
 //│   α ≤ Str
@@ -108,4 +132,5 @@ field(poly)(1) as Str
 
 // Repeated requirements on a field must refer to the same payload.
 (Tag & {value: Int} & {value: Str}) <:< Bot
+//│ @ctml-search calls=4 cuts=0
 //│ OK

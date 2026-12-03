@@ -8,16 +8,19 @@
 // that the else branch is absurd and the parameter is bounded by `Int`.
 
 fun r1(a) = if a is Int then a else r1(1)
+//│ @ctml-search calls=710 cuts=0
 //│ r1: ∀α. {α ≤ Int} ⟹ α → α
 
 // The promises of the absurd else branch are guarded by `Int ≤ ¬Int`, which makes `Int` empty, so
 // that they are absorbed by `Int` (see `holdsByAtoms`).
 
 r1(1)
+//│ @ctml-search calls=16 cuts=0
 //│ Int
 
 :te
 r1("Hello")
+//│ @ctml-search calls=10 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Int} ⟹ α → α ≤ Str → β.
 //│ Typing error tree:
 //│   ∀α. {α ≤ Int} ⟹ α → α ≤ Str → β
@@ -27,19 +30,23 @@ r1("Hello")
 //│           Str ≤ Int
 
 fun r2(a, n) = if a is Int then a + n else r2(n, n)
+//│ @ctml-search calls=4638 cuts=0
 //│ r2: ∀α, β, γ, δ. {α ≤ ¬({γ ≤ Int, β ≤ Int, δ ≥ Int} ⟹ ⊥) ∨ ¬({β ≤ ¬Int} ⟹ ¬(γ → γ → δ)), γ ≤ ¬({β ≤ Int, δ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ γ, β ≤ ¬Int, α ≤ γ → γ → δ} ⟹ Int), β ≤ (¬({γ ≤ Int, δ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ γ, γ ≤ ¬({α ≤ γ → γ → δ} ⟹ Int)} ⟹ Int)) ∧ (¬({γ ≤ Int, δ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ γ → γ → δ} ⟹ Int)), β ≥ ({β ≤ Int, γ ≤ Int, δ ≥ Int} ⟹ ⊥) ∧ ({β ≤ ¬Int, γ ≤ ¬({α ≤ γ → γ → δ} ⟹ Int)} ⟹ γ), δ ≥ (({β ≤ Int, γ ≤ Int} ⟹ Int) ∧ ({β ≥ γ, β ≤ ¬Int, γ ≤ ¬({α ≤ γ → γ → δ} ⟹ Int)} ⟹ ⊥)) ∨ (({γ ≤ Int, β ≤ Int} ⟹ Int) ∧ ({α ≤ γ → γ → δ, β ≤ ¬Int} ⟹ ⊥)), α ≥ β → γ → δ} ⟹ α
 
 r2(1, 1)
+//│ @ctml-search calls=3224 cuts=0
 //│ Int
 
 // Applying the recursive type supplies the parameter bounds before its guarded bounds are paid.
 // The result is an integer, and the second argument must support integer addition.
 
 r2(1, 1) as Int
+//│ @ctml-search calls=3283 cuts=0
 //│ Int
 
 :te
 r2(1, 1) as Str
+//│ @ctml-search calls=2419 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
 //│ Typing error tree:
 //│   α ≤ Str
@@ -57,6 +64,7 @@ r2(1, 1) as Str
 
 :te
 r2(1, "Hello")
+//│ @ctml-search calls=2296 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β

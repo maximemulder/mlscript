@@ -12,6 +12,7 @@ type D
 
 :te
 A <:< ([A <:< (B | Str), B <:< (A | Str)] => Str)
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Judgment A ≤ Str repeats a judgment in progress through a cycle of bounds.
 //│ Typing error tree:
 //│   A ≤ {A ≤ B ∨ Str, B ≤ A ∨ Str} ⟹ Str
@@ -22,6 +23,7 @@ A <:< ([A <:< (B | Str), B <:< (A | Str)] => Str)
 
 :te
 (Int -> A) <:< ([A <:< (B | Str), B <:< (A | Str)] => (Int -> Str))
+//│ @ctml-search calls=7 cuts=0
 //│ ═══[TYPE ERROR] Judgment A ≤ Str repeats a judgment in progress through a cycle of bounds.
 //│ Typing error tree:
 //│   Int → A ≤ {A ≤ B ∨ Str, B ≤ A ∨ Str} ⟹ Int → Str
@@ -34,9 +36,11 @@ A <:< ([A <:< (B | Str), B <:< (A | Str)] => Str)
 // The judgments that the bounds do imply are derived without going through the cycle.
 
 A <:< ([A <:< (B | Str), B <:< (A | Str)] => (B | Str))
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 (A | B) <:< ([A <:< (B | Str), B <:< (A | Str)] => (A | B | Str))
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 // A cycle through a negated variable: `¬A ≤ Str` is resolved as `¬¬B ≤ Str`, that is `B ≤ Str`,
@@ -45,6 +49,7 @@ A <:< ([A <:< (B | Str), B <:< (A | Str)] => (B | Str))
 
 :te
 ~A <:< ([A >:> ~B, B <:< (~A | Str)] => Str)
+//│ @ctml-search calls=4 cuts=0
 //│ ═══[TYPE ERROR] Judgment ¬A ≤ Str repeats a judgment in progress through a cycle of bounds.
 //│ Typing error tree:
 //│   ¬A ≤ {A ≥ ¬B, B ≤ ¬A ∨ Str} ⟹ Str
@@ -60,6 +65,7 @@ A <:< ([A <:< (B | Str), B <:< (A | Str)] => (B | Str))
 
 :te
 A <:< ([A <:< (B | Str), B <:< (A & Int)] => Str)
+//│ @ctml-search calls=6 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment A ≤ {A ≤ B ∨ Str, B ≤ A ∧ Int} ⟹ Str.
 //│ Typing error tree:
 //│   A ≤ {A ≤ B ∨ Str, B ≤ A ∧ Int} ⟹ Str
@@ -71,6 +77,7 @@ A <:< ([A <:< (B | Str), B <:< (A & Int)] => Str)
 
 :te
 (A & D) <:< ([A <:< (B | C), B <:< (A & D)] => C)
+//│ @ctml-search calls=12 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment A ∧ D ≤ {A ≤ B ∨ C, B ≤ A ∧ D} ⟹ C.
 //│ Typing error tree:
 //│   A ∧ D ≤ {A ≤ B ∨ C, B ≤ A ∧ D} ⟹ C
@@ -89,12 +96,14 @@ A <:< ([A <:< (B | Str), B <:< (A & Int)] => Str)
 // An operand whose bounds do not lead back to it is replaced by its bound.
 
 (A & D) <:< ([A <:< (B | C), B <:< Int] => (B | C))
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 // An operand whose bounds lead back to it is kept, and the other operands may still derive the
 // judgment.
 
 (A & Nat) <:< ([A <:< (B | Str), B <:< (A | Str)] => Int)
+//│ @ctml-search calls=7 cuts=0
 //│ OK
 
 // A cycle through lower bounds is cut the same way: `Str ≤ A` is resolved as `Str ≤ B` given
@@ -102,6 +111,7 @@ A <:< ([A <:< (B | Str), B <:< (A & Int)] => Str)
 
 :te
 Str <:< ([A >:> (B & Int), B >:> (A & Int)] => A)
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Judgment Str ≤ A repeats a judgment in progress through a cycle of bounds.
 //│ Typing error tree:
 //│   Str ≤ {A ≥ B ∧ Int, B ≥ A ∧ Int} ⟹ A
@@ -111,12 +121,14 @@ Str <:< ([A >:> (B & Int), B >:> (A & Int)] => A)
 //│           Str ≤ A
 
 Int <:< ([A >:> (B & Int), B >:> (A & Int), B >:> Int] => A)
+//│ @ctml-search calls=7 cuts=0
 //│ OK
 
 // A cycle through three variables.
 
 :te
 A <:< ([A <:< (B | Str), B <:< (C | Str), C <:< (A | Str)] => Str)
+//│ @ctml-search calls=7 cuts=0
 //│ ═══[TYPE ERROR] Judgment A ≤ Str repeats a judgment in progress through a cycle of bounds.
 //│ Typing error tree:
 //│   A ≤ {A ≤ B ∨ Str, B ≤ C ∨ Str, C ≤ A ∨ Str} ⟹ Str
@@ -128,6 +140,7 @@ A <:< ([A <:< (B | Str), B <:< (C | Str), C <:< (A | Str)] => Str)
 //│               A ≤ Str
 
 A <:< ([A <:< (B | Str), B <:< (C | Str), C <:< (A | Str)] => (C | Str))
+//│ @ctml-search calls=8 cuts=0
 //│ OK
 
 // The repeated judgments are shown by the `trail` debug flag.
@@ -137,6 +150,7 @@ A <:< ([A <:< (B | Str), B <:< (C | Str), C <:< (A | Str)] => (C | Str))
 :te
 A <:< ([A <:< (B | Str), B <:< (A | Str)] => Str)
 //│ REPEAT A ≤ Str ⇝ FAIL
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Judgment A ≤ Str repeats a judgment in progress through a cycle of bounds.
 //│ Typing error tree:
 //│   A ≤ {A ≤ B ∨ Str, B ≤ A ∨ Str} ⟹ Str

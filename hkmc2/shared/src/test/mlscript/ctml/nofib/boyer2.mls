@@ -2,8 +2,6 @@
 :import NofibPrelude.mls
 //│ Imported 108 member(s)
 
-:ctml-cfg search-steps 20000 check-steps 20000
-
 // Source: hkmc2/shared/src/test/mlscript-compile/nofib/boyer2.mls.
 // Lisp cons cells are distinct from the strict lists of character codes, tokens, and rules.
 // The lookup tree stores branches and entries in separate fields. Tagged dispatchers retain
@@ -19,52 +17,67 @@ data class Nill()
 data class Atom(chars: Chars)
 /** A Lisp cons cell. Its tail can itself be an atom in a substitution. */
 data class Conss(hd, tl)
+//│ @ctml-search calls=0 cuts=0
 //│ Nill: Unit → Nill
+//│ @ctml-search calls=128 cuts=0
 //│ Atom: ∀α. {α ≤ Chars} ⟹ α → (Atom ∧ {chars: α})
+//│ @ctml-search calls=94 cuts=0
 //│ Conss: ∀β, γ. β → γ → ((Conss ∧ {hd: β}) ∧ {tl: γ})
 
 /** Return an atom's character-list name. */
 fun tv(term) = if term is Atom(chars) then chars
+//│ @ctml-search calls=90 cuts=0
 //│ tv: ∀α. ({chars: α} ∧ Atom) → α
 
 /** Recognize a Lisp atom. */
 fun atom(term) = if term is Atom(_) then true else false
+//│ @ctml-search calls=592 cuts=0
 //│ atom: ∀α. α → (({α ≤ Atom ∧ {chars: ⊤}} ⟹ Bool) ∧ ({α ≤ ¬(Atom ∧ {chars: ⊤})} ⟹ Bool))
 
 /** Return a Lisp cell's head or the empty Lisp list. */
 fun car(term) = if term is Conss(x, _) then x else Nill()
+//│ @ctml-search calls=2414 cuts=0
 //│ car: ∀α, β. {β ≥ ({α ≤ ({hd: β} ∧ Conss) ∧ {tl: ⊤}} ⟹ ⊥) ∧ ({α ≤ ¬((Conss ∧ {hd: ⊤}) ∧ {tl: ⊤})} ⟹ Nill), α ≤ (({hd: β} ∧ Conss) ∧ {tl: ⊤}) ∨ ¬({β ≥ Nill} ⟹ (Conss ∧ {hd: ⊤}) ∧ {tl: ⊤})} ⟹ α → β
 
 /** Return a Lisp cell's tail or the empty Lisp list. */
 fun cdr(term) = if term is Conss(_, y) then y else Nill()
+//│ @ctml-search calls=2414 cuts=0
 //│ cdr: ∀α, β. {β ≥ ({α ≤ ({tl: β} ∧ Conss) ∧ {hd: ⊤}} ⟹ ⊥) ∧ ({α ≤ ¬((Conss ∧ {hd: ⊤}) ∧ {tl: ⊤})} ⟹ Nill), α ≤ (({tl: β} ∧ Conss) ∧ {hd: ⊤}) ∨ ¬({β ≥ Nill} ⟹ (Conss ∧ {hd: ⊤}) ∧ {tl: ⊤})} ⟹ α → β
 
-:ctml-parse-only // FIXME: Composing the Lisp projections exceeds the solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Return the second element of a Lisp list. */
 fun cadr(term) = car(cdr(term))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Composing the Lisp projections exceeds the solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Return the third element of a Lisp list. */
 fun caddr(term) = car(cdr(cdr(term)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Composing the Lisp projections exceeds the solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Return the fourth element of a Lisp list. */
 fun cadddr(term) = car(cdr(cdr(cdr(term))))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 tv(Atom(LCons("x", LNil()))) as Chars
 if car(Conss(Atom(LCons("x", LNil())), Nill())) is Atom(name) then name as Chars
 cdr(Conss(Nill(), Nill())) as Nill
 car(Nill()) as Nill
+//│ @ctml-search calls=491 cuts=0
 //│ Chars
+//│ @ctml-search calls=5247 cuts=0
 //│ Chars
+//│ @ctml-search calls=1156 cuts=0
 //│ Nill
+//│ @ctml-search calls=778 cuts=0
 //│ Nill
 
 :te
 Atom(LCons(2, LNil()))
+//│ @ctml-search calls=59 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Chars} ⟹ α → (Atom ∧ {chars: α}) ≤ β → γ.
 //│ Typing error tree:
 //│   ∀α. {α ≤ Chars} ⟹ α → (Atom ∧ {chars: α}) ≤ β → γ
@@ -99,59 +112,63 @@ Atom(LCons(2, LNil()))
 //│                               θ ≤ ⊥
 //│                                 LNil ≤ ⊥
 
-:ctml-parse-only // FIXME: Equality on Lisp cells exceeds the solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Compare Lisp cells recursively and atom names elementwise. */
 fun lispListEq(x, y) = if
   x is Nill() and y is Nill() then true
   x is Atom(a) and y is Atom(b) then listEq(a, b)
   x is Conss(a, b) and y is Conss(c, d) and lispListEq(a, c) then lispListEq(b, d)
   else false
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=42
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Lisp equality has no inferred type.
+:fixme // FIXME: lispListEq has no inferred type.
 /** Test whether a Lisp cell occurs in a list of assumptions. */
 fun lispmember(term, terms) = if terms is
   Conss(x, xs) then
     if lispListEq(term, x) then true else lispmember(term, xs)
   else false
-//│ CTML translation succeeded.
-
-:ctml-cfg search-steps 100000 check-steps 100000
+//│ @ctml-search calls=47 cuts=0
+//│ ═══[TYPE ERROR] Variable 'lispListEq' has no type.
 
 /** Recognize a one-element Lisp list with the specified single-character atom. */
 fun isTruthConstant(term, name) = if term is
   Conss(Atom(LCons(c, LNil())), Nill()) then c === name
   else false
+//│ @ctml-search calls=9453 cuts=25
 //│ isTruthConstant: ∀α. α → ⊤ → (({α ≤ (Conss ∧ {hd: Atom ∧ {chars: (LCons ∧ {head: ⊤}) ∧ {tail: LNil}}}) ∧ {tl: Nill}} ⟹ Bool) ∧ ({α ≤ ¬((Conss ∧ {hd: Atom ∧ {chars: (LCons ∧ {head: ⊤}) ∧ {tail: LNil}}}) ∧ {tl: Nill})} ⟹ Bool))
 
 /** Recognize the conditional symbol. */
 fun isIf(term) = if term is
   Atom(LCons(i, LCons(f, LNil()))) then if i === "i" then f === "f" else false
   else false
+//│ @ctml-search calls=10702 cuts=29
 //│ isIf: ∀α. α → (({α ≤ Atom ∧ {chars: (LCons ∧ {head: ⊤}) ∧ {tail: (LCons ∧ {head: ⊤}) ∧ {tail: LNil}}}} ⟹ Bool) ∧ ({α ≤ ¬(Atom ∧ {chars: (LCons ∧ {head: ⊤}) ∧ {tail: (LCons ∧ {head: ⊤}) ∧ {tail: LNil}}})} ⟹ Bool))
 
 isTruthConstant(Conss(Atom(LCons("t", LNil())), Nill()), "t") as Bool
 isIf(Atom(LCons("i", LCons("f", LNil())))) as Bool
+//│ @ctml-search calls=1685 cuts=0
 //│ Bool
+//│ @ctml-search calls=2370 cuts=0
 //│ Bool
 
-:ctml-cfg search-steps 20000 check-steps 20000
-
-:ctml-parse-only // FIXME: Lisp membership has no inferred type.
+:fixme // FIXME: lispmember has no inferred type.
 /** Check a truth constant and then the current true assumptions. */
 fun truep(term, known) = if term is
   Nill() then false
   else if isTruthConstant(term, "t") then true else lispmember(term, known)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=25 cuts=0
+//│ ═══[TYPE ERROR] Variable 'lispmember' has no type.
 
-:ctml-parse-only // FIXME: Lisp membership has no inferred type.
+:fixme // FIXME: lispmember has no inferred type.
 /** Check a falsehood constant and then the current false assumptions. */
 fun falsep(term, known) = if term is
   Nill() then false
   else if isTruthConstant(term, "f") then true else lispmember(term, known)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=25 cuts=0
+//│ ═══[TYPE ERROR] Variable 'lispmember' has no type.
 
-:ctml-parse-only // FIXME: The truth tests have no inferred types.
+:fixme // FIXME: truep has no inferred type.
 /** Evaluate the conditional tree under the two sets of assumptions. */
 fun tautologyp(term, trueTerms, falseTerms) = if term is
   Nill() then false
@@ -169,27 +186,32 @@ fun tautologyp(term, trueTerms, falseTerms) = if term is
               tautologyp(caddr(args), trueTerms, Conss(car(args), falseTerms))
             else false
       else false
-//│ CTML translation succeeded.
+//│ @ctml-search calls=14 cuts=0
+//│ ═══[TYPE ERROR] Variable 'truep' has no type.
 
 /** Recognize any of the source token delimiters. */
 fun isDelimiter(c) = (c === "(") || (c === ")") || (c === " ")
+//│ @ctml-search calls=68 cuts=0
 //│ isDelimiter: ⊤ → Bool
 
 isDelimiter("(") as Bool
 isDelimiter(" ") as Bool
+//│ @ctml-search calls=8 cuts=0
 //│ Bool
+//│ @ctml-search calls=8 cuts=0
 //│ Bool
 
-:ctml-parse-only // FIXME: Character traversal exceeds the solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Collect the rest of a token, leaving its delimiter in the input. */
 fun restOfToken(input) = if input is
   LNil() then [LNil(), LNil()]
   LCons(h, t) then
     if isDelimiter(h) then [LNil(), LCons(h, t)]
     else if restOfToken(t) is [a, b] then [LCons(h, a), b]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=33
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Token-suffix traversal has no inferred type.
+:fixme // FIXME: restOfToken has no inferred type.
 /** Skip spaces and read one token, emitting parentheses as individual tokens. */
 fun getToken(input) = if input is
   LNil() then [LNil(), LNil()]
@@ -198,27 +220,32 @@ fun getToken(input) = if input is
       h === " " then getToken(t)
       (h === "(") || (h === ")") then [LCons(h, LNil()), t]
       restOfToken(t) is [a, b] then [LCons(h, a), b]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=253 cuts=0
+//│ ═══[TYPE ERROR] Variable 'restOfToken' has no type.
 
-:ctml-parse-only // FIXME: Token extraction has no inferred type.
+:fixme // FIXME: getToken has no inferred type.
 /** Tokenize the source Lisp expression. */
 fun strToToken(input) = if input is
   LNil() then LNil()
   else if getToken(input) is [a, b] then LCons(a, strToToken(b))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=193 cuts=0
+//│ ═══[TYPE ERROR] Variable 'getToken' has no type.
 
 /** Recognize a token consisting only of the given delimiter. */
 fun isToken(c, token) = if token is
   LCons(h, LNil()) then h === c
   else false
+//│ @ctml-search calls=3542 cuts=18
 //│ isToken: ∀α. ⊤ → α → (({α ≤ (LCons ∧ {head: ⊤}) ∧ {tail: LNil}} ⟹ Bool) ∧ ({α ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})} ⟹ Bool))
 
 isToken("(", LCons("(", LNil())) as Bool
 isToken("(", LCons("(", LCons("x", LNil()))) as Bool
+//│ @ctml-search calls=199 cuts=0
 //│ Bool
+//│ @ctml-search calls=408 cuts=0
 //│ Bool
 
-:ctml-parse-only // FIXME: The recursive sublist parser exceeds the solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Parse a Lisp list until its closing token or the end of the input. */
 fun sublist(tokens) = if tokens is
   LNil() then [LNil(), Nill()]
@@ -228,17 +255,19 @@ fun sublist(tokens) = if tokens is
         if sublist(t) is [r1, l1] and sublist(r1) is [r2, l2] then [r2, Conss(l1, l2)]
       isToken(")", h) then [t, Nill()]
       else if sublist(t) is [rest, terms] then [rest, Conss(Atom(h), terms)]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Sublist parsing has no inferred type.
+:fixme // FIXME: sublist has no inferred type.
 /** Parse one Lisp list and require its parser to consume the remaining tokens. */
 fun mkLispList(tokens) = if tokens is
   LCons(h, rest) and isToken("(", h) then
     if sublist(rest) is [LNil(), terms] then terms else Nill()
   else Nill()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=165 cuts=0
+//│ ═══[TYPE ERROR] Variable 'sublist' has no type.
 
-:ctml-parse-only // FIXME: Lisp equality has no inferred type.
+:fixme // FIXME: lispListEq has no inferred type.
 /** Look up an atom, stopping at the first malformed association entry. */
 fun assoc(term, subst) = if subst is
   Conss(x, rest) then
@@ -246,31 +275,39 @@ fun assoc(term, subst) = if subst is
       if lispListEq(term, Atom(key)) then x else assoc(term, rest)
     else Nill()
   else Nill()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=85 cuts=0
+//│ ═══[TYPE ERROR] Variable 'lispListEq' has no type.
 
 /** An empty rule index. */
 data class Empty()
 /** An index node whose key is the atom name at the head of a rule. */
 data class Node(left, key: Chars, rules, right)
+//│ @ctml-search calls=0 cuts=0
 //│ Empty: Unit → Empty
+//│ @ctml-search calls=910 cuts=0
 //│ Node: ∀α, β, γ, δ. {β ≤ Chars} ⟹ α → β → γ → δ → ((((Node ∧ {left: α}) ∧ {key: β}) ∧ {rules: γ}) ∧ {right: δ})
 
 /** Compare atom names in the source's UTF-16 code-unit order. */
 fun nameLt(a, b) = ltList(a, b, strLt, (x, y) => strLt(y, x))
+//│ @ctml-search calls=478 cuts=0
 //│ nameLt: ∀α, β. {β ≤ Str, α ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y) → Bool
 
 Node(Empty(), LCons("x", LNil()), LCons(Nill(), LNil()), Empty()) as
   (Node & {left: Empty} & {key: Chars} & {rules: LCons} & {right: Empty})
+//│ @ctml-search calls=2030 cuts=0
 //│ (((Node ∧ {left: Empty}) ∧ {key: Chars}) ∧ {rules: LCons}) ∧ {right: Empty}
 
 ltList(LCons("a", LNil()), LCons("b", LNil()), strLt, (x, y) => strLt(y, x)) as Bool
+//│ @ctml-search calls=354 cuts=0
 //│ Bool
 
 nameLt(LCons("a", LNil()), LCons("b", LNil())) as Bool
+//│ @ctml-search calls=276 cuts=0
 //│ Bool
 
 :te
 Node(Empty(), LCons(1, LNil()), LNil(), Empty())
+//│ @ctml-search calls=74 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
 //│ Typing error tree:
 //│   α ≤ β → γ
@@ -304,7 +341,7 @@ Node(Empty(), LCons(1, LNil()), LNil(), Empty())
 //│                             λ ≤ ⊥
 //│                               LNil ≤ ⊥
 
-:ctml-parse-only // FIXME: Recursive index insertion exceeds the solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Insert a rule ahead of existing rules with the same key. */
 fun addToLUT(key, rule, lut) = if lut is
   Empty() then Node(Empty(), key, LCons(rule, LNil()), Empty())
@@ -313,9 +350,10 @@ fun addToLUT(key, rule, lut) = if lut is
       listEq(key, k) then Node(left, k, LCons(rule, rules), right)
       nameLt(key, k) then Node(addToLUT(key, rule, left), k, rules, right)
       else Node(left, k, rules, addToLUT(key, rule, right))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=1200
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Recursive index lookup exceeds the solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Find the rules indexed by a function's name. */
 fun getLUT(key, lut) = if lut is
   Empty() then LNil()
@@ -324,16 +362,18 @@ fun getLUT(key, lut) = if lut is
       listEq(key, k) then rules
       nameLt(key, k) then getLUT(key, left)
       else getLUT(key, right)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=868
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The token and Lisp parsers have no inferred types.
+:fixme // FIXME: mkLispList has no inferred type.
 /** Parse each source rule. */
 fun makeLemmas(rules) = if rules is
   LNil() then LNil()
   LCons(h, t) then LCons(mkLispList(strToToken(h)), makeLemmas(t))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=22 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mkLispList' has no type.
 
-:ctml-parse-only // FIXME: Index insertion has no inferred type.
+:fixme // FIXME: addToLUT has no inferred type.
 /** Index an equality rule by its left-hand function, preserving the invalid-rule error. */
 fun addLemma(rule, lut) = if rule is
   Nill() then lut
@@ -343,23 +383,27 @@ fun addLemma(rule, lut) = if rule is
     if listEq(tv(x), nofibStringToList("equal")) and not(atom(lhs)) then
       addToLUT(tv(car(lhs)), Conss(x, y), lut)
     else raiseError("error")
-//│ CTML translation succeeded.
+//│ @ctml-search calls=69 cuts=0
+//│ ═══[TYPE ERROR] Variable 'addToLUT' has no type.
 
-:ctml-parse-only // FIXME: Rule insertion has no inferred type.
+:fixme // FIXME: addLemma has no inferred type.
 /** Add rules in source order, prepending each to its matching bucket. */
 fun addLemmaList(rules, lut) = if rules is
   LNil() then lut
   LCons(h, t) then addLemmaList(t, addLemma(h, lut))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20 cuts=0
+//│ ═══[TYPE ERROR] Variable 'addLemma' has no type.
 
 /** Substitute into a single term. */
 data class SubstituteTerm(term)
 /** Substitute into the arguments of an application. */
 data class SubstituteArgs(args)
+//│ @ctml-search calls=22 cuts=0
 //│ SubstituteTerm: ∀α. α → (SubstituteTerm ∧ {term: α})
+//│ @ctml-search calls=22 cuts=0
 //│ SubstituteArgs: ∀β. β → (SubstituteArgs ∧ {args: β})
 
-:ctml-parse-only // FIXME: Substitution lookup has no inferred type.
+:fixme // FIXME: assoc has no inferred type.
 /** Replace variables while leaving the operator of each application intact. */
 fun applySubst(subst, task) = if task is
   SubstituteTerm(term) then
@@ -374,16 +418,19 @@ fun applySubst(subst, task) = if task is
       Atom(_) then raiseError("error")
       Conss(h, t) then
         Conss(applySubst(subst, SubstituteTerm(h)), applySubst(subst, SubstituteArgs(t)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=634 cuts=0
+//│ ═══[TYPE ERROR] Variable 'assoc' has no type.
 
 /** Unify a term against a pattern. */
 data class UnifyTerm(term, pat, subst)
 /** Unify corresponding arguments from two Lisp lists. */
 data class UnifyArgs(terms, patterns, subst)
+//│ @ctml-search calls=246 cuts=0
 //│ UnifyTerm: ∀α, β, γ. α → β → γ → (((UnifyTerm ∧ {term: α}) ∧ {pat: β}) ∧ {subst: γ})
+//│ @ctml-search calls=246 cuts=0
 //│ UnifyArgs: ∀δ, ε, ζ. δ → ε → ζ → (((UnifyArgs ∧ {terms: δ}) ∧ {patterns: ε}) ∧ {subst: ζ})
 
-:ctml-parse-only // FIXME: Lisp equality and association lookup have no inferred types.
+:fixme // FIXME: lispListEq has no inferred type.
 /** Match a pattern and carry the substitutions accumulated before any failure. */
 fun unify(task) = if task is
   UnifyTerm(term, pat, subst) then
@@ -399,7 +446,8 @@ fun unify(task) = if task is
     if terms is Nill() then [true, subst]
     else if unify(UnifyTerm(car(terms), car(patterns), subst)) is [ok, next] then
       if ok then unify(UnifyArgs(cdr(terms), cdr(patterns), next)) else [false, next]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=14 cuts=0
+//│ ═══[TYPE ERROR] Variable 'lispListEq' has no type.
 
 /** Rewrite one Lisp term. */
 data class RewriteTerm(term)
@@ -407,11 +455,14 @@ data class RewriteTerm(term)
 data class RewriteArgs(args)
 /** Try a strict list of lemmas against a term. */
 data class RewriteWithLemmas(term, rules)
+//│ @ctml-search calls=22 cuts=0
 //│ RewriteTerm: ∀α. α → (RewriteTerm ∧ {term: α})
+//│ @ctml-search calls=22 cuts=0
 //│ RewriteArgs: ∀β. β → (RewriteArgs ∧ {args: β})
+//│ @ctml-search calls=94 cuts=0
 //│ RewriteWithLemmas: ∀γ, δ. γ → δ → ((RewriteWithLemmas ∧ {term: γ}) ∧ {rules: δ})
 
-:ctml-parse-only // FIXME: Unification, substitution, and lookup have no inferred types.
+:fixme // FIXME: getLUT has no inferred type.
 /** Rewrite arguments first and use the index to find candidate rules for the operator. */
 fun rewrite(lut, task) = if task is
   RewriteTerm(term) then
@@ -433,25 +484,30 @@ fun rewrite(lut, task) = if task is
         if unify(UnifyTerm(term, cadr(rule), Nill())) is [ok, subst] then
           if ok then rewrite(lut, RewriteTerm(applySubst(subst, SubstituteTerm(caddr(rule)))))
           else rewrite(lut, RewriteWithLemmas(term, rest))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=216 cuts=0
+//│ ═══[TYPE ERROR] Variable 'getLUT' has no type.
 
 /** Format the benchmark's Boolean result. */
 fun report(b) = if b then "The term is a tautology" else "The term is not a tautology"
+//│ @ctml-search calls=36 cuts=0
 //│ report: Bool → Str
 
 report(true) as Str
 report(false) as Str
+//│ @ctml-search calls=8 cuts=0
 //│ Str
+//│ @ctml-search calls=8 cuts=0
 //│ Str
 
-:ctml-parse-only // FIXME: Tokenization, parsing, and rewriting have no inferred types.
+:fixme // FIXME: mkLispList has no inferred type.
 /** The source implication to check. */
 val statement =
   mkLispList(strToToken(nofibStringToList(
     "( implies ( and ( implies x y )( and ( implies y z )( and " ++
       "( implies z u )( implies u w ) ) ) )( implies x w ) )"
   )))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mkLispList' has no type.
 
 /** Spell the substitution with the input-indexed name in both source positions. */
 fun subtermSource(i) =
@@ -461,18 +517,21 @@ fun subtermSource(i) =
     " d ) ) )( z f ( reverse ( append ( append a b ) ( [] ) ) ) )" ++
     "(u equal ( plus a b ) ( difference x y ) )(w lessp ( remainder a b )" ++
     "( member a ( length b ) ) ) )"
+//│ @ctml-search calls=134 cuts=0
 //│ subtermSource: Int → Str
 
 subtermSource(3) as Str
+//│ @ctml-search calls=8 cuts=0
 //│ Str
 
-:ctml-parse-only // FIXME: Tokenization and Lisp parsing have no inferred types.
+:fixme // FIXME: mkLispList has no inferred type.
 /** Parse the substitution containing the input-indexed variable name. */
 fun subterm(i) =
   mkLispList(strToToken(nofibStringToList(subtermSource(i))))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mkLispList' has no type.
 
-:ctml-parse-only // FIXME: Inferring the complete rule list exceeds the solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** The benchmark's rewrite rules in source order. */
 val rules =
   let rule1 = nofibStringToList("(equal (compile form)(reverse (codegen (optimize form) (Nill) ) ) )")
@@ -608,38 +667,46 @@ val rules =
   let tail8 = LCons(rule9, LCons(rule10, LCons(rule11, LCons(rule12, tail12))))
   let tail4 = LCons(rule5, LCons(rule6, LCons(rule7, LCons(rule8, tail8))))
   LCons(rule1, LCons(rule2, LCons(rule3, LCons(rule4, tail4))))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Rule parsing and indexing have no inferred types.
+:fixme // FIXME: addLemmaList has no inferred type.
 /** Index the parsed rewrite rules. */
 val lemmas = addLemmaList(makeLemmas(rules), Empty())
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'addLemmaList' has no type.
 
-:ctml-parse-only // FIXME: Rewriting and tautology checking have no inferred types.
+:fixme // FIXME: tautologyp has no inferred type.
 /** Rewrite the input and test it without assumptions. */
 fun tautp(term) = tautologyp(rewrite(lemmas, RewriteTerm(term)), Nill(), Nill())
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'tautologyp' has no type.
 
-:ctml-parse-only // FIXME: Substitution and the parsed terms have no inferred types.
+:fixme // FIXME: applySubst has no inferred type.
 /** Instantiate the source implication with the given input index. */
 fun testStatement(i) = applySubst(subterm(i), SubstituteTerm(statement))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'applySubst' has no type.
 
-:ctml-parse-only // FIXME: The instantiated statement and checker have no inferred types.
+:fixme // FIXME: tautp has no inferred type.
 /** Test the instantiated implication. */
 fun testResult(i) = tautp(testStatement(i))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'tautp' has no type.
 
-:ctml-parse-only // FIXME: The statement checker has no inferred type.
+:fixme // FIXME: testResult has no inferred type.
 /** Run the check and format its result. */
 fun testBoyer2_nofib(n) = report(testResult(n))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testResult' has no type.
 
-:ctml-parse-only // FIXME: The benchmark checker has no inferred type.
+:fixme // FIXME: testBoyer2_nofib has no inferred type.
 /** Run the benchmark with the source input. */
 fun main() = testBoyer2_nofib(3)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testBoyer2_nofib' has no type.
 
-:ctml-parse-only // FIXME: The benchmark entry point has no inferred type.
+:fixme // FIXME: main has no inferred type.
 main()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'main' has no type.

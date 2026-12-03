@@ -2,8 +2,6 @@
 :import NofibPrelude.mls
 //│ Imported 108 member(s)
 
-:ctml-cfg search-steps 20000 check-steps 20000
-
 // Source: hkmc2/shared/src/test/mlscript-compile/nofib/boyer.mls.
 // Each source symbol has one shared instance and is compared by identity. Arguments and
 // lemma tables use strict lists, with the whole lemma table behind a memoizing delay.
@@ -17,39 +15,44 @@ data class Var(i: Symbol)
 data class Fun(i: Symbol, args, lemmas)
 /** The value paired with a failed substitution lookup. */
 data class Missing()
+//│ @ctml-search calls=41 cuts=0
 //│ Symbol: ∀α. {α ≤ Str} ⟹ α → (Symbol ∧ {name: α})
+//│ @ctml-search calls=41 cuts=0
 //│ Var: ∀β. {β ≤ Symbol} ⟹ β → (Var ∧ {i: β})
+//│ @ctml-search calls=265 cuts=0
 //│ Fun: ∀γ, δ, ε. {γ ≤ Symbol} ⟹ γ → δ → ε → (((Fun ∧ {i: γ}) ∧ {args: δ}) ∧ {lemmas: ε})
+//│ @ctml-search calls=0 cuts=0
 //│ Missing: Unit → Missing
 
 /** Construct an application whose delayed lemma table is empty. */
 fun noLemmas(id, args) = Fun(id, args, delay(() => LNil()))
+//│ @ctml-search calls=413 cuts=0
 //│ noLemmas: ∀α, β. α → ({α ≤ Symbol} ⟹ β → (((Fun ∧ {i: α}) ∧ {args: β}) ∧ {lemmas: Delayed ∧ {resume: Unit → LNil}}))
-
-:ctml-cfg search-steps 100000 check-steps 100000
 
 /** Recognize a function application with the given symbol. */
 fun isApplicationOf(id, term) = if term is Fun(f, _, _) then f === id else false
+//│ @ctml-search calls=8704 cuts=20
 //│ isApplicationOf: ∀α. ⊤ → α → (({α ≤ ((Fun ∧ {i: ⊤}) ∧ {args: ⊤}) ∧ {lemmas: ⊤}} ⟹ Bool) ∧ ({α ≤ ¬(((Fun ∧ {i: ⊤}) ∧ {args: ⊤}) ∧ {lemmas: ⊤})} ⟹ Bool))
-
-:ctml-cfg search-steps 20000 check-steps 20000
 
 /** Compare two terms. */
 data class EqualTerms(a, b)
 /** Compare the common prefix of two argument lists. */
 data class EqualArguments(a, b)
+//│ @ctml-search calls=94 cuts=0
 //│ EqualTerms: ∀α, β. α → β → ((EqualTerms ∧ {a: α}) ∧ {b: β})
+//│ @ctml-search calls=94 cuts=0
 //│ EqualArguments: ∀γ, δ. γ → δ → ((EqualArguments ∧ {a: γ}) ∧ {b: δ})
 
-:ctml-parse-only // FIXME: Recursive substitution lookup exceeds the solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Look up a symbol in a substitution, comparing keys by identity. */
 fun find(id, subst) = if subst is
   LNil() then [false, Missing()]
   LCons([key, value], rest) then
     if id === key then [true, value] else find(id, rest)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=8
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The equality dispatcher exceeds the solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Compare terms and argument lists without evaluating the lemma fields. */
 fun equal(task) = if task is
   EqualTerms(a, b) then
@@ -61,24 +64,28 @@ fun equal(task) = if task is
     if xs is LCons(x, xt) and ys is LCons(y, yt) then
       if equal(EqualTerms(x, y)) then equal(EqualArguments(xt, yt)) else false
     else true
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Term equality has no inferred type.
+:fixme // FIXME: equal has no inferred type.
 /** Look for a term among the assumptions. */
 fun termInList(term, terms) = if terms is
   LNil() then false
   LCons(x, xs) then
     if equal(EqualTerms(term, x)) then true else termInList(term, xs)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=59 cuts=0
+//│ ═══[TYPE ERROR] Variable 'equal' has no type.
 
 /** Unify a term against a pattern. */
 data class UnifyTerm(term, pat, subst)
 /** Unify corresponding arguments from two lists. */
 data class UnifyArguments(terms, patterns, subst)
+//│ @ctml-search calls=246 cuts=0
 //│ UnifyTerm: ∀α, β, γ. α → β → γ → (((UnifyTerm ∧ {term: α}) ∧ {pat: β}) ∧ {subst: γ})
+//│ @ctml-search calls=246 cuts=0
 //│ UnifyArguments: ∀δ, ε, ζ. δ → ε → ζ → (((UnifyArguments ∧ {terms: δ}) ∧ {patterns: ε}) ∧ {subst: ζ})
 
-:ctml-parse-only // FIXME: Term equality has no inferred type.
+:fixme // FIXME: equal has no inferred type.
 /** Accumulate substitutions, verifying each repeated pat variable. */
 fun unify(task) = if task is
   UnifyTerm(term, pat, subst) then
@@ -96,25 +103,29 @@ fun unify(task) = if task is
         if unify(UnifyArguments(xt, yt, headSubst)) is [tailOk, tailSubst] then
           [headOk && tailOk, tailSubst]
     else [false, LNil()]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=17 cuts=0
+//│ ═══[TYPE ERROR] Variable 'equal' has no type.
 
-:ctml-parse-only // FIXME: Substitution lookup exceeds the solver budget.
+:fixme // FIXME: find has no inferred type.
 /** Replace bound variables, leaving application symbols and lemma handles intact. */
 fun applySubst(subst, term) = if term is
   Var(id) then
     if find(id, subst) is [found, value] then
       if found then value else Var(id)
   Fun(f, args, lemmas) then Fun(f, map(x => applySubst(subst, x), args), lemmas)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=232 cuts=0
+//│ ═══[TYPE ERROR] Variable 'find' has no type.
 
 /** Rewrite a term from the bottom up. */
 data class RewriteTerm(term)
 /** Try a strict list of rewrite rules in order. */
 data class RewriteWithLemmas(term, lemmas)
+//│ @ctml-search calls=22 cuts=0
 //│ RewriteTerm: ∀α. α → (RewriteTerm ∧ {term: α})
+//│ @ctml-search calls=94 cuts=0
 //│ RewriteWithLemmas: ∀β, γ. β → γ → ((RewriteWithLemmas ∧ {term: β}) ∧ {lemmas: γ})
 
-:ctml-parse-only // FIXME: Unification and substitution have no inferred types.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Rewrite arguments, then repeat from the first lemma that applies. */
 fun rewrite(task) = if task is
   RewriteTerm(term) then
@@ -130,7 +141,8 @@ fun rewrite(task) = if task is
         if unify(UnifyTerm(term, lhs, LNil())) is [unified, subst] then
           if unified then rewrite(RewriteTerm(applySubst(subst, rhs)))
           else rewrite(RewriteWithLemmas(term, rest))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=235
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** The source symbol A. */
 val aId = Symbol("A")
@@ -232,72 +244,122 @@ val twoId = Symbol("TWO")
 val zeroId = Symbol("ZERO")
 /** The source symbol ZEROP. */
 val zeropId = Symbol("ZEROP")
+//│ @ctml-search calls=19 cuts=0
 //│ aId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ bId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ cId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ dId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ xId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ yId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ zId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ uId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ wId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ add1Id: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ andId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ appendId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ consId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ conspId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ differenceId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ dividesId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ equalId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ evenId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ expId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ fId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ falseId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ fourId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ gcdId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ greaterEqId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ greaterId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ ifId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ iffId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ impliesId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ lengthId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ lessEqId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ lessId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ listpId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ memberId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ nilId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ nilpId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ nlistpId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ notId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ oddId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ oneId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ orId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ plusId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ quotientId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ remainderId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ reverseId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ sub1Id: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ timesId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ trueId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ twoId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ zeroId: Symbol ∧ {name: Str}
+//│ @ctml-search calls=19 cuts=0
 //│ zeropId: Symbol ∧ {name: Str}
-
-:ctml-cfg search-steps 100000 check-steps 100000
 
 isApplicationOf(trueId, noLemmas(trueId, LNil())) as Bool
 isApplicationOf(trueId, Var(trueId)) as Bool
+//│ @ctml-search calls=525 cuts=0
 //│ Bool
+//│ @ctml-search calls=77 cuts=0
 //│ Bool
-
-:ctml-cfg search-steps 20000 check-steps 20000
 
 if noLemmas(zeroId, LNil()) is Fun(id, args, rules) then
   [id as Symbol, [args as LNil, force(rules) as LNil]]
+//│ @ctml-search calls=866 cuts=0
 //│ ⟨Symbol, ⟨LNil, LNil⟩⟩
 
 :te
 Var("X")
+//│ @ctml-search calls=10 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Symbol} ⟹ α → (Var ∧ {i: α}) ≤ Str → β.
 //│ Typing error tree:
 //│   ∀α. {α ≤ Symbol} ⟹ α → (Var ∧ {i: α}) ≤ Str → β
@@ -306,16 +368,21 @@ Var("X")
 //│         Str ≤ γ
 //│           Str ≤ Symbol
 
-:ctml-parse-only // FIXME: Term membership has no inferred type.
+:fixme // FIXME: termInList has no inferred type.
 /** Test whether a rewritten term is true under the current true assumptions. */
 fun truep(term, assumed) =
   if isApplicationOf(trueId, term) then true else termInList(term, assumed)
+//│ @ctml-search calls=16 cuts=0
+//│ ═══[TYPE ERROR] Variable 'termInList' has no type.
+
+:fixme // FIXME: termInList has no inferred type.
 /** Test whether a rewritten term is false under the current false assumptions. */
 fun falsep(term, assumed) =
   if isApplicationOf(falseId, term) then true else termInList(term, assumed)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=16 cuts=0
+//│ ═══[TYPE ERROR] Variable 'termInList' has no type.
 
-:ctml-parse-only // FIXME: The assumption tests have no inferred types.
+:fixme // FIXME: falsep has no inferred type.
 /** Follow known branches and test both branches of an unknown condition. */
 fun tautologyp(term, trueTerms, falseTerms) = if
   truep(term, trueTerms) then true
@@ -329,23 +396,28 @@ fun tautologyp(term, trueTerms, falseTerms) = if
           tautologyp(e, trueTerms, LCons(cond, falseTerms))
         else false
   else false
-//│ CTML translation succeeded.
+//│ @ctml-search calls=565 cuts=0
+//│ ═══[TYPE ERROR] Variable 'falsep' has no type.
 
-:ctml-parse-only // FIXME: Rewriting and tautology checking have no inferred types.
+:fixme // FIXME: tautologyp has no inferred type.
 /** Rewrite the input and test it with empty assumption lists. */
 fun tautp(term) = tautologyp(rewrite(RewriteTerm(term)), LNil(), LNil())
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'tautologyp' has no type.
 
 /** Form a one-argument application list. */
 fun args1(a) = LCons(a, LNil())
+//│ @ctml-search calls=103 cuts=0
 //│ args1: ∀α. α → ((LCons ∧ {head: α}) ∧ {tail: LNil})
 
 /** Form a two-argument application list. */
 fun args2(a, b) = LCons(a, LCons(b, LNil()))
+//│ @ctml-search calls=310 cuts=0
 //│ args2: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: (LCons ∧ {head: β}) ∧ {tail: LNil}})
 
 /** Form a three-argument application list. */
 fun args3(a, b, c) = LCons(a, LCons(b, LCons(c, LNil())))
+//│ @ctml-search calls=661 cuts=0
 //│ args3: ∀α, β, γ. α → β → γ → ((LCons ∧ {head: α}) ∧ {tail: (LCons ∧ {head: β}) ∧ {tail: (LCons ∧ {head: γ}) ∧ {tail: LNil}}})
 
 /** Construct ONE with its delayed rule rewriting it to ADD1 ZERO. */
@@ -353,13 +425,15 @@ fun one(zero) = Fun(oneId, LNil(), delay(() => LCons(
   [one(zero), noLemmas(add1Id, args1(zero))],
   LNil()
 )))
+//│ @ctml-search calls=1298 cuts=0
 //│ one: ∀α, β. {β ≥ ((Fun ∧ {i: Symbol ∧ {name: Str}}) ∧ {args: LNil}) ∧ {lemmas: Delayed ∧ {resume: Unit → ((LCons ∧ {head: ⟨β, ((Fun ∧ {i: Symbol ∧ {name: Str}}) ∧ {args: (LCons ∧ {head: α}) ∧ {tail: LNil}}) ∧ {lemmas: Delayed ∧ {resume: Unit → LNil}}⟩}) ∧ {tail: LNil})}}} ⟹ α → (((Fun ∧ {i: Symbol ∧ {name: Str}}) ∧ {args: LNil}) ∧ {lemmas: Delayed ∧ {resume: Unit → ((LCons ∧ {head: ⟨β, ((Fun ∧ {i: Symbol ∧ {name: Str}}) ∧ {args: (LCons ∧ {head: α}) ∧ {tail: LNil}}) ∧ {lemmas: Delayed ∧ {resume: Unit → LNil}}⟩}) ∧ {tail: LNil})}})
 
 if one(noLemmas(zeroId, LNil())) is Fun(_, _, rules) then
   if force(rules) is LCons([lhs, rhs], rest) then [lhs as Fun, [rhs as Fun, rest as LNil]]
+//│ @ctml-search calls=1118 cuts=0
 //│ ⟨Fun, ⟨Fun, LNil⟩⟩
 
-:ctml-parse-only // FIXME: Rewriting and tautology checking have no inferred types.
+:fixme // FIXME: tautp has no inferred type.
 /** Instantiate and check the benchmark theorem. */
 fun test0(input) =
   /** The theorem variable a. */
@@ -684,18 +758,22 @@ fun test0(input) =
   /** The final implication connects the chain's first and last variables. */
   let theorem = makeFun(impliesId, args2(chain, makeFun(impliesId, args2(x, w))))
   tautp(applySubst(subst, theorem))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'tautp' has no type.
 
-:ctml-parse-only // FIXME: The theorem checker has no inferred type.
+:fixme // FIXME: test0 has no inferred type.
 /** Check the theorem for each of the source's repeated variable arguments. */
 fun testBoyer_nofib(n) = all(test0, replicate(n, Var(xId)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'test0' has no type.
 
-:ctml-parse-only // FIXME: The benchmark checker has no inferred type.
+:fixme // FIXME: testBoyer_nofib has no inferred type.
 /** Run the benchmark with five repetitions. */
 fun main() = testBoyer_nofib(5)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testBoyer_nofib' has no type.
 
-:ctml-parse-only // FIXME: The benchmark entry point has no inferred type.
+:fixme // FIXME: main has no inferred type.
 main()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'main' has no type.

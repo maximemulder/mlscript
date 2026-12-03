@@ -11,15 +11,19 @@ type WidenedProducer = [X restricts F[X]] -> Int -> X
 //│ WidenedProducer = ∀X. {X ≥ F[X]} ⟹ Int → X
 
 LayerRec <:< Rec
+//│ @ctml-search calls=11 cuts=0
 //│ OK
 
 Rec <:< LayerRec
+//│ @ctml-search calls=14 cuts=0
 //│ OK
 
 Producer <:< (Int -> Rec)
+//│ @ctml-search calls=13 cuts=0
 //│ OK
 
 WidenedProducer <:< (Int -> Rec)
+//│ @ctml-search calls=14 cuts=0
 //│ OK
 
 // A result-only parameter can be instantiated at the entire recursive union.
@@ -30,12 +34,14 @@ type GuardedResult = [X] -> Int -> ([(Int | F[X]) <:< X] => X)
 //│ GuardedResult = ∀X. Int → ({Int ∨ F[X] ≤ X} ⟹ X)
 
 GuardedResult <:< (Int -> Values)
+//│ @ctml-search calls=22 cuts=0
 //│ OK
 
 declare fun guardedProducer: GuardedResult
 //│ guardedProducer: GuardedResult
 
 guardedProducer[Values](1) as Values
+//│ @ctml-search calls=67 cuts=0
 //│ Values
 
 // Both the input and any enclosing guard retain their constraints on the result variable.
@@ -47,6 +53,7 @@ type SharedGuard = [X restricts Str] -> Int -> ([Int <:< X] => X)
 
 :te
 SharedInput <:< (Str -> Int)
+//│ @ctml-search calls=15 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment SharedInput ≤ Str → Int.
 //│ Typing error tree:
 //│   SharedInput ≤ Str → Int
@@ -59,6 +66,7 @@ SharedInput <:< (Str -> Int)
 
 :te
 SharedGuard <:< (Int -> Int)
+//│ @ctml-search calls=17 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment SharedGuard ≤ Int → Int.
 //│ Typing error tree:
 //│   SharedGuard ≤ Int → Int
@@ -75,6 +83,7 @@ type PlainProducer = [X restricts Int] -> Int -> X
 //│ PlainProducer = ∀X. {X ≥ Int} ⟹ Int → X
 
 PlainProducer <:< (Int -> Int)
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 // The explicit carrier gives the same producer comparison.
@@ -82,6 +91,7 @@ declare fun producer: Producer
 //│ producer: Producer
 
 producer[Rec] as (Int -> Rec)
+//│ @ctml-search calls=22 cuts=0
 //│ Int → Rec
 
 // The corresponding declared list-shaped scheme isolates inference from subtyping.
@@ -90,24 +100,29 @@ data class LCons(head, tail)
 type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
 type ListScheme = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] ->
   LNil | (LCons & {head: Int} & {tail: X})
+//│ @ctml-search calls=0 cuts=0
 //│ LNil: Unit → LNil
+//│ @ctml-search calls=94 cuts=0
 //│ LCons: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: β})
 //│ IntList = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
 //│ ListScheme = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})
 
 ListScheme <:< IntList
+//│ @ctml-search calls=47 cuts=0
 //│ OK
 
 declare fun listValue: ListScheme
 //│ listValue: ListScheme
 
 listValue[IntList] as IntList
+//│ @ctml-search calls=94 cuts=0
 //│ IntList
 
 // A carrier used as a function parameter can require a larger instance.
 type Endo = [X restricts F[X]] -> X -> X
 Endo <:< (Top -> Top)
 //│ Endo = ∀X. {X ≥ F[X]} ⟹ X → X
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 // Closing a recursive carrier must retain independent obligations on that carrier.
@@ -116,6 +131,7 @@ type WithBase = [X restricts F[X]] -> ([Str <:< X] => Int -> X)
 
 :te
 WithBase <:< (Int -> Rec)
+//│ @ctml-search calls=55 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment WithBase ≤ Int → Rec.
 //│ Typing error tree:
 //│   WithBase ≤ Int → Rec
@@ -142,6 +158,7 @@ type NegativeProducer = [X restricts ~X] -> Int -> X
 
 :te
 NegativeProducer <:< (Int -> Bot)
+//│ @ctml-search calls=13 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment NegativeProducer ≤ Int → ⊥.
 //│ Typing error tree:
 //│   NegativeProducer ≤ Int → ⊥
@@ -160,20 +177,25 @@ declare fun chainProducer: ChainProducer
 //│ chainProducer: ChainProducer
 
 ChainProducer <:< (Int -> Chain)
+//│ @ctml-search calls=33 cuts=0
 //│ OK
 
 chainProducer[Chain] as (Int -> Chain)
+//│ @ctml-search calls=49 cuts=0
 //│ Int → Chain
 
 // Instantiating at Chain also gives any wider result that contains Chain.
 ChainProducer <:< (Int -> (Chain | Str))
+//│ @ctml-search calls=151 cuts=0
 //│ OK
 
 chainProducer[Chain] as (Int -> (Chain | Str))
+//│ @ctml-search calls=68 cuts=0
 //│ Int → (Chain ∨ Str)
 
 :te
 (Int | {next: (Chain | Str)}) <:< (Chain | Str)
+//│ @ctml-search calls=107 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int ∨ {next: Chain ∨ Str} ≤ Chain ∨ Str.
 //│ Typing error tree:
 //│   Int ∨ {next: Chain ∨ Str} ≤ Chain ∨ Str
@@ -213,6 +235,7 @@ chainProducer[Chain] as (Int -> (Chain | Str))
 
 :te
 chainProducer[Chain | Str] as (Int -> (Chain | Str))
+//│ @ctml-search calls=1039 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → ({Int ∨ {next: Chain ∨ Str} ≤ Chain ∨ Str} ⟹ Chain ∨ Str) ≤ Int → (Chain ∨ Str).
 //│ Typing error tree:
 //│   Int → ({Int ∨ {next: Chain ∨ Str} ≤ Chain ∨ Str} ⟹ Chain ∨ Str) ≤ Int → (Chain ∨ Str)
@@ -304,7 +327,9 @@ declare fun nominalParametric: NominalParametric
 //│ nominalParametric: NominalParametric
 
 NominalParametric <:< (Int -> Values)
+//│ @ctml-search calls=25 cuts=0
 //│ OK
 
 nominalParametric[Int][Values] as (Int -> Values)
+//│ @ctml-search calls=32 cuts=0
 //│ Int → Values

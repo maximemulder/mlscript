@@ -11,13 +11,16 @@ type Reordered = [Y, X] -> ([G[X] <:< Y] => ([F[Y] <:< X] => Int -> [X, Y]))
 //│ Reordered = ∀Y, X. {G[X] ≤ Y, F[Y] ≤ X} ⟹ Int → ⟨X, Y⟩
 
 Pair <:< (Int -> [R, G[R]])
+//│ @ctml-search calls=18 cuts=0
 //│ OK
 
 Reordered <:< (Int -> [R, G[R]])
+//│ @ctml-search calls=18 cuts=0
 //│ OK
 
 :te
 Pair <:< (Int -> [R, Str])
+//│ @ctml-search calls=38 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Pair ≤ Int → ⟨R, Str⟩.
 //│ Typing error tree:
 //│   Pair ≤ Int → ⟨R, Str⟩
@@ -36,11 +39,13 @@ type Root = [T restricts F[G[H[T]]]] -> T
 //│ Root = ∀T. {T ≥ F[G[H[T]]]} ⟹ T
 
 Ring <:< (Int -> [Root, [G[H[Root]], H[Root]]])
+//│ @ctml-search calls=22 cuts=0
 //│ OK
 
 declare fun ring: Ring
 ring[G[H[Root]], Root, H[Root]] as (Int -> [Root, [G[H[Root]], H[Root]]])
 //│ ring: Ring
+//│ @ctml-search calls=17 cuts=0
 //│ Int → ⟨Root, ⟨G[H[Root]], H[Root]⟩⟩
 
 /** Both coordinates have self-loops as well as a dependency on the other coordinate. */
@@ -53,11 +58,13 @@ type Inner = [T restricts (Int | G[[T, Outer]])] -> T
 //│ Inner = ∀T. {T ≥ Int ∨ G[⟨T, Outer⟩]} ⟹ T
 
 Nested <:< (Int -> [Outer, Inner])
+//│ @ctml-search calls=71 cuts=0
 //│ OK
 
 declare fun nested: Nested
 nested[Outer, Inner] as (Int -> [Outer, Inner])
 //│ nested: Nested
+//│ @ctml-search calls=67 cuts=0
 //│ Int → ⟨Outer, Inner⟩
 
 /** The cap on Y must hold after substituting the mutually recursive witnesses. */
@@ -65,6 +72,7 @@ type Capped = [X, Y] -> ([F[Y] <:< X] => ([G[X] <:< Y] => ([Y <:< G[Top]] => Int
 //│ Capped = ∀X, Y. {F[Y] ≤ X, G[X] ≤ Y, Y ≤ G[⊤]} ⟹ Int → X
 
 Capped <:< (Int -> R)
+//│ @ctml-search calls=20 cuts=0
 //│ OK
 
 /** Either branch can contain the recursive carrier. Taking both minima violates the guard. */
@@ -76,19 +84,24 @@ declare fun choice: Choice
 //│ choice: Choice
 
 choice[Based, Based, Bot] as (Int -> [Based, Bot])
+//│ @ctml-search calls=20 cuts=0
 //│ Int → ⟨Based, ⊥⟩
 
 choice[Based, Bot, Based] as (Int -> [Bot, Based])
+//│ @ctml-search calls=20 cuts=0
 //│ Int → ⟨⊥, Based⟩
 
 Choice <:< (Int -> [Based, Bot])
+//│ @ctml-search calls=38 cuts=0
 //│ OK
 
 Choice <:< (Int -> [Bot, Based])
+//│ @ctml-search calls=71 cuts=0
 //│ OK
 
 :te
 Choice <:< (Int -> [Bot, Bot])
+//│ @ctml-search calls=33 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Choice ≤ Int → ⟨⊥, ⊥⟩.
 //│ Typing error tree:
 //│   Choice ≤ Int → ⟨⊥, ⊥⟩
@@ -116,14 +129,17 @@ type InlineSibling = [X restricts F[X]] -> Int -> [X, ([S restricts G[S]] -> S)]
 //│ InlineSibling = ∀X. {X ≥ F[X]} ⟹ Int → ⟨X, ∀S. {S ≥ G[S]} ⟹ S⟩
 
 NamedSibling <:< (Int -> [FixedF, Top])
+//│ @ctml-search calls=18 cuts=0
 //│ OK
 
 InlineSibling <:< (Int -> [FixedF, Top])
+//│ @ctml-search calls=18 cuts=0
 //│ OK
 
 declare fun sibling: InlineSibling
 sibling[FixedF] as (Int -> [FixedF, Top])
 //│ sibling: InlineSibling
+//│ @ctml-search calls=15 cuts=0
 //│ Int → ⟨FixedF, ⊤⟩
 
 /** The negative occurrence in an arrow domain can require a larger admissible X. */
@@ -131,6 +147,7 @@ type MixedSibling = [X restricts F[X]] -> Int -> [X -> X, ([S restricts G[S]] ->
 //│ MixedSibling = ∀X. {X ≥ F[X]} ⟹ Int → ⟨X → X, ∀S. {S ≥ G[S]} ⟹ S⟩
 
 MixedSibling <:< (Int -> [(Top -> Top), Top])
+//│ @ctml-search calls=9 cuts=0
 //│ OK
 
 /** At the least X the nested cap is satisfied and the result is FixedF. */
@@ -138,10 +155,12 @@ type UnderCap = [X restricts F[X]] -> Int -> ([X <:< FixedF] => X)
 //│ UnderCap = ∀X. {X ≥ F[X]} ⟹ Int → ({X ≤ FixedF} ⟹ X)
 
 UnderCap <:< (Int -> FixedF)
+//│ @ctml-search calls=13 cuts=0
 //│ OK
 
 :te
 UnderCap <:< (Int -> Str)
+//│ @ctml-search calls=13 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment UnderCap ≤ Int → Str.
 //│ Typing error tree:
 //│   UnderCap ≤ Int → Str
@@ -158,6 +177,7 @@ type NeedsTop = [X restricts F[X]] -> Int -> ([Top <:< X] => Str)
 //│ NeedsTop = ∀X. {X ≥ F[X]} ⟹ Int → ({⊤ ≤ X} ⟹ Str)
 
 NeedsTop <:< (Int -> Str)
+//│ @ctml-search calls=14 cuts=0
 //│ OK
 
 /** An arrow domain reverses the variance of its nested guard. */
@@ -167,10 +187,13 @@ declare fun guardedDomain: GuardedDomain
 //│ guardedDomain: GuardedDomain
 
 GuardedDomain <:< (Int -> (Str -> FixedF))
+//│ @ctml-search calls=19 cuts=0
 //│ OK
 
 guardedDomain[FixedF] as (Int -> (([Top <:< FixedF] => Str) -> FixedF))
+//│ @ctml-search calls=21 cuts=0
 //│ Int → ({⊤ ≤ FixedF} ⟹ Str) → FixedF
 
 GuardedDomain <:< (Int -> (([Top <:< FixedF] => Str) -> FixedF))
+//│ @ctml-search calls=14 cuts=0
 //│ OK

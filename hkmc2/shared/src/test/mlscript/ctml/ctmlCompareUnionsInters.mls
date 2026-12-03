@@ -9,39 +9,50 @@ class E
 // Simple unions and intersections
 
 Top == (Top | A)
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 Bot == (Bot & A)
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 A == (A | A)
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 A == (A & A)
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 A <:< (A | B)
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 (A & B) <:< A
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 (A | B) == (B | A)
+//│ @ctml-search calls=6 cuts=0
 //│ OK
 
 (A & B) == (B & A)
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 // Unions and intersections with extrmemum types
 
 (A | Bot) <:< A
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 A <:< (A & Top)
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 :te
 (Bot -> A) <:< (Top -> A)
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ⊥ → A ≤ ⊤ → A.
 //│ Typing error tree:
 //│   ⊥ → A ≤ ⊤ → A
@@ -49,6 +60,7 @@ A <:< (A & Top)
 
 :te
 (A -> Top) <:< (A -> Bot)
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment A → ⊤ ≤ A → ⊥.
 //│ Typing error tree:
 //│   A → ⊤ ≤ A → ⊥
@@ -57,34 +69,42 @@ A <:< (A & Top)
 // Unions and intersection with flexible variables
 
 ([Y, Z] -> [Y, Z]) <:< ([Int, Str] | [Str, Int])
+//│ @ctml-search calls=17 cuts=0
 //│ OK
 
 declare type Y
 declare type Z
 
 [Y, Z] <:< ([Int, Str] | [Str, Int])
+//│ @ctml-search calls=43 cuts=0
 //│ OK
 
 // Unions and intersections distributvity
 
 (A | (B & C)) == ((A | B) & (A | C))
+//│ @ctml-search calls=10 cuts=0
 //│ OK
 
 (A & (B | C)) == ((A & B) | (A & C))
+//│ @ctml-search calls=6 cuts=0
 //│ OK
 
 // Lambdas and intersections distributvity
 
 ((A -> B) & (A -> C)) == (A -> (B & C))
+//│ @ctml-search calls=10 cuts=0
 //│ OK
 
 ((A -> C) & (B -> C)) == ((A | B) -> C)
+//│ @ctml-search calls=10 cuts=0
 //│ OK
 
 ((A | C) -> (B & D)) <:< ((A -> B) & (C -> D))
+//│ @ctml-search calls=7 cuts=0
 //│ OK
 
 ((A -> C) & (A -> D)) <:< (A -> (B | (C & D)))
+//│ @ctml-search calls=17 cuts=0
 //│ OK
 
 // Unions and intersections distributivity across variables
@@ -95,18 +115,22 @@ type R = Int | Str
 //│ R = Int ∨ Str
 
 (Int | Str) <:< R
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 L <:< (Int | Str)
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 L <:< R
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 // Type errors
 
 :te
 (A | B) <:< A
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment A ∨ B ≤ A.
 //│ Typing error tree:
 //│   A ∨ B ≤ A
@@ -114,6 +138,7 @@ L <:< R
 
 :te
 A <:< (A & B)
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment A ≤ A ∧ B.
 //│ Typing error tree:
 //│   A ≤ A ∧ B
@@ -121,6 +146,7 @@ A <:< (A & B)
 
 :te
 ((A -> B) & (C -> D)) <:< ((A | C) -> (B & D))
+//│ @ctml-search calls=13 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment (A → B) ∧ (C → D) ≤ (A ∨ C) → (B ∧ D).
 //│ Typing error tree:
 //│   (A → B) ∧ (C → D) ≤ (A ∨ C) → (B ∧ D)
@@ -133,6 +159,7 @@ A <:< (A & B)
 
 :te
 ([Int, Str] | [Str, Int]) <:< ([A, B] -> [A, B])
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ⟨Int, Str⟩ ∨ ⟨Str, Int⟩ ≤ ∀A, B. ⟨A, B⟩.
 //│ Typing error tree:
 //│   ⟨Int, Str⟩ ∨ ⟨Str, Int⟩ ≤ ∀A, B. ⟨A, B⟩
@@ -149,6 +176,7 @@ type T2 = ((A -> C) & (B -> C)) | D
 //│ T2 = ((A → C) ∧ (B → C)) ∨ D
 
 T1 <:< T2
+//│ @ctml-search calls=12 cuts=0
 //│ OK
 
 // Complex nesting with tuples
@@ -158,27 +186,34 @@ type U2 = (([A, B]) -> E) & (([C, D]) -> E)
 //│ U2 = (⟨A, B⟩ → E) ∧ (⟨C, D⟩ → E)
 
 U1 <:< U2
+//│ @ctml-search calls=9 cuts=0
 //│ OK
 
 type T3 = Int & Str
 //│ T3 = Int ∧ Str
 
 (Top -> T3) <:< ((Top -> Int) & (Top -> Str))
+//│ @ctml-search calls=9 cuts=0
 //│ OK
 
 (Top -> (Int & Str)) <:< (Top -> T3)
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 (Top -> T3) <:< (Top -> (Int & Str))
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 ((Top -> Int) & (Top -> Str)) <:< (Top -> T3)
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 (Top -> T3) <:< ((Top -> T3) & (Top -> T3))
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 ((Top -> T3) & (Top -> T3)) <:< (Top -> T3)
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 // Unions and intersections across the bounds of rigid variables
@@ -189,6 +224,7 @@ type T3 = Int & Str
 
 :te
 (Top -> C) <:< ([X restricts (A -> A) & (B -> B)] -> Top -> ~X)
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ⊤ → C ≤ ∀X. {X ≥ (A → A) ∧ (B → B)} ⟹ ⊤ → ¬X.
 //│ Typing error tree:
 //│   ⊤ → C ≤ ∀X. {X ≥ (A → A) ∧ (B → B)} ⟹ ⊤ → ¬X
@@ -198,6 +234,7 @@ type T3 = Int & Str
 
 :te
 ((A -> C) -> D) <:< ([X extends A | B] -> (X -> C) -> D)
+//│ @ctml-search calls=6 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment (A → C) → D ≤ ∀X. {X ≤ A ∨ B} ⟹ (X → C) → D.
 //│ Typing error tree:
 //│   (A → C) → D ≤ ∀X. {X ≤ A ∨ B} ⟹ (X → C) → D
@@ -208,15 +245,18 @@ type T3 = Int & Str
 //│             A ≤ ⊥
 
 (Top -> ~(A | B)) <:< ([X extends A | B] -> Top -> ~X)
+//│ @ctml-search calls=8 cuts=0
 //│ OK
 
 (((A | B) -> C) -> D) <:< ([X restricts A | B] -> (X -> C) -> D)
+//│ @ctml-search calls=12 cuts=0
 //│ OK
 
 // A lambda type on the left is compared as a whole, rather than split into an intersection of
 // lambda types of which a single one is kept.
 
 ((A | B) -> C) <:< ([X extends A | B] -> X -> C)
+//│ @ctml-search calls=7 cuts=0
 //│ OK
 
 // A variable that occurs elsewhere in the judgment is not replaced by its bound to decompose a
@@ -225,19 +265,24 @@ type T3 = Int & Str
 // `B -> B` in place of the rightmost one.
 
 ([X] -> X -> X) <:< ([X extends A | B] -> X -> X)
+//│ @ctml-search calls=10 cuts=0
 //│ OK
 
 ([X] -> X -> X) <:< ([X extends A | B] -> (X & A) -> X)
+//│ @ctml-search calls=10 cuts=0
 //│ OK
 
 ([X] -> X -> X) <:< ([X extends A | B] -> X -> (X | C))
+//│ @ctml-search calls=10 cuts=0
 //│ OK
 
 ([X] -> X -> X) <:< ([X restricts (A -> A) & (B -> B)] -> (X & C) -> (X | D))
+//│ @ctml-search calls=10 cuts=0
 //│ OK
 
 :te
 ([X] -> X -> X) <:< ([X extends A | B] -> (X & A) -> B)
+//│ @ctml-search calls=10 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀X. X → X ≤ ∀X. {X ≤ A ∨ B} ⟹ (X ∧ A) → B.
 //│ Typing error tree:
 //│   ∀X. X → X ≤ ∀X. {X ≤ A ∨ B} ⟹ (X ∧ A) → B
@@ -250,6 +295,7 @@ type T3 = Int & Str
 
 :te
 (A -> A) <:< ([X extends A | B] -> X -> X)
+//│ @ctml-search calls=6 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment A → A ≤ ∀X. {X ≤ A ∨ B} ⟹ X → X.
 //│ Typing error tree:
 //│   A → A ≤ ∀X. {X ≤ A ∨ B} ⟹ X → X
@@ -263,13 +309,16 @@ type T3 = Int & Str
 type V
 
 (((A & V) | (B & V)) -> D) <:< ([X extends A | B] -> (X & V) -> D)
+//│ @ctml-search calls=7 cuts=0
 //│ OK
 
 (B -> B) <:< ([X extends A | B] -> (X & ~A) -> B)
+//│ @ctml-search calls=7 cuts=0
 //│ OK
 
 :te
 (B -> B) <:< ([X extends A | B | C] -> (X & ~A) -> B)
+//│ @ctml-search calls=10 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment B → B ≤ ∀X. {X ≤ (A ∨ B) ∨ C} ⟹ (X ∧ ¬A) → B.
 //│ Typing error tree:
 //│   B → B ≤ ∀X. {X ≤ (A ∨ B) ∨ C} ⟹ (X ∧ ¬A) → B
@@ -283,19 +332,23 @@ type V
 // by the variable itself rather than by its bound, which would require `A | B <:< Y <:< X`.
 
 ([Y] -> [Y -> C, Y]) <:< ([X extends A | B] -> [X -> C, X])
+//│ @ctml-search calls=12 cuts=0
 //│ OK
 
 // The constraint of a constrained type is assumed before an operand of an intersection is chosen,
 // so that the bound of the variable is known when the supertype is decomposed.
 
 ((A -> C) & (B -> C)) <:< ([X extends A | B] -> X -> C)
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 ((A -> C) & (B -> D)) <:< ([X extends A | B] -> X -> (C | D))
+//│ @ctml-search calls=21 cuts=0
 //│ OK
 
 :te
 ((A -> C) & (B -> D)) <:< ([X extends A | B] -> X -> C)
+//│ @ctml-search calls=14 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment (A → C) ∧ (B → D) ≤ ∀X. {X ≤ A ∨ B} ⟹ X → C.
 //│ Typing error tree:
 //│   (A → C) ∧ (B → D) ≤ ∀X. {X ≤ A ∨ B} ⟹ X → C
@@ -308,12 +361,15 @@ type V
 //│             D ≤ C
 
 ((A -> C) & (B -> C)) <:< ([X extends A | B] -> X -> (X | C))
+//│ @ctml-search calls=14 cuts=0
 //│ OK
 
 // Reflexivity up to the choice rules
 
 (V & A) <:< (B | V)
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 ((A -> B) & V) <:< (A -> B)
+//│ @ctml-search calls=1 cuts=0
 //│ OK

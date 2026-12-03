@@ -19,6 +19,26 @@ import hkmc2.ctml.types.given
 import hkmc2.ctml.utils.*
 import hkmc2.semantics.Term
 
+/** Start each diff-test worksheet with the same search budget and deterministic counters. */
+def resetTestConfig(): Unit =
+  hkmc2.ctml.config.resetConfig()
+  config.searchSteps = Some(20000)
+  config.reportSearchCost = true
+
+/** A block can override the operation limit and, optionally, the optional-query limit. */
+case class TestBudget(search: Int, check: Option[Int])
+
+/** Read the positive call limits of a `:ctml-budget` directive. */
+def parseTestBudget(arguments: String): TestBudget =
+  val words = arguments.split("//", 2).head.trim.split("\\s+").toList
+  /** Both limits count solver calls. */
+  def limit(word: String): Int = word.toIntOption.filter(_ > 0).getOrElse:
+    throw IllegalArgumentException(s"Expected a positive solver-call limit, got '$word'")
+  words match
+    case search :: Nil => TestBudget(limit(search), None)
+    case search :: check :: Nil => TestBudget(limit(search), Some(limit(check)))
+    case _ => throw IllegalArgumentException("Expected :ctml-budget <search limit> [<check limit>]")
+
 /** Run a CTML test on an input term. */
 def test(
   term: Term,
@@ -26,6 +46,7 @@ def test(
   ctx: TypeContext,
   import_ : Boolean,
   parseOnly: Boolean,
+  budget: Option[TestBudget],
   outputter: (String) => Unit,
   raiser: Raise,
 ): (Scope, TypeContext) =
@@ -38,7 +59,17 @@ def test(
     raiser(ErrorReport(List((message, None)), source = source))
 
   val tester = Tester(scope, ctx, output, raise)
-  tester.test(term, parseOnly)
+  val search = config.searchSteps
+  val check = config.checkSteps
+  try
+    if !import_ then
+      budget.foreach: limits =>
+        config.searchSteps = Some(limits.search)
+        limits.check.foreach(n => config.checkSteps = Some(n))
+    tester.test(term, parseOnly)
+  finally
+    config.searchSteps = search
+    config.checkSteps = check
   (tester.scope, tester.ctx)
 
 class Tester(
@@ -163,33 +194,22 @@ class Tester(
 
   /** Test the relation between two types. */
   def testTypeRel(rel: TypeRel, left: Type, right: Type) =
-    val outs = rel match
-      case TypeRel.Sub =>
-        testSubtyping(left, right)
-      case TypeRel.Sup =>
-        testSupertyping(left, right)
-      case TypeRel.Eq =>
-        testTypeEquivalence(left, right)
-      case TypeRel.Ne =>
-        testTypeIncomparability(left, right)
+    val outs = withSearchSession(active => rel match
+      case TypeRel.Sub => subtype(left, right)(using active)
+      case TypeRel.Sup => subtype(right, left)(using active)
+      case TypeRel.Eq => testTypeEquivalence(left, right)(using active)
+      case TypeRel.Ne => testTypeIncomparability(left, right)(using active)
+    )(using this.ctx.sub)
 
     if config.debug.output then
       this.outputClauses(outs)
     this.output("OK")
 
-  /** Test subtyping between two types. */
-  def testSubtyping(sub: Type, sup: Type): SubClauses =
-    subtype(sub, sup)(using this.ctx.sub)
-
-  /** Test supertyping between two types. */
-  def testSupertyping(sup: Type, sub: Type): SubClauses =
-    subtype(sub, sup)(using this.ctx.sub)
-
   /** Test equivalence between two types. */
-  def testTypeEquivalence(left: Type, right: Type): SubClauses =
+  def testTypeEquivalence(left: Type, right: Type)(using SubContext): SubClauses =
     try
-      val subClauses = subtype(left, right)(using this.ctx.sub)
-      val supClauses = subtypeSeq(right, left, subClauses)(using this.ctx.sub)
+      val subClauses = subtype(left, right)
+      val supClauses = subtypeSeq(right, left, subClauses)
       supClauses
     catch
       case error: TypeError =>
@@ -197,8 +217,8 @@ class Tester(
         throw error
 
   /** Test incomparability between two types. */
-  def testTypeIncomparability(left: Type, right: Type): SubClauses =
-    if !checkEqual(left, right)(using this.ctx.sub) then
+  def testTypeIncomparability(left: Type, right: Type)(using SubContext): SubClauses =
+    if !checkEqual(left, right) then
       val error = TypeError()
       error.addStep(TypeIncomparabilityJudgment(left, right))
       throw error

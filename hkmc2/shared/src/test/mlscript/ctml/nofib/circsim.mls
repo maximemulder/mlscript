@@ -7,14 +7,17 @@
 
 /** A leaf in the balanced sweep tree. */
 data class Cell(value)
+//│ @ctml-search calls=22 cuts=0
 //│ Cell: ∀α. α → (Cell ∧ {value: α})
 
 /** An internal sweep node whose payload changes between sweeps. */
 data class Node(value, left, right)
+//│ @ctml-search calls=246 cuts=0
 //│ Node: ∀α, β, γ. α → β → γ → (((Node ∧ {value: α}) ∧ {left: β}) ∧ {right: γ})
 
 /** A placeholder for internal nodes without sweep results. */
 data class TreeUnit()
+//│ @ctml-search calls=0 cuts=0
 //│ TreeUnit: Unit → TreeUnit
 
 /** A padding component. */
@@ -33,13 +36,21 @@ data class And2()
 data class Or2()
 /** The source XOR gate, whose operation tests signal equality. */
 data class Xor()
+//│ @ctml-search calls=0 cuts=0
 //│ None_: Unit → None_
+//│ @ctml-search calls=0 cuts=0
 //│ Inp: Unit → Inp
+//│ @ctml-search calls=0 cuts=0
 //│ Outp: Unit → Outp
+//│ @ctml-search calls=0 cuts=0
 //│ Dff: Unit → Dff
+//│ @ctml-search calls=0 cuts=0
 //│ Inv: Unit → Inv
+//│ @ctml-search calls=0 cuts=0
 //│ And2: Unit → And2
+//│ @ctml-search calls=0 cuts=0
 //│ Or2: Unit → Or2
+//│ @ctml-search calls=0 cuts=0
 //│ Xor: Unit → Xor
 
 /** A circuit component kind. */
@@ -50,7 +61,9 @@ type Component = None_ | Inp | Outp | Dff | Inv | And2 | Or2 | Xor
 data class F()
 /** The high signal. */
 data class T()
+//│ @ctml-search calls=0 cuts=0
 //│ F: Unit → F
+//│ @ctml-search calls=0 cuts=0
 //│ T: Unit → T
 
 /** The two circuit signals. */
@@ -61,7 +74,9 @@ type Signal = F | T
 data class None()
 /** A component output for this cycle. */
 data class Some(value)
+//│ @ctml-search calls=0 cuts=0
 //│ None: Unit → None
+//│ @ctml-search calls=22 cuts=0
 //│ Some: ∀α. α → (Some ∧ {value: α})
 
 /** Input records hold the sender id, port id, and payload. */
@@ -80,30 +95,43 @@ type Outports = [X restricts (LNil | (LCons & {head: Outport} & {tail: X}))] -> 
 
 /** Project the component id. */
 fun pid(p) = p.pid
+//│ @ctml-search calls=9 cuts=0
 //│ pid: ∀α. {pid: α} → α
 
 /** Project the gate kind. */
 fun compType(p) = p.compType
+//│ @ctml-search calls=9 cuts=0
 //│ compType: ∀α. {compType: α} → α
 
 /** Project the component's critical path depth. */
 fun pathDepth(p) = p.pathDepth
+//│ @ctml-search calls=9 cuts=0
 //│ pathDepth: ∀α. {pathDepth: α} → α
 
 /** Project the input port list. */
 fun inports(p) = p.inports
+//│ @ctml-search calls=9 cuts=0
 //│ inports: ∀α. {inports: α} → α
 
 /** Project the output port list. */
 fun outports(p) = p.outports
+//│ @ctml-search calls=9 cuts=0
 //│ outports: ∀α. {outports: α} → α
 
-:ctml-parse-only // FIXME: Inference for the state constructor exceeds the 20000-call budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 // Keep its constructor pattern in the same block so it is in scope during translation.
 /** Per-component state. Port field refinements retain the types of supplied payloads. */
 data class PS(pid: Int, compType: Component, pathDepth: Int, inports: Inports, outports: Outports)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: PS has no inferred type.
 /** Replace only the output ports. */
 fun updateOutports(p, noutports) = PS(pid(p), compType(p), pathDepth(p), inports(p), noutports)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'PS' has no type.
+
+:fixme // FIXME: updateOutports has no inferred type.
 /** Write the same signal to every output port of a state. */
 fun update_outports(state, value) =
   /** Keep the request fields of each well-shaped output port. */
@@ -113,6 +141,10 @@ fun update_outports(state, value) =
       h is [p, [m, [ql, [dl, [qr, dr]]]]] then LCons([p, [value, [ql, [dl, [qr, dr]]]]], lscomp(t))
       else lscomp(t)
   updateOutports(state, lscomp(outports(state)))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'updateOutports' has no type.
+
+:fixme // FIXME: update_outports has no inferred type.
 /** Store a labelled input signal in the output ports of its input component. */
 fun store_inputs(label_inputs, state) = if state is
   PS(pid_, Inp(), _, _, _) then
@@ -125,81 +157,89 @@ fun store_inputs(label_inputs, state) = if state is
         else lscomp(t)
     head(lscomp(label_inputs))
   else state
-//│ CTML translation succeeded.
+//│ @ctml-search calls=78 cuts=0
+//│ ═══[TYPE ERROR] Variable 'update_outports' has no type.
 
-:ctml-parse-only // FIXME: The state constructor is translation-only.
+:fixme // FIXME: PS has no inferred type.
 /** Replace only the input ports. */
 fun updateInports(p, ninports) = PS(pid(p), compType(p), pathDepth(p), ninports, outports(p))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'PS' has no type.
 
-:ctml-cfg check-steps 128
-
+:ctml-budget 600000 128
 :fixme // FIXME: Inferring the recursive function revisits a flexible bound.
 /** Split a nonempty list recursively into a balanced sweep tree. */
 fun put(xs) = if
   xs is LCons(x, LNil()) then Cell(x)
   splitAt(intDiv(listLen(xs), 2), xs) is [fstHalf, sndHalf] then
     Node(TreeUnit(), put(fstHalf), put(sndHalf))
+//│ @ctml-search calls=274209 cuts=4388
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: a repeated flexible goal has no matching bound
-
-:ctml-cfg no-check-limit
 
 // The previous inferred singleton contract checks against the same recursive body.
 type SingletonPut = [A] -> (LCons & {head: A} & {tail: LNil}) -> (Cell & {value: A})
 //│ SingletonPut = ∀A. ((LCons ∧ {head: A}) ∧ {tail: LNil}) → (Cell ∧ {value: A})
 
+:ctml-budget 600000
 val putSingleton = fix[SingletonPut](put => xs => if
   xs is LCons(x, LNil()) then Cell(x)
   splitAt(intDiv(listLen(xs), 2), xs) is [fstHalf, sndHalf] then
     Node(TreeUnit(), put(fstHalf), put(sndHalf)))
+//│ @ctml-search calls=50345 cuts=70
 //│ putSingleton: SingletonPut
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Extract leaves in left-to-right order. */
 fun get(t) = if t is
   Cell(x) then LCons(x, LNil())
   Node(_, l, r) then append(get(l), get(r))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=60
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Combine sibling results upward while storing their separate values in the tree. */
 fun upsweep(f, t) = if t is
   Cell(a) then [a, Cell(a)]
   Node(_, l, r) and upsweep(f, l) is [lv, lt] and upsweep(f, r) is [rv, rt] then
     [f(lv, rv), Node([lv, rv], lt, rt)]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Distribute accumulated values downward using the stored sibling results. */
 fun downsweep(g, d, t) = if t is
   Cell(_) then Cell(d)
   Node([lv, rv], l, r) and g(lv, rv, d) is [dl, dr] then
     Node(TreeUnit(), downsweep(g, dl, l), downsweep(g, dr, r))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The tree sweeps are translation-only.
+:fixme // FIXME: downsweep has no inferred type.
 /** Return the upward result and the downward tree. */
 fun sweep_ud(up, down, u, t) = if upsweep(up, t) is [ans, ut] then
   [ans, downsweep(down, u, ut)]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'downsweep' has no type.
 
-:ctml-parse-only // FIXME: The sweep and leaf collection are translation-only.
+:fixme // FIXME: get has no inferred type.
 /** Scan a tree from left to right. */
 fun scanL(f, u, xs) =
   /** Give the right subtree the value accumulated over the left subtree. */
   fun down1(l, r, x) = [x, f(x, l)]
   if sweep_ud(f, down1, u, put(xs)) is [ans, t] then [ans, get(t)]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'get' has no type.
 
-:ctml-parse-only // FIXME: The sweep and leaf collection are translation-only.
+:fixme // FIXME: get has no inferred type.
 /** Scan a tree from right to left. */
 fun scanR(f, u, xs) =
   /** Give the left subtree the value accumulated over the right subtree. */
   fun down2(l, r, x) = [f(r, x), x]
   if sweep_ud(f, down2, u, put(xs)) is [ans, t] then [ans, get(t)]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'get' has no type.
 
-:ctml-parse-only // FIXME: The sweep and leaf collection are translation-only.
+:fixme // FIXME: get has no inferred type.
 /** Scan both directions together, keeping the source order of the two final results. */
 fun scanlr(f, g, lu, ru, xs) =
   /** Combine the two accumulated directional values independently. */
@@ -210,63 +250,76 @@ fun scanlr(f, g, lu, ru, xs) =
   let xs_ = map(x => [x, x], xs)
   if sweep_ud(up, down3, [lu, ru], put(xs_)) is [[l_ans, r_ans], t] then
     [[g(r_ans, ru), f(lu, l_ans)], get(t)]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=15 cuts=0
+//│ ═══[TYPE ERROR] Variable 'get' has no type.
 
 /** Step until the current value satisfies the predicate. */
 fun until(p, f, x) = if p(x) then x else until(p, f, f(x))
+//│ @ctml-search calls=340 cuts=0
 //│ until: ∀α. (α → Bool) → (α → α) → α → α
 
 /** Find the first power of two at least as large as x. */
 fun nearest_power_of_two(x) = until(a => x <= a, a => a * 2, 1)
+//│ @ctml-search calls=74 cuts=0
 //│ nearest_power_of_two: Int → Int
 
-:ctml-parse-only // FIXME: The state constructor is translation-only.
+:fixme // FIXME: PS has no inferred type.
 /** An inactive padding state with no ports. */
 val emptyState = PS(0 - 1, None_(), 0 - 1, LNil(), LNil())
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'PS' has no type.
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Prepend strict cells, returning the original delayed suffix once they are exhausted. */
 fun appendNlLz(xs, ys) = if xs is
   LNil() then ys
   LCons(h, t) then delay(() => LzCons(h, appendNlLz(t, ys)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=14
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The strict-to-lazy append and padding state are translation-only.
+:fixme // FIXME: appendNlLz has no inferred type.
 /** Round the state count up to a power of two and fill with inactive components. */
 fun pad_circuit(circuit) = if circuit is [size, [ins, [outs, states]]] then
   let p2 = nearest_power_of_two(size)
   let states_ = appendNlLz(states, replicateLz(p2, emptyState))
   [p2, [ins, [outs, takeLz(p2, states_)]]]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=101 cuts=0
+//│ ═══[TYPE ERROR] Variable 'appendNlLz' has no type.
 
 /** Test the singleton high signal by its tag. */
 fun isHigh(x) = if x is T() then true else false
+//│ @ctml-search calls=206 cuts=0
 //│ isHigh: ∀α. α → (({α ≤ T} ⟹ Bool) ∧ ({α ≤ ¬T} ⟹ Bool))
 
 /** Invert a signal. */
 fun inv(x) = if isHigh(x) then F() else T()
+//│ @ctml-search calls=482 cuts=0
 //│ inv: ∀α. {α ≤ ¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T)} ⟹ α → (T ∨ F)
 
 /** Return high when both signals are high. */
 fun and2(x, y) = if isHigh(x) && isHigh(y) then T() else F()
+//│ @ctml-search calls=1263 cuts=0
 //│ and2: ∀α, β. {β ≤ ¬({β ≤ T} ⟹ ¬T) ∨ ¬({β ≤ ¬T} ⟹ T), α ≤ ¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T)} ⟹ α → β → (F ∨ T)
 
 /** Return high when either signal is high. */
 fun or2(x, y) = if isHigh(x) || isHigh(y) then T() else F()
+//│ @ctml-search calls=1263 cuts=0
 //│ or2: ∀α, β. {β ≤ ¬({β ≤ T} ⟹ ¬T) ∨ ¬({β ≤ ¬T} ⟹ T), α ≤ ¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T)} ⟹ α → β → (F ∨ T)
 
 /** Compare the singleton low signal by its tag. */
 fun isLow(x) = if x is F() then true else false
+//│ @ctml-search calls=206 cuts=0
 //│ isLow: ∀α. α → (({α ≤ F} ⟹ Bool) ∧ ({α ≤ ¬F} ⟹ Bool))
 
 /** Preserve the source equality test, with singleton signal equality represented by tags. */
 fun xor(x, y) =
   if (isHigh(x) && isHigh(y)) || (isLow(x) && isLow(y)) || (x === y) then T() else F()
+//│ @ctml-search calls=6238 cuts=0
 //│ xor: ∀α, β. {β ≤ (¬({β ≤ F} ⟹ ¬F) ∨ ¬({β ≤ ¬F} ⟹ F)) ∧ (¬({β ≤ T} ⟹ ¬T) ∨ ¬({β ≤ ¬T} ⟹ T)), α ≤ (¬({α ≤ F} ⟹ ¬F) ∨ ¬({α ≤ ¬F} ⟹ F)) ∧ (¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T))} ⟹ α → β → (F ∨ T)
 
 /** A padding packet with no requests and span one. */
 val emptyPacket = [0 - 1, [0 - 1, [F(), [false, [0, [false, [0, 1]]]]]]]
+//│ @ctml-search calls=29 cuts=0
 //│ emptyPacket: ⟨Int, ⟨Int, ⟨F, ⟨Bool, ⟨Int, ⟨Bool, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩
 
 /** Send the left packet rightward if its request spans the right packet. */
@@ -274,6 +327,7 @@ fun send_right(a, b) = if
   a is [ia, [sa, [ma, [qla, [dla, [qra, [dra, ea]]]]]]] and b is [ib, [sb, [mb, [qlb, [dlb, [qrb, [drb, eb]]]]]]] then
     if qra && (eb < dra) then [ia, [sa, [ma, [qla, [dla, [qra, [dra - eb, ea + eb]]]]]]]
     else [ib, [sb, [mb, [qlb, [dlb, [qrb, [drb, ea + eb]]]]]]]
+//│ @ctml-search calls=18391 cuts=0
 //│ send_right: ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ζ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩)
 
 /** Send the right packet leftward if its request spans the left packet. */
@@ -281,17 +335,20 @@ fun send_left(a, b) = if
   a is [ia, [sa, [ma, [qla, [dla, [qra, [dra, ea]]]]]]] and b is [ib, [sb, [mb, [qlb, [dlb, [qrb, [drb, eb]]]]]]] then
     if qlb && (ea < dlb) then [ib, [sb, [mb, [qlb, [dlb - ea, [qrb, [drb, ea + eb]]]]]]]
     else [ia, [sa, [ma, [qla, [dla, [qra, [dra, ea + eb]]]]]]]
+//│ @ctml-search calls=18300 cuts=0
 //│ send_left: ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {λ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨η, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨Int, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨Int, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨η, Int⟩⟩⟩⟩⟩⟩⟩)
 
-:ctml-parse-only // FIXME: The bidirectional scan is translation-only.
+:fixme // FIXME: scanlr has no inferred type.
 /** Scan a row of packets in both directions. */
 fun send(xs) = scanlr(send_right, send_left, emptyPacket, emptyPacket, xs)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'scanlr' has no type.
 
 :fixme // FIXME: The map contract forgets nonemptiness before maximumInt.
 /** Find the largest component depth in the circuit. */
 fun critical_path_depth(circuit) = if circuit is [size, [ins, [outs, states]]] then
   maximumInt(map(pathDepth, states))
+//│ @ctml-search calls=56 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ (LCons ∧ {head: Int}) ∧ {tail: X}) → Int ≤ α → β.
 //│ Typing error tree:
 //│   (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ (LCons ∧ {head: Int}) ∧ {tail: X}) → Int ≤ α → β
@@ -306,7 +363,7 @@ fun critical_path_depth(circuit) = if circuit is [size, [ins, [outs, states]]] t
 //│                     LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: ε}) ≤ LCons
 //│                       LNil ≤ LCons
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Read each labelled output from its component's first input port. */
 fun collect_outputs(circuit) = if circuit is [size, [ins, [outs, states]]] then
   /** Project the signal from an input port. */
@@ -321,9 +378,10 @@ fun collect_outputs(circuit) = if circuit is [size, [ins, [outs, states]]] then
         else lscomp(t)
     third(head(lscomp(states)))
   map(p => get_output(states, p), outs)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=87
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Apply the gate, requiring its source arity and returning an optional signal. */
 fun apply_component(comp, signals) = if comp is
   Inp() then None()
@@ -334,14 +392,16 @@ fun apply_component(comp, signals) = if comp is
   Or2() and signals is LCons(x, LCons(y, LNil())) then Some(or2(x, y))
   Xor() and signals is LCons(x, LCons(y, LNil())) then Some(xor(x, y))
   None_() then None()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=8
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The output traversal is translation-only.
+:fixme // FIXME: update_outports has no inferred type.
 /** Start every flip-flop at the low signal. */
 fun init_dffs(state) = if compType(state) is Dff() then update_outports(state, F()) else state
-//│ CTML translation succeeded.
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'update_outports' has no type.
 
-:ctml-parse-only // FIXME: The state update is translation-only.
+:fixme // FIXME: updateOutports has no inferred type.
 /** Restore request flags and routing fields while keeping the new signals. */
 fun restore_requests(old_states, new_states) =
   /** Combine one old port's routing fields with one new port's signal. */
@@ -351,9 +411,10 @@ fun restore_requests(old_states, new_states) =
   /** Restore the outputs of a matching pair of states. */
   fun restore(os, ns) = updateOutports(ns, zipWith(restore_outport, outports(os), outports(ns)))
   zipWith(restore, old_states, new_states)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=70 cuts=0
+//│ ═══[TYPE ERROR] Variable 'updateOutports' has no type.
 
-:ctml-parse-only // FIXME: The state update is translation-only.
+:fixme // FIXME: updateOutports has no inferred type.
 /** Set both request flags for every well-shaped output port. */
 fun update_requests(b, state) =
   /** Copy the ports with the two flags replaced. */
@@ -363,21 +424,24 @@ fun update_requests(b, state) =
       h is [p, [m, [ql, [dl, [qr, dr]]]]] then LCons([p, [m, [b, [dl, [b, dr]]]]], lscomp(t))
       else lscomp(t)
   updateOutports(state, lscomp(outports(state)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'updateOutports' has no type.
 
-:ctml-parse-only // FIXME: The request update is translation-only.
+:fixme // FIXME: update_requests has no inferred type.
 /** Disable routing requests from states outside the current depth. */
 fun check_depth(d, state) = if pathDepth(state) == d then state else update_requests(false, state)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=18 cuts=0
+//│ ═══[TYPE ERROR] Variable 'update_requests' has no type.
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Test whether any flag in the list is set, short-circuiting at the first true flag. */
 fun orList(ls) = if ls is
   LNil() then false
   LCons(h, t) then if h then true else orList(t)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=11
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The depth check and flag traversal are translation-only.
+:fixme // FIXME: orList has no inferred type.
 /** Acknowledge a completed send when no request is pending at this depth. */
 fun acknowledge(d, states) =
   /** Test the two flags of one port. */
@@ -386,9 +450,10 @@ fun acknowledge(d, states) =
   fun check_requests(xs) = orList(map(check_lr_requests, xs))
   let states1 = map(s => check_depth(d, s), states)
   if orList(map(s => check_requests(outports(s)), states1)) then false else true
-//│ CTML translation succeeded.
+//│ @ctml-search calls=29 cuts=0
+//│ ═══[TYPE ERROR] Variable 'orList' has no type.
 
-:ctml-parse-only // FIXME: The strict-to-lazy append is translation-only.
+:fixme // FIXME: appendNlLz has no inferred type.
 /** Fill each packet row up to the length of the longest row. */
 fun pad_packets(pss) =
   /** Append delayed padding and take the required strict prefix. */
@@ -396,9 +461,10 @@ fun pad_packets(pss) =
     let max_ps = maximumInt(map(x => listLen(x), pss))
     takeLz(max_ps, appendNlLz(xs, replicateLz(max_ps, emptyPacket)))
   map(x => pad(x), pss)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=86 cuts=0
+//│ ═══[TYPE ERROR] Variable 'appendNlLz' has no type.
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Make a packet of span one for every well-shaped output port. */
 fun make_packet(state) =
   /** Copy routing fields from the ports into the packets. */
@@ -409,22 +475,26 @@ fun make_packet(state) =
         LCons([pid(state), [p, [m, [ql, [dl, [qr, [dr, 1]]]]]]], lscomp(t))
       else lscomp(t)
   lscomp(outports(state))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=128
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Update an input port if the sender and port identifiers match. */
 fun compare_and_update(ipm, pid_port_m) = if
   ipm is [i, [p, m_]] and pid_port_m is [pid_, [port, m]] then
     if eqTup2([i, p], [pid_, port]) then [pid_, [port, m_]]
     else [pid_, [port, m]]
+//│ @ctml-search calls=840 cuts=0
 //│ compare_and_update: ∀α, β, γ, δ. ⟨⊤, ⟨⊤, α⟩⟩ → ⟨β, ⟨γ, δ⟩⟩ → (⟨β, ⟨γ, α⟩⟩ ∨ ⟨β, ⟨γ, δ⟩⟩)
 
 /** Deliver a packet's signal to the matching input ports. */
 fun up_i(ipm, ins) = if ipm is [i, [p, [m, [_, [_, [_, [_, _]]]]]]] then
   map(x => compare_and_update([i, [p, m]], x), ins)
+//│ @ctml-search calls=1275 cuts=0
 //│ up_i: ∀α, β, γ, δ, ε, Y. {β ≤ ⟨γ, ⟨δ, ε⟩⟩, Y ≥ LNil ∨ ((LCons ∧ {head: ⟨γ, ⟨δ, α⟩⟩ ∨ ⟨γ, ⟨δ, ε⟩⟩}) ∧ {tail: Y})} ⟹ ⟨⊤, ⟨⊤, ⟨α, ⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⊤⟩⟩⟩⟩⟩⟩⟩ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X) → Y
 
 /** Deliver the packet from the right first, then the packet from the left. */
 fun update_i(lr, ins) = if lr is [l, r] then up_i(l, up_i(r, ins))
+//│ @ctml-search calls=1833 cuts=0
 //│ update_i: ∀α, β, γ, δ, ε, ζ, Y. {γ ≤ ⟨δ, ⟨ε, ζ⟩⟩, Y ≥ LNil ∨ ((LCons ∧ {head: ⟨δ, ⟨ε, α⟩⟩ ∨ ⟨δ, ⟨ε, ζ ∨ β⟩⟩}) ∧ {tail: Y})} ⟹ ⟨⟨⊤, ⟨⊤, ⟨α, ⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⊤⟩⟩⟩⟩⟩⟩⟩, ⟨⊤, ⟨⊤, ⟨β, ⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⊤⟩⟩⟩⟩⟩⟩⟩⟩ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) → Y
 
 /** Clear the output's right request when the packet from the left is done. */
@@ -432,6 +502,7 @@ fun check_left(a, b) = if
   a is [pid_, [port, [pm, [pql, [pdl, [pqr, [pdr, e]]]]]]] and b is [p, [m, [ql, [dl, [qr, dr]]]]] then
     if pqr && (0 < pdr) then [p, [m, [ql, [dl, [qr, dr]]]]]
     else [p, [m, [ql, [dl, [false, dr]]]]]
+//│ @ctml-search calls=7803 cuts=0
 //│ check_left: ∀α, β, γ, δ, ε, ζ. ⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⟨Bool, ⟨Int, ⊤⟩⟩⟩⟩⟩⟩⟩ → ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩ ∨ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨Bool, ζ⟩⟩⟩⟩⟩)
 
 /** Clear the output's left request when the packet from the right is done. */
@@ -439,13 +510,15 @@ fun check_right(a, b) = if
   a is [pid_, [port, [pm, [pql, [pdl, [pqr, [pdr, e]]]]]]] and b is [p, [m, [ql, [dl, [qr, dr]]]]] then
     if pql && (0 < pdl) then [p, [m, [ql, [dl, [qr, dr]]]]]
     else [p, [m, [false, [dl, [qr, dr]]]]]
+//│ @ctml-search calls=8721 cuts=0
 //│ check_right: ∀α, β, γ, δ, ε, ζ. ⟨⊤, ⟨⊤, ⟨⊤, ⟨Bool, ⟨Int, ⟨⊤, ⟨⊤, ⊤⟩⟩⟩⟩⟩⟩⟩ → ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩ ∨ ⟨α, ⟨β, ⟨Bool, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩)
 
 /** Update output requests in the source order, checking the right packet first. */
 fun update_o(lprp, out_) = if lprp is [lp, rp] then check_left(lp, check_right(rp, out_))
+//│ @ctml-search calls=619 cuts=0
 //│ update_o: ∀α, β, γ, δ, ε, ζ. ⟨⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⟨Bool, ⟨Int, ⊤⟩⟩⟩⟩⟩⟩⟩, ⟨⊤, ⟨⊤, ⟨⊤, ⟨Bool, ⟨Int, ⟨⊤, ⟨⊤, ⊤⟩⟩⟩⟩⟩⟩⟩⟩ → ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ ∨ Bool, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩ ∨ ⟨α, ⟨β, ⟨γ ∨ Bool, ⟨δ, ⟨Bool, ζ⟩⟩⟩⟩⟩)
 
-:ctml-parse-only // FIXME: The port updates are translation-only.
+:fixme // FIXME: updateOutports has no inferred type.
 /** Deliver all incoming packets and update output requests at the current depth. */
 fun update_io(d, lrps, state) =
   /** Fold deliveries into the input port list. */
@@ -454,23 +527,26 @@ fun update_io(d, lrps, state) =
   fun update_os(s) =
     if pathDepth(s) == d then updateOutports(s, zipWith(update_o, lrps, outports(s))) else s
   update_os(update_is(state))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=16 cuts=0
+//│ ═══[TYPE ERROR] Variable 'updateOutports' has no type.
 
-:ctml-parse-only // FIXME: The packet traversal and state update are translation-only.
+:fixme // FIXME: update_io has no inferred type.
 /** Route one padded and transposed batch of packets. */
 fun do_send(d, states) =
   let states1 = map(s => check_depth(d, s), states)
   let send_results = map(x => snd(send(x)), transpose(pad_packets(map(make_packet, states1))))
   let pss_ = transpose(send_results)
   zipWith((x, y) => update_io(d, x, y), pss_, states)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'update_io' has no type.
 
-:ctml-parse-only // FIXME: The send and acknowledgement passes are translation-only.
+:fixme // FIXME: acknowledge has no inferred type.
 /** Route packets until all requests at this depth are acknowledged. */
 fun do_sends(d, states) = until(s => acknowledge(d, s), x => do_send(d, x), states)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'acknowledge' has no type.
 
-:ctml-parse-only // FIXME: Gate dispatch and output updates are translation-only.
+:fixme // FIXME: update_outports has no inferred type.
 /** Simulate a component and store any output at the current depth. */
 fun simulate_component(d, state) =
   /** Keep the signals from well-shaped input ports. */
@@ -483,12 +559,14 @@ fun simulate_component(d, state) =
   let new_value = apply_component(compType(state), out_signals)
   if d == pathDepth(state) and new_value is Some(v) then update_outports(state, v)
   else state
-//│ CTML translation succeeded.
+//│ @ctml-search calls=11 cuts=0
+//│ ═══[TYPE ERROR] Variable 'update_outports' has no type.
 
-:ctml-parse-only // FIXME: Component simulation is translation-only.
+:fixme // FIXME: simulate_component has no inferred type.
 /** Simulate all components for one depth. */
 fun simulate_components(depth, states) = map(s => simulate_component(depth, s), states)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'simulate_component' has no type.
 
 /**
  * Trusted JavaScript Error message conversion. Undefined gives an empty message, and conversion
@@ -497,7 +575,7 @@ fun simulate_components(depth, states) = map(s => simulate_component(depth, s), 
 declare fun jsErrorMessage: Top -> Str
 //│ jsErrorMessage: ⊤ → Str
 
-:ctml-parse-only // FIXME: The routing, simulation, and request restoration are translation-only.
+:fixme // FIXME: restore_requests has no inferred type.
 /** Store inputs, simulate each depth, and restore send requests for the next cycle. */
 fun do_cycle(cpd, circuit, inputs) =
   /** Simulate and send at the next depth. */
@@ -509,16 +587,18 @@ fun do_cycle(cpd, circuit, inputs) =
     let states4 = restore_requests(states, states3)
     [size, [ins, [outs, states4]]]
   else raiseError(jsErrorMessage(circuit))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=5 cuts=0
+//│ ═══[TYPE ERROR] Variable 'restore_requests' has no type.
 
-:ctml-parse-only // FIXME: The cycle and flip-flop initialization are translation-only.
+:fixme // FIXME: do_cycle has no inferred type.
 /** Initialize the flip-flops and scan input lists over the circuit, omitting the initial state. */
 fun simulate(inputs_list, b) = if b is [size, [ins, [outs, states]]] then
   tail(scanl((x, y) => do_cycle(critical_path_depth([size, [ins, [outs, states]]]), x, y),
     [size, [ins, [outs, map(init_dffs, states)]]], inputs_list))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'do_cycle' has no type.
 
-:ctml-parse-only // FIXME: The state constructor is translation-only.
+:fixme // FIXME: PS has no inferred type.
 /** Construct the seven component states for one register bit in source order. */
 fun reg(sto, n) =
   let inp = PS(n, Inp(), 0, LNil(), LCons([0, [F(), [false, [0, [true, 4]]]]], LNil()))
@@ -534,16 +614,18 @@ fun reg(sto, n) =
   let or_ = PS(n + 5, Or2(), 3, orIn, LCons([0, [F(), [true, [4, [false, 0]]]]], LNil()))
   let outputState = PS(n + 6, Outp(), 4, LCons([n + 1, [0, F()]], LNil()), LNil())
   LCons(inp, LCons(dff, LCons(inv_, LCons(and_, LCons(and_2, LCons(or_, LCons(outputState, LNil())))))))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=819 cuts=0
+//│ ═══[TYPE ERROR] Variable 'PS' has no type.
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Combine a lazy left list with a strict right list, forcing the left node first. */
 fun zipWithLzNl(f, xss, yss) = if
   force(xss) is LzCons(x, xs) and yss is LCons(y, ys) then LCons(f(x, y), zipWithLzNl(f, xs, ys))
   else LNil()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=38
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Register construction and the lazy zip are translation-only.
+:fixme // FIXME: reg has no inferred type.
 /** Make the input labels, output labels, and component states for a register. */
 fun regs(bits) =
   /** Label a register input. */
@@ -555,40 +637,48 @@ fun regs(bits) =
   let sto = PS(0, Inp(), 0, LNil(), LCons([0, [F(), [false, [0, [true, (8 * (bits - 1)) + 5]]]]], LNil()))
   let states = LCons(sto, concat(map(x => reg(0, x), map(x => (7 * x) + 1, enumFromTo(0, bits - 1)))))
   [1 + (7 * bits), [is_, [os, states]]]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=44 cuts=0
+//│ ═══[TYPE ERROR] Variable 'reg' has no type.
 
-:ctml-parse-only // FIXME: Simulation and output collection are translation-only.
+:fixme // FIXME: collect_outputs has no inferred type.
 /** Collect the component outputs after each simulated cycle. */
 fun circuit_simulate(inputs_list, circuit) = map(collect_outputs, simulate(inputs_list, circuit))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'collect_outputs' has no type.
 
-:ctml-parse-only // FIXME: Circuit construction and simulation are translation-only.
+:fixme // FIXME: circuit_simulate has no inferred type.
 /** Simulate the padded register with all input signals high for every cycle. */
 fun run(num_bits, num_cycles) =
   let example = pad_circuit(regs(num_bits))
   let inputs = replicate(num_bits + 1, T())
   let cycles = replicate(num_cycles, inputs)
   circuit_simulate(cycles, example)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'circuit_simulate' has no type.
 
-:ctml-parse-only // FIXME: The simulation driver is translation-only.
+:fixme // FIXME: run has no inferred type.
 /** Run the source eight-bit simulation. */
 fun testCircsim_nofib(n) = run(8, n)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'run' has no type.
 
-:ctml-parse-only // FIXME: The driver is translation-only and CTML lists lack source rendering.
+:fixme // FIXME: testCircsim_nofib has no inferred type.
 /** Render the forty-cycle benchmark result in the source list format. */
 fun main() = testCircsim_nofib(40).toString()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testCircsim_nofib' has no type.
 
 // The complete port shape carries the original routing fields.
 LCons([1, [T(), [false, [0, [true, 4]]]]], LNil()) as Outports
 LCons([2, [0, F()]], LNil()) as Inports
+//│ @ctml-search calls=113 cuts=0
 //│ Outports
+//│ @ctml-search calls=113 cuts=0
 //│ Inports
 
 :te
 LCons([1, [T(), [0, [0, [true, 4]]]]], LNil()) as Outports
+//│ @ctml-search calls=63 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Outports.
 //│ Typing error tree:
 //│   α ≤ Outports
@@ -625,6 +715,7 @@ LCons([1, [T(), [0, [0, [true, 4]]]]], LNil()) as Outports
 
 :te
 LCons([2, [false, F()]], LNil()) as Inports
+//│ @ctml-search calls=61 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Inports.
 //│ Typing error tree:
 //│   α ≤ Inports
@@ -660,11 +751,14 @@ LCons([2, [false, F()]], LNil()) as Inports
 
 putSingleton(LCons(1, LNil())).value as Int
 nearest_power_of_two(7) as Int
+//│ @ctml-search calls=122 cuts=0
 //│ Int
+//│ @ctml-search calls=8 cuts=0
 //│ Int
 
 :te // The checked put scheme accepts only singleton input.
 putSingleton(LCons(1, LCons(2, LNil())))
+//│ @ctml-search calls=91 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment SingletonPut ≤ α → β.
 //│ Typing error tree:
 //│   SingletonPut ≤ α → β
@@ -696,9 +790,13 @@ inv(F()) as Signal
 and2(T(), F()) as Signal
 or2(T(), F()) as Signal
 xor(T(), T()) as Signal
+//│ @ctml-search calls=278 cuts=0
 //│ Signal
+//│ @ctml-search calls=507 cuts=0
 //│ Signal
+//│ @ctml-search calls=507 cuts=0
 //│ Signal
+//│ @ctml-search calls=4944 cuts=16
 //│ Signal
 
 /** Packet layout with integer distances and Boolean requests in both directions. */
@@ -707,16 +805,19 @@ type Packet = [Int, [Int, [Signal, [Bool, [Int, [Bool, [Int, Int]]]]]]]
 
 send_right([1, [2, [T(), [false, [0, [true, [3, 1]]]]]]], emptyPacket) as Packet
 send_left(emptyPacket, [1, [2, [T(), [true, [3, [false, [0, 1]]]]]]]) as Packet
+//│ @ctml-search calls=364 cuts=0
 //│ Packet
+//│ @ctml-search calls=414 cuts=0
 //│ Packet
 
 :te
 send_right([1, [2, [T(), [false, [0, [3, [3, 1]]]]]]], emptyPacket)
+//│ @ctml-search calls=36 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ζ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο.
 //│ Typing error tree:
 //│   ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ζ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
-//│     {φ ≤ Bool} ⟹ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨10497, ⟨10498, ⟨10499, ⟨10500, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨10497, ⟨10498, ⟨10499, ⟨10500, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
-//│       ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨10497, ⟨10498, ⟨10499, ⟨10500, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨10497, ⟨10498, ⟨10499, ⟨10500, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
+//│     {φ ≤ Bool} ⟹ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨11783, ⟨11784, ⟨11785, ⟨11786, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨11783, ⟨11784, ⟨11785, ⟨11786, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
+//│       ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨11783, ⟨11784, ⟨11785, ⟨11786, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨11783, ⟨11784, ⟨11785, ⟨11786, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
 //│         ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ≤ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩
 //│           ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩ ≤ ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩
 //│             ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩ ≤ ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩
@@ -728,4 +829,5 @@ send_right([1, [2, [T(), [false, [0, [3, [3, 1]]]]]]], emptyPacket)
 
 // The exceptional path can raise for a rejected value with no string type.
 raiseError(jsErrorMessage(42)) as Bot
+//│ @ctml-search calls=13 cuts=0
 //│ ⊥

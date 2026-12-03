@@ -6,12 +6,13 @@
 // Pieces and evaluations use constructor tags. Branch's structural fields carry the
 // payload and children, including the change from board payloads to evaluations.
 
-:ctml-parse-only // FIXME: Boolean list traversal exceeds the 20000-call budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Test the conjunction of a list of Boolean values. */
 fun andd(ls) = if ls is
   LNil() then true
   LCons(b, bs) then b && andd(bs)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=15
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** The first player's piece. */
 data class X()
@@ -19,18 +20,22 @@ data class X()
 data class O()
 /** An unoccupied square. */
 data class Empty()
+//│ @ctml-search calls=0 cuts=0
 //│ X: Unit → X
+//│ @ctml-search calls=0 cuts=0
 //│ O: Unit → O
+//│ @ctml-search calls=0 cuts=0
 //│ Empty: Unit → Empty
 
-:ctml-parse-only // FIXME: Comparing piece tags exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Test whether two squares contain the same piece. */
 fun eqPiece(p1, p2) = if p1 is
   X() and p2 is X() then true
   O() and p2 is O() then true
   Empty() and p2 is Empty() then true
   else false
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** The first player's winning evaluation. */
 data class XWin()
@@ -38,28 +43,35 @@ data class XWin()
 data class OWin()
 /** The numeric evaluation of a position without a winner. */
 data class Score(i: Int)
+//│ @ctml-search calls=0 cuts=0
 //│ XWin: Unit → XWin
+//│ @ctml-search calls=0 cuts=0
 //│ OWin: Unit → OWin
+//│ @ctml-search calls=41 cuts=0
 //│ Score: ∀α. {α ≤ Int} ⟹ α → (Score ∧ {i: α})
 
-:ctml-parse-only // FIXME: Comparing evaluations exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Test equality of two positional evaluations. */
 fun evaluationEq(x, y) = if x is
   XWin() and y is XWin() then true
   OWin() and y is OWin() then true
   Score(i) and y is Score(j) and i === j then true
   else false
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** A game-tree position and the list of positions one move away. */
 data class Branch(a, cs)
+//│ @ctml-search calls=94 cuts=0
 //│ Branch: ∀α, β. α → β → ((Branch ∧ {a: α}) ∧ {cs: β})
 
+:ctml-budget 600000
 /** Render the winning side or the numeric evaluation. */
 fun showEvaluation(e) = if e is
   XWin() then nofibStringToList("XWin")
   OWin() then nofibStringToList("OWin")
   Score(i) then append(nofibStringToList("Score "), nofibStringToList(stringOfInt(i)))
+//│ @ctml-search calls=21365 cuts=20
 //│ showEvaluation: ∀α, β. {β ≥ ({α ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ ¬({β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬OWin) ∨ ¬({β ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({α ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {α ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)), α ≤ XWin ∨ ¬({β ≥ ({α ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {α ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)} ⟹ ¬(OWin ∨ ({i: Int} ∧ Score)))} ⟹ α → β
 
 /** The character-list result shared by the three evaluation constructors. */
@@ -67,16 +79,22 @@ type CharList = [X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X
 //│ CharList = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
 
 showEvaluation(XWin()) as CharList
+//│ @ctml-search calls=3995 cuts=3
 //│ CharList
 
+:ctml-budget 600000
 showEvaluation(OWin()) as CharList
+//│ @ctml-search calls=46336 cuts=102
 //│ ∀α, β. {α ≤ CharList, β ≤ OWin ∧ (XWin ∨ ¬({α ≥ ({β ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {β ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)} ⟹ ¬(OWin ∨ ({i: Int} ∧ Score)))), α ≥ (({β ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {β ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ∨ (({β ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({β ≤ ¬({α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬OWin) ∨ ¬({α ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({β ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {β ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z))), β ≥ OWin} ⟹ CharList
 
+:ctml-budget 600000
 showEvaluation(Score(3)) as CharList
+//│ @ctml-search calls=104626 cuts=83
 //│ ∀α, β. {β ≤ CharList, α ≤ (¬({β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬OWin) ∨ ¬({β ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))) ∧ {i: Int} ∧ Score ∧ (XWin ∨ ¬({β ≥ ({α ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {α ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)} ⟹ ¬(OWin ∨ ({i: Int} ∧ Score)))), β ≥ (({α ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {α ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ∨ (({α ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ ¬({β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬OWin) ∨ ¬({β ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({α ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ (∀Z. {α ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z))), α ≥ Score ∧ {i: Int}} ⟹ CharList
 
 :te
 showEvaluation(XWin()) as Int
+//│ @ctml-search calls=44 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
 //│ Typing error tree:
 //│   α ≤ Int
@@ -97,66 +115,116 @@ showEvaluation(XWin()) as Int
 
 /** Assemble three pieces or three rows in order. */
 fun triple(a, b, c) = LCons(a, LCons(b, LCons(c, LNil())))
+//│ @ctml-search calls=661 cuts=0
 //│ triple: ∀α, β, γ. α → β → γ → ((LCons ∧ {head: α}) ∧ {tail: (LCons ∧ {head: β}) ∧ {tail: (LCons ∧ {head: γ}) ∧ {tail: LNil}}})
 
 /** The first horizontal winning mask. */
 val win1 = triple(triple(1, 1, 1), triple(0, 0, 0), triple(0, 0, 0))
+//│ @ctml-search calls=1870 cuts=0
 //│ win1: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}
 
 /** The second horizontal winning mask. */
 val win2 = triple(triple(0, 0, 0), triple(1, 1, 1), triple(0, 0, 0))
+//│ @ctml-search calls=1870 cuts=0
 //│ win2: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}
 
 /** The third horizontal winning mask. */
 val win3 = triple(triple(0, 0, 0), triple(0, 0, 0), triple(1, 1, 1))
+//│ @ctml-search calls=1870 cuts=0
 //│ win3: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}
 
 /** The first vertical winning mask. */
 val win4 = triple(triple(1, 0, 0), triple(1, 0, 0), triple(1, 0, 0))
+//│ @ctml-search calls=1870 cuts=0
 //│ win4: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}
 
 /** The second vertical winning mask. */
 val win5 = triple(triple(0, 1, 0), triple(0, 1, 0), triple(0, 1, 0))
+//│ @ctml-search calls=1870 cuts=0
 //│ win5: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}
 
 /** The third vertical winning mask. */
 val win6 = triple(triple(0, 0, 1), triple(0, 0, 1), triple(0, 0, 1))
+//│ @ctml-search calls=1870 cuts=0
 //│ win6: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}
 
 /** The descending diagonal winning mask. */
 val win7 = triple(triple(1, 0, 0), triple(0, 1, 0), triple(0, 0, 1))
+//│ @ctml-search calls=1870 cuts=0
 //│ win7: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}
 
 /** The ascending diagonal winning mask. */
 val win8 = triple(triple(0, 0, 1), triple(0, 1, 0), triple(1, 0, 0))
+//│ @ctml-search calls=1870 cuts=0
 //│ win8: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}
 
 /** The winning masks in the source scoring order. */
 val wins = LCons(win1, LCons(win2, LCons(win3, LCons(win4,
   LCons(win5, LCons(win6, LCons(win7, LCons(win8, LNil()))))))))
+//│ @ctml-search calls=11365 cuts=0
 //│ wins: (LCons ∧ {head: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}}}}}}
 
+:ctml-budget 600000
 /** Render one square as a single display character. */
 fun showPiece(p) = if p is
   X() then nofibStringToList("X")
   O() then nofibStringToList("O")
   Empty() then nofibStringToList(" ")
+//│ @ctml-search calls=20932 cuts=26
 //│ showPiece: ∀α, β. {β ≥ ({α ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ ¬({β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬O) ∨ ¬({β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬Empty)} ⟹ ({α ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ}))), α ≤ X ∨ ¬({β ≥ ({α ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ}))} ⟹ ¬(O ∨ Empty))} ⟹ α → β
 
-:ctml-parse-only // FIXME: The inferred showPiece result does not instantiate the append contract.
+:fixme // FIXME: The inferred showPiece result does not instantiate the append contract.
 /** Render one three-square row with column separators. */
 fun showRow(ps) = if ps is LCons(p1, LCons(p2, LCons(p3, LNil()))) then
   append(showPiece(p1), append(nofibStringToList("|"),
     append(showPiece(p2), append(nofibStringToList("|"), showPiece(p3)))))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=135 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀A. (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Z})} ⟹ Z) ≤ α → β.
+//│ Typing error tree:
+//│   ∀A. (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Z})} ⟹ Z) ≤ α → β
+//│     (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z})} ⟹ Z) ≤ α → β
+//│       α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X
+//│         ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X
+//│           ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ {η ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: η})} ⟹ η
+//│             ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ η
+//│               ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LNil
+//│                 (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LNil
+//│                   ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LNil
+//│                     (({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ∧ (LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
+//│                       (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
+//│                         ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
+//│                           ({head: Str} ∧ LCons) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
+//│                             {head: Str} ∧ LCons ≤ LNil
+//│                               {head: Str} ≤ LNil
+//│                                 Str ≤ ⊥
+//│                               LCons ≤ LNil
+//│                             {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
+//│                               ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ ≤ ⊥
+//│                                 {θ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: θ})} ⟹ θ ≤ ⊥
+//│                                   θ ≤ ⊥
+//│                                     LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: θ}) ≤ ⊥
+//│                                       LNil ≤ ⊥
+//│               ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ (LCons ∧ {head: γ}) ∧ {tail: η}
+//│                 ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LCons ∧ {head: γ}
+//│                   ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LCons
+//│                     (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LCons
+//│                       LNil ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LCons
+//│                         (({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ∧ LNil ≤ LCons
+//│                           (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ LNil ≤ LCons
+//│                             LNil ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ LNil ≤ LCons
+//│                               (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ LNil ≤ LCons
+//│                                 LNil ∧ LNil ≤ LCons
+//│                                   LNil ≤ LCons
+//│                                   LNil ≤ LCons
 
-:ctml-parse-only // FIXME: The row formatter is translation-only.
+:fixme // FIXME: showRow has no inferred type.
 /** Render a three-row board with row separators and a trailing blank line. */
 fun showBoard(rs) = if rs is LCons(r1, LCons(r2, LCons(r3, LNil()))) then
   append(showRow(r1), append(nofibStringToList("\n------\n"),
     append(showRow(r2), append(nofibStringToList("\n------\n"),
       append(showRow(r3), nofibStringToList("\n\n"))))))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'showRow' has no type.
 
 /** Replace the piece at a one-based column within a row. */
 fun insert(p, ps, i) = if ps is LCons(p1, LCons(p2, LCons(p3, LNil()))) then
@@ -165,18 +233,20 @@ fun insert(p, ps, i) = if ps is LCons(p1, LCons(p2, LCons(p3, LNil()))) then
     i === 2 then triple(p1, p, p3)
     i === 3 then triple(p1, p2, p)
     else raiseError("match error")
+//│ @ctml-search calls=8671 cuts=0
 //│ insert: ∀α, β, γ, δ. α → (({tail: ({tail: ({head: δ} ∧ LCons) ∧ {tail: LNil}} ∧ {head: γ}) ∧ LCons} ∧ {head: β}) ∧ LCons) → ⊤ → ((((LCons ∧ {head: β}) ∧ {tail: (LCons ∧ {head: γ}) ∧ {tail: (LCons ∧ {head: α}) ∧ {tail: LNil}}}) ∨ ((LCons ∧ {head: β}) ∧ {tail: (LCons ∧ {head: α}) ∧ {tail: (LCons ∧ {head: δ}) ∧ {tail: LNil}}})) ∨ ((LCons ∧ {head: α}) ∧ {tail: (LCons ∧ {head: γ}) ∧ {tail: (LCons ∧ {head: δ}) ∧ {tail: LNil}}}))
 
-:ctml-parse-only // FIXME: The row patterns and column guards exceed the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Test whether column x of a row is empty. */
 fun empty_(x, r) = if
   x === 1 and r is LCons(Empty(), LCons(_, LCons(_, LNil()))) then true
   x === 2 and r is LCons(_, LCons(Empty(), LCons(_, LNil()))) then true
   x === 3 and r is LCons(_, LCons(_, LCons(Empty(), LNil()))) then true
   else false
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The empty-square predicate is translation-only.
+:fixme // FIXME: empty_ has no inferred type.
 /** Test whether a one-based row and column identify an empty square. */
 fun empty(pos, board) = if board is LCons(r1, LCons(r2, LCons(r3, LNil()))) and
   pos is [row, x] then
@@ -185,9 +255,10 @@ fun empty(pos, board) = if board is LCons(r1, LCons(r2, LCons(r3, LNil()))) and
       row === 2 then empty_(x, r2)
       row === 3 then empty_(x, r3)
       else raiseError("match error")
-//│ CTML translation succeeded.
+//│ @ctml-search calls=14 cuts=0
+//│ ═══[TYPE ERROR] Variable 'empty_' has no type.
 
-:ctml-parse-only // FIXME: The empty-square predicate is translation-only.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Enumerate the single resulting board for a legal placement, or no boards. */
 fun placePiece(p, board, pos) =
   if empty(pos, board) then
@@ -198,14 +269,16 @@ fun placePiece(p, board, pos) =
         row === 3 then LCons(triple(r1, r2, insert(p, r3, x)), LNil())
         else raiseError("match error")
   else LNil()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=4
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The Boolean list traversal is translation-only.
+:fixme // FIXME: andd has no inferred type.
 /** Test whether every square on the board is occupied. */
 fun fullBoard(b) = andd(map(x => if eqPiece(x, Empty()) then false else true, concat(b)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'andd' has no type.
 
-:ctml-parse-only // FIXME: The single-move generator is translation-only.
+:fixme // FIXME: placePiece has no inferred type.
 /** Generate the legal boards in row-major order. */
 fun newPositions(piece, board) =
   /** Generate the positions for the remaining rows. */
@@ -218,10 +291,12 @@ fun newPositions(piece, board) =
         LCons(y, ys) then LCons([x, y], lscomp2(ys))
       lscomp2(triple(1, 2, 3))
   concat(map(pos => placePiece(piece, board, pos), lscomp1(triple(1, 2, 3))))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'placePiece' has no type.
 
 /** The source empty starting board. */
 val initialBoard = replicate(3, replicate(3, Empty()))
+//│ @ctml-search calls=244 cuts=0
 //│ initialBoard: ∀α. {α ≥ ((LCons ∧ {head: Empty}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: Empty}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil} ⟹ ((LCons ∧ {head: α}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: α}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil
 
 /** Interpret the two winning scores, keeping other scores as numbers. */
@@ -229,49 +304,57 @@ fun eval(x) = if
   x === 3 then XWin()
   x === (0 - 3) then OWin()
   else Score(x)
+//│ @ctml-search calls=344 cuts=0
 //│ eval: ∀α. {α ≤ Int} ⟹ α → (((Score ∧ {i: α}) ∨ OWin) ∨ XWin)
 
-:ctml-parse-only // FIXME: Traversing the evaluation list exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Accumulate scores and stop at the first winning evaluation. */
 fun interpret(x, l) = if l is
   LNil() then Score(x)
   LCons(Score(y), ls) then interpret(x + y, ls)
   LCons(XWin(), _) then XWin()
   LCons(OWin(), _) then OWin()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=6
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Weight the square positively for X, negatively for O, and zero for empty. */
 fun scorePiece(p, score) = if p is
   X() then score
   Empty() then 0
   O() then 0 - score
+//│ @ctml-search calls=8613 cuts=8
 //│ scorePiece: ∀α, β, γ. {β ≤ ¬({α ≤ X, γ ≥ β} ⟹ ⊥) ∨ ¬({α ≤ ¬({γ ≥ Int} ⟹ ¬Empty) ∨ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬O), γ ≥ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int)} ⟹ ¬(¬({α ≤ Empty} ⟹ ⊥) ∨ ¬({α ≤ O} ⟹ ¬Int))), α ≤ ¬({γ ≥ β} ⟹ ¬X) ∨ ¬({β ≤ ¬({α ≤ Empty, γ ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ O, γ ≥ Int} ⟹ ¬Int), γ ≥ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int)} ⟹ ¬(Empty ∨ ¬({β ≤ Int} ⟹ ¬O))), γ ≥ ({α ≤ X} ⟹ β) ∧ ({β ≤ ¬({α ≤ Empty, γ ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ O, γ ≥ Int} ⟹ ¬Int), α ≤ ¬({γ ≥ Int} ⟹ ¬Empty) ∨ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬O)} ⟹ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int))} ⟹ α → β → γ
 
-:ctml-parse-only // FIXME: The recursive pairwise traversal exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Combine successive elements until either list ends. */
 fun map2(f, xs, ys) = if xs is
   LNil() then LNil()
   LCons(x, rest) and ys is
     LCons(y, right) then LCons(f(x, y), map2(f, rest, right))
     LNil() then LNil()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=31
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The pairwise traversal is translation-only.
+:fixme // FIXME: map2 has no inferred type.
 /** Score a board against one winning mask. */
 fun score(board, win) = eval(sum(map(sum, map2((x, y) => map2(scorePiece, x, y), board, win))))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=12 cuts=0
+//│ ═══[TYPE ERROR] Variable 'map2' has no type.
 
-:ctml-parse-only // FIXME: Mask scoring and score accumulation are translation-only.
+:fixme // FIXME: interpret has no inferred type.
 /** Combine the board's scores over the eight winning masks. */
 fun static(board) = interpret(0, map(x => score(board, x), wins))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'interpret' has no type.
 
 /** Generate the game tree, alternating the two move generators at each level. */
 fun repTree(f, g, a) = Branch(a, map(x => repTree(g, f, x), f(a)))
+//│ @ctml-search calls=1118 cuts=0
 //│ repTree: ∀α, β, γ. {γ ≥ (Branch ∧ {a: α}) ∧ {cs: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y}, α ≥ β} ⟹ (α → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X)) → (α → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X)) → α → ((Branch ∧ {a: α}) ∧ {cs: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y})
 
 /** Transform every game-tree payload, preserving the tree structure. */
 fun mapTree(f, t) = if t is Branch(a, l) then Branch(f(a), map(x => mapTree(f, x), l))
+//│ @ctml-search calls=1924 cuts=0
 //│ mapTree: ∀α, β, γ, δ. {δ ≥ (Branch ∧ {a: β}) ∧ {cs: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y}, γ ≤ ({cs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X} ∧ {a: α}) ∧ Branch} ⟹ (α → β) → (({cs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X} ∧ {a: α}) ∧ Branch) → ((Branch ∧ {a: β}) ∧ {cs: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y})
 
 /** Keep nodes down to depth n, or raise the source error on a negative depth. */
@@ -280,6 +363,7 @@ fun prune(n, t) = if t is Branch(a, l) then
     n === 0 then Branch(a, LNil())
     n < 0 then raiseError("Tree.prune: < 0")
     else Branch(a, map(x => prune(n - 1, x), l))
+//│ @ctml-search calls=2238 cuts=0
 //│ prune: ∀α, β, γ. {γ ≥ (Branch ∧ {a: α}) ∧ {cs: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y}, β ≤ ({cs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X} ∧ {a: α}) ∧ Branch} ⟹ Int → (({cs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X} ∧ {a: α}) ∧ Branch) → ((Branch ∧ {a: α}) ∧ {cs: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y})
 
 /** Return the other player, raising the source error for an empty square. */
@@ -287,9 +371,10 @@ fun opposite(p) = if p is
   X() then O()
   O() then X()
   else raiseError("opposite")
+//│ @ctml-search calls=2220 cuts=0
 //│ opposite: ∀α, β. {β ≥ ({α ≤ X} ⟹ O) ∧ ({α ≤ ¬({β ≥ X} ⟹ ¬O) ∨ (¬O ∧ ¬X)} ⟹ ({α ≤ O} ⟹ X) ∧ ({α ≤ ¬O} ⟹ ⊥)), α ≤ ¬({β ≥ O} ⟹ ¬X) ∨ ¬({β ≥ X} ⟹ ¬O) ∨ (¬O ∧ ¬X)} ⟹ α → β
 
-:ctml-parse-only // FIXME: Evaluation equality is translation-only.
+:fixme // FIXME: evaluationEq has no inferred type.
 /** Choose the best paired board and score, preserving the first result on a tie. */
 fun best(f, bs, ss) = if bs is LCons(b, boards) and ss is LCons(s, scores) then
   /** Replace the current choice only when the scoring function prefers the new score. */
@@ -298,15 +383,60 @@ fun best(f, bs, ss) = if bs is LCons(b, boards) and ss is LCons(s, scores) then
     LCons(b_, bs) and ls2 is LCons(s_, ss) then
       if evaluationEq(s, f(s, s_)) then best_(b, s, bs, ss) else best_(b_, s_, bs, ss)
   best_(b, s, boards, scores)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=145 cuts=0
+//│ ═══[TYPE ERROR] Variable 'evaluationEq' has no type.
 
-:ctml-parse-only // FIXME: The board and evaluation formatters lack checked types.
+:fixme // FIXME: The inferred evaluation text does not instantiate the append contract.
 /** Render a move's evaluation followed by its board. */
 fun showMove(m) = if m is [b, e] then
   append(showEvaluation(e), append(nofibStringToList("\n"), showBoard(b)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=2388 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀A. (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Z})} ⟹ Z) ≤ α → β.
+//│ Typing error tree:
+//│   ∀A. (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Z})} ⟹ Z) ≤ α → β
+//│     (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z})} ⟹ Z) ≤ α → β
+//│       α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X
+//│         ({ε ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬OWin) ∨ ¬({ζ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({ε ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X
+//│           ({ε ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬OWin) ∨ ¬({ζ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({ε ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ {η ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: η})} ⟹ η
+//│             ({ε ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬OWin) ∨ ¬({ζ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({ε ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ η
+//│               ({ε ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬OWin) ∨ ¬({ζ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({ε ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ LNil
+//│                 (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬OWin) ∨ ¬({ζ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({ε ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ LNil
+//│                   ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬OWin) ∨ ¬({ζ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({ε ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ LNil
+//│                     (({ε ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ∧ (LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
+//│                       (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z) ∧ (LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
+//│                         ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z) ∧ (LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
+//│                           ({head: Str} ∧ LCons) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
+//│                             {head: Str} ∧ LCons ≤ LNil
+//│                               {head: Str} ≤ LNil
+//│                                 Str ≤ ⊥
+//│                               LCons ≤ LNil
+//│                             {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
+//│                               ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ ≤ ⊥
+//│                                 {θ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: θ})} ⟹ θ ≤ ⊥
+//│                                   θ ≤ ⊥
+//│                                     LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: θ}) ≤ ⊥
+//│                                       LNil ≤ ⊥
+//│               ({ε ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬OWin) ∨ ¬({ζ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({ε ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ (LCons ∧ {head: γ}) ∧ {tail: η}
+//│                 ({ε ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬OWin) ∨ ¬({ζ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({ε ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ LCons ∧ {head: γ}
+//│                   ({ε ≤ XWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬OWin) ∨ ¬({ζ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({ε ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ LCons
+//│                     (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬OWin) ∨ ¬({ζ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({ε ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ LCons
+//│                       LNil ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬OWin) ∨ ¬({ζ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬({i: Int} ∧ Score))} ⟹ ({ε ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ≤ LCons
+//│                         (({ε ≤ OWin} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) ∧ LNil ≤ LCons
+//│                           (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z) ∧ LNil ≤ LCons
+//│                             LNil ∧ (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z) ∧ LNil ≤ LCons
+//│                               LNil ≤ LCons
+//│                               (∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z) ∧ LNil ≤ LCons
+//│                                 ∀Z. {ε ≤ {i: Int} ∧ Score, Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z ≤ LCons
+//│                                   {ε ≤ {i: Int}, ε ≤ Score} ⟹ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z ≤ LCons
+//│                                     {ε ≤ Score} ⟹ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z ≤ LCons
+//│                                       ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z ≤ LCons
+//│                                         {ι ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ι})} ⟹ ι ≤ LCons
+//│                                           ι ≤ LCons
+//│                                             LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ι}) ≤ LCons
+//│                                               LNil ≤ LCons
+//│                                 LNil ≤ LCons
 
-:ctml-parse-only // FIXME: Combining the evaluation guards exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Prefer an X win, then a numeric score, then an O win. */
 fun max_(e1, e2) = if
   e1 is XWin() then XWin()
@@ -314,9 +444,10 @@ fun max_(e1, e2) = if
   e2 is OWin() then e1
   e1 is OWin() then e2
   e1 is Score(x) and e2 is Score(y) then if y < x then Score(x) else Score(y)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=14
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Combining the evaluation guards exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Prefer an O win, then a numeric score, then an X win. */
 fun min_(e1, e2) = if
   e1 is OWin() then OWin()
@@ -324,46 +455,54 @@ fun min_(e1, e2) = if
   e2 is XWin() then e1
   e1 is XWin() then e2
   e1 is Score(x) and e2 is Score(y) then if x < y then Score(x) else Score(y)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=14
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
+:ctml-budget 600000
 :fixme // FIXME: Inferring the recursive evaluator revisits an unsupported flexible bound.
 /** Evaluate the tree with alternating minimization and maximization. */
 fun mise(f, g, t) = if t is
   Branch(a, LNil()) then a
   Branch(_, l) then foldr(f, g(OWin(), XWin()), map(x => mise(g, f, x), l))
+//│ @ctml-search calls=100006 cuts=655
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: a repeated flexible goal has no matching bound
 
 /** A leaf has the same evaluation type as its payload. */
 type LeafMise = [A] -> Top -> Top -> (({a: A} & Branch) & {cs: LNil}) -> A
 //│ LeafMise = ∀A. ⊤ → ⊤ → (({a: A} ∧ Branch) ∧ {cs: LNil}) → A
 
+:ctml-budget 600000
 /** Check the complete recursive evaluator with the leaf scheme supplied explicitly. */
 val checkedMise = fix[LeafMise]((self: LeafMise) => (f, g, t) => if t is
   Branch(a, LNil()) then a
   Branch(_, l) then foldr(f, g(OWin(), XWin()), map(x => self(g, f, x), l)))
+//│ @ctml-search calls=72486 cuts=56
 //│ checkedMise: LeafMise
 
-:ctml-parse-only // FIXME: The legal-move generator is translation-only.
+:fixme // FIXME: newPositions has no inferred type.
 /** Generate a search tree and limit it to five moves. */
 fun searchTree(p, board) =
   prune(5, repTree(x => newPositions(p, x), x => newPositions(opposite(p), x), board))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=46 cuts=0
+//│ ═══[TYPE ERROR] Variable 'newPositions' has no type.
 
-:ctml-parse-only // FIXME: Recursion over the transformed children exceeds the 20000-call budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Stop expanding each branch at its first winning evaluation. */
 fun cropTree(t) = if t is
   Branch(a, LNil()) then Branch(a, LNil())
   Branch(Score(x), l) then Branch(Score(x), map(cropTree, l))
   Branch(x, l) then Branch(x, LNil())
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=123
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Board evaluation, searchTree, and cropTree are translation-only.
+:fixme // FIXME: mise has no inferred type.
 /** Get the minimax evaluation of a position for the supplied player. */
 fun bestMove(p, f, g, b) =
   mise(f, g, cropTree(mapTree(static, searchTree(p, b))))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mise' has no type.
 
-:ctml-parse-only // FIXME: Board evaluation and move generation are translation-only.
+:fixme // FIXME: best has no inferred type.
 /** Play consecutive best moves until the board is full or a player wins. */
 fun alternate(player, f, g, board) = if
   fullBoard(board) then LNil()
@@ -375,9 +514,10 @@ fun alternate(player, f, g, board) = if
   let boardd_eval = best(f, possibles, scores)
   boardd_eval is [boardd, eval] then
     LCons([boardd, eval], alternate(opposition, g, f, boardd))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=261 cuts=0
+//│ ═══[TYPE ERROR] Variable 'best' has no type.
 
-:ctml-parse-only // FIXME: The game loop and move display are translation-only.
+:fixme // FIXME: showMove has no inferred type.
 /** Play and render the source game from its two occupied squares. */
 fun prog(input) =
   let testBoard = triple(
@@ -389,12 +529,14 @@ fun prog(input) =
   fun board(x) = if x === "doesn't happen" then append(testBoard, testBoard) else testBoard
   let game = alternate(X(), max_, min_, board(input))
   append(nofibStringToList("OXO\n"), concat(map(showMove, game)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=86 cuts=0
+//│ ═══[TYPE ERROR] Variable 'showMove' has no type.
 
-:ctml-parse-only // FIXME: The game driver is translation-only.
+:fixme // FIXME: prog has no inferred type.
 /** Render the source workload using its original input string. */
 fun main() = nofibListToString(prog("180000"))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'prog' has no type.
 
 /** One of the three source evaluation outcomes. */
 type Evaluation = XWin | OWin | (Score & {i: Int})
@@ -403,26 +545,34 @@ type Evaluation = XWin | OWin | (Score & {i: Int})
 eval(3) as Evaluation
 scorePiece(O(), 2) as Int
 insert(X(), triple(Empty(), O(), Empty()), 1) as LCons
+//│ @ctml-search calls=88 cuts=0
 //│ Evaluation
+//│ @ctml-search calls=5584 cuts=0
 //│ Int
+//│ @ctml-search calls=3766 cuts=0
 //│ LCons
 
 /** A leaf with a score and no children. */
 val scoredLeaf = Branch(Score(1), LNil())
+//│ @ctml-search calls=101 cuts=0
 //│ scoredLeaf: (Branch ∧ {a: Score ∧ {i: Int}}) ∧ {cs: LNil}
 
 prune(0, scoredLeaf) as Branch & {a: Score}
+//│ @ctml-search calls=424 cuts=0
 //│ Branch ∧ {a: Score}
 
 :fixme // FIXME: Unannotated mise has no inferred type.
 mise((x, y) => x, (x, y) => y, scoredLeaf) as Evaluation
+//│ @ctml-search calls=0 cuts=0
 //│ ═══[TYPE ERROR] Variable 'mise' has no type.
 
 checkedMise((x, y) => x, (x, y) => y, scoredLeaf) as Evaluation
+//│ @ctml-search calls=49 cuts=0
 //│ Evaluation
 
 :fixme // FIXME: Mapping over empty children widens the inferred result to an arbitrary list.
 prune(0, scoredLeaf) as Branch & {a: Score} & {cs: LNil}
+//│ @ctml-search calls=225 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ (Branch ∧ {a: Score}) ∧ {cs: LNil}.
 //│ Typing error tree:
 //│   α ≤ (Branch ∧ {a: Score}) ∧ {cs: LNil}
@@ -470,6 +620,7 @@ prune(0, scoredLeaf) as Branch & {a: Score} & {cs: LNil}
 
 :te
 Score("bad")
+//│ @ctml-search calls=10 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Int} ⟹ α → (Score ∧ {i: α}) ≤ Str → β.
 //│ Typing error tree:
 //│   ∀α. {α ≤ Int} ⟹ α → (Score ∧ {i: α}) ≤ Str → β

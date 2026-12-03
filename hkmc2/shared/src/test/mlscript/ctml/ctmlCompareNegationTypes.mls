@@ -4,9 +4,11 @@
 
 
 Bot == ~Top
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 Top == ~Bot
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 // Single class
@@ -14,15 +16,19 @@ Top == ~Bot
 class A
 
 (~A & A) == Bot
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 (A & ~A) == Bot
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 (~A | A) == Top
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 (A | ~A) == Top
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 // Disjoint classes
@@ -31,36 +37,53 @@ class A
 class B
 
 A <:< ~B
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
+// The two directions of equality share one operation budget.
+:ctml-budget 3
+:te
 (~A & B) == B
+//│ @ctml-search calls=4 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 3 solver calls
+
+(~A & B) == B
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 (~A | B) == ~A
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 ~(A & B) == (~A | ~B)
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 ~(A | B) == (~A & ~B)
+//│ @ctml-search calls=6 cuts=0
 //│ OK
 
 (~B & (A | B)) == A
+//│ @ctml-search calls=6 cuts=0
 //│ OK
 
 (~B | (A & B)) == ~B
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 // Excluded middle under intersections
 
 Top <:< ((A | ~A) & (B | ~B))
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 Top <:< ~((A & ~A) | (B & ~B))
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 :te
 ~A <:< B
+//│ @ctml-search calls=1 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ¬A ≤ B.
 //│ Typing error tree:
 //│   ¬A ≤ B
@@ -68,31 +91,39 @@ Top <:< ~((A & ~A) | (B & ~B))
 // Inherited classes
 
 (~Nat & Int) <:< Int
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 (~Int & Nat) == Bot
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 (Nat & ~Int) == Bot
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 (~Nat | Int) == Top
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 (Int | ~Nat) == Top
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 :te
 Nat <:< ~Int
+//│ @ctml-search calls=1 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Nat ≤ ¬Int.
 //│ Typing error tree:
 //│   Nat ≤ ¬Int
 
 Nat <:< (~Int | Nat)
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 :te
 Int <:< (~Nat & Int)
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int ≤ ¬Nat ∧ Int.
 //│ Typing error tree:
 //│   Int ≤ ¬Nat ∧ Int
@@ -100,6 +131,7 @@ Int <:< (~Nat & Int)
 
 :te
 Nat <:< (~Nat & Int)
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Nat ≤ ¬Nat ∧ Int.
 //│ Typing error tree:
 //│   Nat ≤ ¬Nat ∧ Int
@@ -107,6 +139,7 @@ Nat <:< (~Nat & Int)
 
 :te
 (~Int | Nat) <:< Nat
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ¬Int ∨ Nat ≤ Nat.
 //│ Typing error tree:
 //│   ¬Int ∨ Nat ≤ Nat
@@ -114,6 +147,7 @@ Nat <:< (~Nat & Int)
 
 :te
 (~Int | Nat) <:< Int
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ¬Int ∨ Nat ≤ Int.
 //│ Typing error tree:
 //│   ¬Int ∨ Nat ≤ Int
@@ -123,9 +157,11 @@ Nat <:< (~Nat & Int)
 // cases on the subclass (see `subtypeCases`).
 
 Int <:< (Nat | (Int & ~Nat))
+//│ @ctml-search calls=13 cuts=0
 //│ OK
 
 (Nat | (Int & ~Nat)) <:< Int
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 // Negated binder types
@@ -135,14 +171,17 @@ type T
 // Constraining types, encoded as negated constrained types
 
 Int <:< ~([Bot <:< Int] => ~Int)
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 // An impossible required field is below even a receipt whose guard cannot be paid.
 {x: Bot} <:< ~([Str <:< Int] => Bot)
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 :te
 {x: Int} <:< ~([Str <:< Int] => Bot)
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {x: Int} ≤ ¬({Str ≤ Int} ⟹ ⊥).
 //│ Typing error tree:
 //│   {x: Int} ≤ ¬({Str ≤ Int} ⟹ ⊥)
@@ -154,10 +193,12 @@ type TaggedInt = A & {value: Int}
 //│ TaggedInt = A ∧ {value: Int}
 
 TaggedInt <:< ~([Int <:< Int] => [Str <:< Str] => ~TaggedInt)
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 :te
 TaggedInt <:< ~([Int <:< Int] => [Str <:< Int] => ~TaggedInt)
+//│ @ctml-search calls=4 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment TaggedInt ≤ ¬({Int ≤ Int, Str ≤ Int} ⟹ ¬TaggedInt).
 //│ Typing error tree:
 //│   TaggedInt ≤ ¬({Int ≤ Int, Str ≤ Int} ⟹ ¬TaggedInt)
@@ -166,6 +207,7 @@ TaggedInt <:< ~([Int <:< Int] => [Str <:< Int] => ~TaggedInt)
 
 :te
 Int <:< ~([T <:< Int] => ~Int)
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int ≤ ¬({T ≤ Int} ⟹ ¬Int).
 //│ Typing error tree:
 //│   Int ≤ ¬({T ≤ Int} ⟹ ¬Int)
@@ -173,10 +215,12 @@ Int <:< ~([T <:< Int] => ~Int)
 //│       ⊤ ≤ Int
 
 ~([T <:< Int] => ~Int) <:< Int
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 :te
 ~([T <:< Int] => ~Int) <:< Str
+//│ @ctml-search calls=4 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ¬({T ≤ Int} ⟹ ¬Int) ≤ Str.
 //│ Typing error tree:
 //│   ¬({T ≤ Int} ⟹ ¬Int) ≤ Str
@@ -185,13 +229,16 @@ Int <:< ~([T <:< Int] => ~Int)
 //│         Int ≤ Str
 
 ~([T <:< Int] => ~Nat) <:< ~([T <:< Int] => ~Int)
+//│ @ctml-search calls=7 cuts=0
 //│ OK
 
 ~([T <:< Nat] => ~Int) <:< ~([T <:< Int] => ~Int)
+//│ @ctml-search calls=6 cuts=0
 //│ OK
 
 :te
 ~([T <:< Int] => ~Int) <:< ~([T <:< Nat] => ~Int)
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ¬({T ≤ Int} ⟹ ¬Int) ≤ ¬({T ≤ Nat} ⟹ ¬Int).
 //│ Typing error tree:
 //│   ¬({T ≤ Int} ⟹ ¬Int) ≤ ¬({T ≤ Nat} ⟹ ¬Int)
@@ -203,10 +250,12 @@ Int <:< ~([T <:< Int] => ~Int)
 // Constraining types against constrained types
 
 ~([T <:< Int] => ~Int) <:< ([Bot <:< Top] => Int)
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 :te
 ([Bot <:< Top] => Int) <:< ~([T <:< Int] => ~Int)
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment {⊥ ≤ ⊤} ⟹ Int ≤ ¬({T ≤ Int} ⟹ ¬Int).
 //│ Typing error tree:
 //│   {⊥ ≤ ⊤} ⟹ Int ≤ ¬({T ≤ Int} ⟹ ¬Int)
@@ -217,13 +266,16 @@ Int <:< ~([T <:< Int] => ~Int)
 // Negated universal types
 
 Top <:< ~([X] -> X)
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 Int <:< ~([X] -> X -> X)
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 :te
 ~([X] -> X -> X) <:< (Int -> Int)
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ¬(∀X. X → X) ≤ Int → Int.
 //│ Typing error tree:
 //│   ¬(∀X. X → X) ≤ Int → Int
@@ -239,19 +291,24 @@ declare type Y4
 declare type Y5
 
 ~Y1 <:< Int
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 Int <:< ~Y2
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 ~([Bot <:< Top] => Bot) <:< Y3
+//│ @ctml-search calls=6 cuts=0
 //│ OK
 
 (~Y4 -> ~Y4) <:< (Int -> Int)
+//│ @ctml-search calls=9 cuts=0
 //│ OK
 
 :te
 (~Y5 -> ~Y5) <:< (Int -> Str)
+//│ @ctml-search calls=9 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ¬Y5 → ¬Y5 ≤ Int → Str.
 //│ Typing error tree:
 //│   ¬Y5 → ¬Y5 ≤ Int → Str
@@ -266,60 +323,76 @@ Int <:< ~Y2
 // `negation.scala`).
 
 Top <:< ((A | B) | ~A)
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 (~(A | B) & A) <:< Bot
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 // The negated operand need not be an operand of the union itself, since the judgment is derived by
 // cases on the class (see `subtypeCases`).
 
 Top <:< (A | (B | ~A))
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 // Function types, rigid variables, and constrained types.
 
 Top <:< ((Int -> Int) | ~(Int -> Int))
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 ((Int -> Int) & ~(Int -> Int)) <:< Bot
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 Top <:< (T | ~T)
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 (T & ~T) <:< Bot
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 Top <:< (([T <:< Int] => ~Int) | ~([T <:< Int] => ~Int))
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 // A judgment also holds by atoms that are not operands of the same joint type, by reflexivity, by
 // the complement rules, or by disjoint constructors (see `holdsByAtoms`).
 
 Top <:< (T | (Int | ~T))
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 Top <:< ((Int -> Int) | (Str | ~(Int -> Int)))
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 (A & (T & ~A)) <:< Bot
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 (T & (Int & ~T)) <:< Bot
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 (Int & (T & Str)) <:< Bot
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 ((Int & T) & Str) <:< Bot
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 Top <:< (~Int | (T | ~Str))
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 :te
 Top <:< (T | (Int | ~Str))
+//│ @ctml-search calls=75 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ⊤ ≤ T ∨ Int ∨ ¬Str.
 //│ Typing error tree:
 //│   ⊤ ≤ T ∨ Int ∨ ¬Str
@@ -356,7 +429,9 @@ Top <:< (T | (Int | ~Str))
 // lambda types over the unions of their parameter (see `meetLambdas`).
 
 ((Int -> Str) & (~Int -> Str)) <:< (Top -> Str)
+//│ @ctml-search calls=10 cuts=0
 //│ OK
 
 (((Int -> Int) -> Str) & (~(Int -> Int) -> Str)) <:< (Top -> Str)
+//│ @ctml-search calls=10 cuts=0
 //│ OK

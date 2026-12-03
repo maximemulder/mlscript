@@ -14,40 +14,49 @@ declare val inc: Int -> Int
 //│ inc: Int → Int
 
 val True = true
+//│ @ctml-search calls=0 cuts=0
 //│ True: Bool
 
 fun test(f) =
   let r(x, g) = [g(x), unit]
   [r(0, inc), r(true, not')]
+//│ @ctml-search calls=115 cuts=0
 //│ test: ⊤ → ⟨⟨Int, Unit⟩, ⟨Bool, Unit⟩⟩
 
 fun test(f) =
   [f(0), f(true)]
+//│ @ctml-search calls=67 cuts=0
 //│ test: ∀α, β. ((Int → α) ∧ (Bool → β)) → ⟨α, β⟩
 
 fun test(f) =
   let r(x) = f(x)
   [r(0), r(true)]
+//│ @ctml-search calls=212 cuts=0
 //│ test: ∀α, β. ((Int → α) ∧ (Bool → β)) → ⟨α, β⟩
 
 fun test(f) =
   let r(x, g) = [g(x), f(x)]
   [r(0, inc), r(true, not')]
+//│ @ctml-search calls=230 cuts=0
 //│ test: ∀α, β. ((Int → α) ∧ (Bool → β)) → ⟨⟨Int, α⟩, ⟨Bool, β⟩⟩
 
 fun test(f) =
   let r(x) = f(x)
   [r(0), r(true)]
+//│ @ctml-search calls=212 cuts=0
 //│ test: ∀α, β. ((Int → α) ∧ (Bool → β)) → ⟨α, β⟩
 
 fst(test(id)) + 1
+//│ @ctml-search calls=66 cuts=0
 //│ Int
 
 not'(snd(test(id)))
+//│ @ctml-search calls=59 cuts=0
 //│ Bool
 
 :te
 not'(fst(test(id)))
+//│ @ctml-search calls=55 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Bool → Bool ≤ α → β.
 //│ Typing error tree:
 //│   Bool → Bool ≤ α → β

@@ -4,13 +4,16 @@
 data class Stop()
 /** Recursive constructor with an unrestricted tail. */
 data class Next(tail)
+//│ @ctml-search calls=0 cuts=0
 //│ Stop: Unit → Stop
+//│ @ctml-search calls=22 cuts=0
 //│ Next: ∀α. α → (Next ∧ {tail: α})
 
 /** Infer the traversal body independently of its recursive invariant. */
 fun step(self, xs) = if xs is
   Stop() then 0
   Next(t) then self(t)
+//│ @ctml-search calls=3344 cuts=6
 //│ step: ∀α, β, γ, δ. {α ≤ ¬({β ≤ Stop, γ ≥ Int} ⟹ ⊥) ∨ ¬({β ≤ {tail: δ} ∧ Next} ⟹ ¬(δ → γ)), β ≤ ¬({γ ≥ Int} ⟹ ¬Stop) ∨ ¬({α ≤ δ → γ} ⟹ ¬({tail: δ} ∧ Next)), γ ≥ ({β ≤ Stop} ⟹ Int) ∧ ({α ≤ δ → γ, β ≤ {tail: δ} ∧ Next} ⟹ ⊥)} ⟹ α → β → γ
 
 /** Candidate invariant expressed with the existing least-fixed-point encoding. */
@@ -20,6 +23,7 @@ type Nodes = [X restricts (Stop | (Next & {tail: X}))] -> X
 // Checking a compact summary after inferring the guarded scheme is incomplete.
 :fixme // FIXME: The inferred curried scheme does not split the inner input into constructor cases.
 val summary: (Nodes -> Int) -> Nodes -> Int = step
+//│ @ctml-search calls=84 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ. {α ≤ ¬({β ≤ Stop, γ ≥ Int} ⟹ ⊥) ∨ ¬({β ≤ {tail: δ} ∧ Next} ⟹ ¬(δ → γ)), β ≤ ¬({γ ≥ Int} ⟹ ¬Stop) ∨ ¬({α ≤ δ → γ} ⟹ ¬({tail: δ} ∧ Next)), γ ≥ ({β ≤ Stop} ⟹ Int) ∧ ({α ≤ δ → γ, β ≤ {tail: δ} ∧ Next} ⟹ ⊥)} ⟹ α → β → γ ≤ (Nodes → Int) → Nodes → Int.
 //│ Typing error tree:
 //│   ∀α, β, γ, δ. {α ≤ ¬({β ≤ Stop, γ ≥ Int} ⟹ ⊥) ∨ ¬({β ≤ {tail: δ} ∧ Next} ⟹ ¬(δ → γ)), β ≤ ¬({γ ≥ Int} ⟹ ¬Stop) ∨ ¬({α ≤ δ → γ} ⟹ ¬({tail: δ} ∧ Next)), γ ≥ ({β ≤ Stop} ⟹ Int) ∧ ({α ≤ δ → γ, β ≤ {tail: δ} ∧ Next} ⟹ ⊥)} ⟹ α → β → γ ≤ (Nodes → Int) → Nodes → Int
@@ -60,13 +64,16 @@ val walk = fix[Nodes -> Int]((self: Nodes -> Int) => xs =>
   if (xs as Layer) is
     Stop() then 0
     Next(t) then (self as (Nodes -> Int))(t))
+//│ @ctml-search calls=1445 cuts=11
 //│ walk: Nodes → Int
 
 walk(Next(Next(Stop()))) as Int
+//│ @ctml-search calls=125 cuts=0
 //│ Int
 
 :te
 walk(Next(false))
+//│ @ctml-search calls=29 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Nodes → Int ≤ α → β.
 //│ Typing error tree:
 //│   Nodes → Int ≤ α → β
@@ -96,6 +103,7 @@ val badWalk = fix[Nodes -> Int]((self: Nodes -> Int) => xs =>
   if (xs as Layer) is
     Stop() then 0
     Next(t) then (self as (Nodes -> Int))(false))
+//│ @ctml-search calls=28 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Nodes → Int ≤ Bool → α.
 //│ Typing error tree:
 //│   Nodes → Int ≤ Bool → α
@@ -111,7 +119,9 @@ val badWalk = fix[Nodes -> Int]((self: Nodes -> Int) => xs =>
 data class LNil()
 /** A cell whose head may have any type. */
 data class LCons(head, tail)
+//│ @ctml-search calls=0 cuts=0
 //│ LNil: Unit → LNil
+//│ @ctml-search calls=94 cuts=0
 //│ LCons: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: β})
 
 /** Candidate list invariant that permits heterogeneous heads. */
@@ -129,6 +139,7 @@ val sumInts = fix[AnyList -> Int]((self: AnyList -> Int) => xs =>
     LCons(h, t) then
       if h is Int then h + (self as (AnyList -> Int))(t)
       else (self as (AnyList -> Int))(t))
+//│ @ctml-search calls=9142 cuts=142
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ. {δ ≤ ¬({α ≤ LNil, β ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ (({tail: γ ∧ (¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList))} ∧ LCons) ∧ {head: ⊤}) ∧ {head: δ ∧ (¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int))} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, β ≥ ({γ ≤ AnyList, δ ≤ Int} ⟹ Int) ∧ ({γ ≤ AnyList, δ ≤ ¬Int} ⟹ Int), γ ≤ ¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList)} ⟹ ¬(¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int))), γ ≤ ¬({α ≤ LNil, β ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ (({tail: γ ∧ (¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList))} ∧ LCons) ∧ {head: ⊤}) ∧ {head: δ ∧ (¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int))} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, β ≥ ({γ ≤ AnyList, δ ≤ Int} ⟹ Int) ∧ ({γ ≤ AnyList, δ ≤ ¬Int} ⟹ Int), δ ≤ ¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int)} ⟹ ¬(¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList))), α ≤ ¬({β ≥ Int} ⟹ ¬LNil) ∨ ¬({β ≥ ({γ ≤ AnyList, δ ≤ Int} ⟹ Int) ∧ ({γ ≤ AnyList, δ ≤ ¬Int} ⟹ Int), γ ≤ ¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList), δ ≤ ¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int)} ⟹ ¬((({tail: γ ∧ (¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList))} ∧ LCons) ∧ {head: ⊤}) ∧ {head: δ ∧ (¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int))} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil)), β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ (({tail: γ ∧ (¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList))} ∧ LCons) ∧ {head: ⊤}) ∧ {head: δ ∧ (¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int))} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, γ ≤ ¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList), δ ≤ ¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int)} ⟹ ({γ ≤ AnyList, δ ≤ Int} ⟹ Int) ∧ ({γ ≤ AnyList, δ ≤ ¬Int} ⟹ Int))} ⟹ α → β ≤ AnyLayer → ε.
 //│ Typing error tree:
 //│   ∀α, β, γ, δ. {δ ≤ ¬({α ≤ LNil, β ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ (({tail: γ ∧ (¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList))} ∧ LCons) ∧ {head: ⊤}) ∧ {head: δ ∧ (¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int))} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, β ≥ ({γ ≤ AnyList, δ ≤ Int} ⟹ Int) ∧ ({γ ≤ AnyList, δ ≤ ¬Int} ⟹ Int), γ ≤ ¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList)} ⟹ ¬(¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int))), γ ≤ ¬({α ≤ LNil, β ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ (({tail: γ ∧ (¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList))} ∧ LCons) ∧ {head: ⊤}) ∧ {head: δ ∧ (¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int))} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, β ≥ ({γ ≤ AnyList, δ ≤ Int} ⟹ Int) ∧ ({γ ≤ AnyList, δ ≤ ¬Int} ⟹ Int), δ ≤ ¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int)} ⟹ ¬(¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList))), α ≤ ¬({β ≥ Int} ⟹ ¬LNil) ∨ ¬({β ≥ ({γ ≤ AnyList, δ ≤ Int} ⟹ Int) ∧ ({γ ≤ AnyList, δ ≤ ¬Int} ⟹ Int), γ ≤ ¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList), δ ≤ ¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int)} ⟹ ¬((({tail: γ ∧ (¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList))} ∧ LCons) ∧ {head: ⊤}) ∧ {head: δ ∧ (¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int))} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil)), β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ (({tail: γ ∧ (¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList))} ∧ LCons) ∧ {head: ⊤}) ∧ {head: δ ∧ (¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int))} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, γ ≤ ¬({δ ≤ Int, β ≥ Int} ⟹ ¬AnyList) ∨ ¬({δ ≤ ¬Int, β ≥ Int} ⟹ ¬AnyList), δ ≤ ¬({γ ≤ AnyList, β ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≤ AnyList, β ≥ Int} ⟹ Int)} ⟹ ({γ ≤ AnyList, δ ≤ Int} ⟹ Int) ∧ ({γ ≤ AnyList, δ ≤ ¬Int} ⟹ Int))} ⟹ α → β ≤ AnyLayer → ε
@@ -169,14 +180,17 @@ val sumInts = fix[AnyList -> Int]((self: AnyList -> Int) => xs =>
 
 /** Infer local refinement independently of the recursive summary. */
 fun intOrZero(h) = if h is Int then h else 0
+//│ @ctml-search calls=729 cuts=0
 //│ intOrZero: ∀α, β. {β ≥ ({α ≤ Int} ⟹ α) ∧ ({α ≤ ¬Int} ⟹ Int), α ≤ ¬({β ≥ α} ⟹ ¬Int) ∨ ¬({β ≥ Int} ⟹ Int)} ⟹ α → β
 
 // The helper retains guarded result constraints when used without a summary.
+:ctml-budget 600000
 :fixme // FIXME: Guarded helper requirements are not discharged inside the recursive summary.
 val sumWithHelper = fix[AnyList -> Int]((self: AnyList -> Int) => xs =>
   if (xs as AnyLayer) is
     LNil() then 0
     LCons(h, t) then intOrZero(h) + (self as (AnyList -> Int))(t))
+//│ @ctml-search calls=69625 cuts=162
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ. {δ ≤ ¬({α ≤ LNil, β ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ (({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, β ≥ Int, γ ≤ ((¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({δ ≥ γ} ⟹ ¬Int) ∨ ¬({δ ≥ Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int)) ∧ (¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int), δ ≥ ({γ ≤ Int} ⟹ γ) ∧ ({γ ≤ ¬Int} ⟹ Int)} ⟹ ¬Int), γ ≤ ¬({α ≤ LNil, β ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ (({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, β ≥ Int, δ ≥ ({γ ≤ Int} ⟹ γ) ∧ ({γ ≤ ¬Int} ⟹ Int), δ ≤ Int} ⟹ ¬(((¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({δ ≥ γ} ⟹ ¬Int) ∨ ¬({δ ≥ Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int)) ∧ (¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int))), α ≤ ¬({β ≥ Int} ⟹ ¬LNil) ∨ ¬({β ≥ Int, γ ≤ ((¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({δ ≥ γ} ⟹ ¬Int) ∨ ¬({δ ≥ Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int)) ∧ (¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int), δ ≥ ({γ ≤ Int} ⟹ γ) ∧ ({γ ≤ ¬Int} ⟹ Int), δ ≤ Int} ⟹ ¬((({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil)), δ ≥ ({α ≤ LNil, β ≥ Int} ⟹ ⊥) ∧ ({α ≤ (({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, β ≥ Int, γ ≤ ((¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({δ ≥ γ} ⟹ ¬Int) ∨ ¬({δ ≥ Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int)) ∧ (¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int), δ ≤ Int} ⟹ ({γ ≤ Int} ⟹ γ) ∧ ({γ ≤ ¬Int} ⟹ Int)), β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ (({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, γ ≤ ((¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({δ ≥ γ} ⟹ ¬Int) ∨ ¬({δ ≥ Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int)) ∧ (¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int), δ ≥ ({γ ≤ Int} ⟹ γ) ∧ ({γ ≤ ¬Int} ⟹ Int), δ ≤ Int} ⟹ Int)} ⟹ α → β ≤ AnyLayer → ε.
 //│ Typing error tree:
 //│   ∀α, β, γ, δ. {δ ≤ ¬({α ≤ LNil, β ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ (({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, β ≥ Int, γ ≤ ((¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({δ ≥ γ} ⟹ ¬Int) ∨ ¬({δ ≥ Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int)) ∧ (¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int), δ ≥ ({γ ≤ Int} ⟹ γ) ∧ ({γ ≤ ¬Int} ⟹ Int)} ⟹ ¬Int), γ ≤ ¬({α ≤ LNil, β ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ (({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, β ≥ Int, δ ≥ ({γ ≤ Int} ⟹ γ) ∧ ({γ ≤ ¬Int} ⟹ Int), δ ≤ Int} ⟹ ¬(((¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({δ ≥ γ} ⟹ ¬Int) ∨ ¬({δ ≥ Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int)) ∧ (¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int))), α ≤ ¬({β ≥ Int} ⟹ ¬LNil) ∨ ¬({β ≥ Int, γ ≤ ((¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({δ ≥ γ} ⟹ ¬Int) ∨ ¬({δ ≥ Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int)) ∧ (¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int), δ ≥ ({γ ≤ Int} ⟹ γ) ∧ ({γ ≤ ¬Int} ⟹ Int), δ ≤ Int} ⟹ ¬((({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil)), δ ≥ ({α ≤ LNil, β ≥ Int} ⟹ ⊥) ∧ ({α ≤ (({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, β ≥ Int, γ ≤ ((¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({δ ≥ γ} ⟹ ¬Int) ∨ ¬({δ ≥ Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int)) ∧ (¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int), δ ≤ Int} ⟹ ({γ ≤ Int} ⟹ γ) ∧ ({γ ≤ ¬Int} ⟹ Int)), β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ (({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, γ ≤ ((¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({δ ≥ γ} ⟹ ¬Int) ∨ ¬({δ ≥ Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int)) ∧ (¬({γ ≤ Int} ⟹ ¬Int) ∨ ¬({γ ≤ ¬Int} ⟹ Int)) ∧ (¬({γ ≤ ¬Int} ⟹ Int) ∨ Int), δ ≥ ({γ ≤ Int} ⟹ γ) ∧ ({γ ≤ ¬Int} ⟹ Int), δ ≤ Int} ⟹ Int)} ⟹ α → β ≤ AnyLayer → ε
@@ -239,6 +253,7 @@ val sumWithHelper = fix[AnyList -> Int]((self: AnyList -> Int) => xs =>
 
 /** Validate a nonrecursive summary before composing it with the recursive summary. */
 val checkedIntOrZero: Top -> Int = intOrZero
+//│ @ctml-search calls=1061 cuts=0
 //│ checkedIntOrZero: ⊤ → Int
 
 /** Compose checked summaries without retaining the helper's guarded result scheme. */
@@ -246,9 +261,11 @@ val sumWithCheckedHelper = fix[AnyList -> Int]((self: AnyList -> Int) => xs =>
   if (xs as AnyLayer) is
     LNil() then 0
     LCons(h, t) then checkedIntOrZero(h) + (self as (AnyList -> Int))(t))
+//│ @ctml-search calls=2296 cuts=5
 //│ sumWithCheckedHelper: AnyList → Int
 
 sumWithCheckedHelper(LCons(1, LCons("skip", LNil()))) as Int
+//│ @ctml-search calls=206 cuts=0
 //│ Int
 
 // The summary must not justify an operation on an unrefined head.
@@ -257,6 +274,7 @@ val badSum = fix[AnyList -> Int]((self: AnyList -> Int) => xs =>
   if (xs as AnyLayer) is
     LNil() then 0
     LCons(h, t) then h + (self as (AnyList -> Int))(t))
+//│ @ctml-search calls=2126 cuts=21
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {α ≤ ¬({β ≥ Int} ⟹ ¬LNil) ∨ ¬({β ≥ Int} ⟹ ¬((({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: Int} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil)), β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ (({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: Int} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ Int)} ⟹ α → β ≤ AnyLayer → γ.
 //│ Typing error tree:
 //│   ∀α, β. {α ≤ ¬({β ≥ Int} ⟹ ¬LNil) ∨ ¬({β ≥ Int} ⟹ ¬((({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: Int} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil)), β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ (({tail: AnyList} ∧ LCons) ∧ {head: ⊤}) ∧ {head: Int} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ Int)} ⟹ α → β ≤ AnyLayer → γ

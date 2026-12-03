@@ -3,112 +3,141 @@
 // Definitions, lambdas, and declared function types retain their empty parameter lists.
 
 fun answer() = 42
+//│ @ctml-search calls=0 cuts=0
 //│ answer: Unit → Int
 
 answer()
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 val thunk = () => "hello"
+//│ @ctml-search calls=0 cuts=0
 //│ thunk: Unit → Str
 
 thunk()
+//│ @ctml-search calls=5 cuts=0
 //│ Str
 
 val typed: () -> Int = () => 1
+//│ @ctml-search calls=1 cuts=0
 //│ typed: Unit → Int
 
 typed()
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 fun annotated(): Int = 1
+//│ @ctml-search calls=1 cuts=0
 //│ annotated: Unit → Int
 
 annotated()
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 declare fun source(): Int
 //│ source: Unit → Int
 
 source()
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 declare fun declared: () -> Str
 //│ declared: Unit → Str
 
 declared()
+//│ @ctml-search calls=5 cuts=0
 //│ Str
 
 // Empty parameter lists are preserved at every position in a curried declaration.
 
 fun before()(x) = x
+//│ @ctml-search calls=10 cuts=0
 //│ before: ∀α. Unit → α → α
 
 before()(1)
+//│ @ctml-search calls=22 cuts=0
 //│ Int
 
 fun after(x)() = x
+//│ @ctml-search calls=6 cuts=0
 //│ after: ∀α. α → Unit → α
 
 after("hello")()
+//│ @ctml-search calls=19 cuts=0
 //│ Str
 
 fun twice()() = true
+//│ @ctml-search calls=0 cuts=0
 //│ twice: Unit → Unit → Bool
 
 twice()()
+//│ @ctml-search calls=12 cuts=0
 //│ Bool
 
 declare fun curried()(x: Int)(): Str
 //│ curried: Unit → Int → Unit → Str
 
 curried()(1)()
+//│ @ctml-search calls=19 cuts=0
 //│ Str
 
 // A nullary function remains first-class and can close over polymorphic arguments.
 
 fun force(f) = f()
+//│ @ctml-search calls=9 cuts=0
 //│ force: ∀α. (Unit → α) → α
 
 force(thunk)
+//│ @ctml-search calls=18 cuts=0
 //│ Str
 
 fun delay(x) = () => x
+//│ @ctml-search calls=6 cuts=0
 //│ delay: ∀α. α → Unit → α
 
 delay(1)()
+//│ @ctml-search calls=19 cuts=0
 //│ Int
 
 delay("hello")()
+//│ @ctml-search calls=19 cuts=0
 //│ Str
 
 // Empty calls use a unit value without capturing a binding named unit.
 
 fun shadow(unit) = (() => unit)()
+//│ @ctml-search calls=14 cuts=0
 //│ shadow: ∀α. α → α
 
 shadow(1)
+//│ @ctml-search calls=16 cuts=0
 //│ Int
 
 // Recursive nullary functions retain their function layer.
 
 fun loop() = loop()
+//│ @ctml-search calls=41 cuts=0
 //│ loop: Unit → ⊥
 
 loop()
+//│ @ctml-search calls=3 cuts=0
 //│ ⊥
 
 // Definitions without parameter lists remain values in CTML.
 
 val value = 42
+//│ @ctml-search calls=0 cuts=0
 //│ value: Int
 
 value
+//│ @ctml-search calls=0 cuts=0
 //│ Int
 
 // Bodies and result annotations are checked, and non-functions cannot be called.
 
 :te
 val bad: () -> Int = () => "hello"
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Unit → Str ≤ Unit → Int.
 //│ Typing error tree:
 //│   Unit → Str ≤ Unit → Int
@@ -116,12 +145,14 @@ val bad: () -> Int = () => "hello"
 
 :te
 fun badResult(): Int = "hello"
+//│ @ctml-search calls=1 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Str ≤ Int.
 //│ Typing error tree:
 //│   Str ≤ Int
 
 :te
 (() => 1 + "hello")()
+//│ @ctml-search calls=8 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -130,6 +161,7 @@ fun badResult(): Int = "hello"
 
 :te
 answer("hello")
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Unit → Int ≤ Str → α.
 //│ Typing error tree:
 //│   Unit → Int ≤ Str → α
@@ -137,12 +169,14 @@ answer("hello")
 
 :te
 value()
+//│ @ctml-search calls=1 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int ≤ Unit → α.
 //│ Typing error tree:
 //│   Int ≤ Unit → α
 
 :te
 answer + 1
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int → Int ≤ (Unit → Int) → α.
 //│ Typing error tree:
 //│   Int → Int → Int ≤ (Unit → Int) → α
@@ -151,25 +185,31 @@ answer + 1
 // Constraints from a captured variable remain part of the enclosing function's type.
 
 fun captured(x) = () => x + 1
+//│ @ctml-search calls=20 cuts=0
 //│ captured: Int → Unit → Int
 
 captured(1)()
+//│ @ctml-search calls=12 cuts=0
 //│ Int
 
 :te
 captured("hello")()
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Unit → Int ≤ Str → α.
 //│ Typing error tree:
 //│   Int → Unit → Int ≤ Str → α
 //│     Str ≤ Int
 
 fun refined(x) = if x is Int then (() => x + 1)() else 0
+//│ @ctml-search calls=227 cuts=0
 //│ refined: ∀α. α → (({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int))
 
 refined(1)
+//│ @ctml-search calls=14 cuts=0
 //│ Int
 
 refined("hello")
+//│ @ctml-search calls=12 cuts=0
 //│ Int
 
 // Type parameters scope over every parameter list of a declaration.
@@ -178,7 +218,9 @@ declare fun generic[A]()(x: A): A
 //│ generic: ∀A. Unit → A → A
 
 generic()(1)
+//│ @ctml-search calls=22 cuts=0
 //│ Int
 
 generic()("hello")
+//│ @ctml-search calls=22 cuts=0
 //│ Str

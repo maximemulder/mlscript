@@ -11,28 +11,34 @@ fun g(us, vs) =
     if v3 == 0 then [u3, [u1, u2]]
     else if quotRem(u3, v3) is [q, r] then
       g([v1, [v2, v3]], [u1 - (q * v1), [u2 - (q * v2), r]])
+//│ @ctml-search calls=1953 cuts=0
 //│ g: ⟨Int, ⟨Int, Int⟩⟩ → ⟨Int, ⟨Int, Int⟩⟩ → ⟨Int, ⟨Int, Int⟩⟩
 
 fun gcdE(x, y) =
   if x == 0 then [y, [0, 1]]
   else g([1, [0, x]], [0, [1, y]])
+//│ @ctml-search calls=107 cuts=0
 //│ gcdE: Int → Int → ⟨Int, ⟨Int, Int⟩⟩
 
 // Both the base case and recursive entry accept integers and return an integer triple.
 
 gcdE(0, 12) as [Int, [Int, Int]]
+//│ @ctml-search calls=15 cuts=0
 //│ ⟨Int, ⟨Int, Int⟩⟩
 
 gcdE(30, 12) as [Int, [Int, Int]]
+//│ @ctml-search calls=15 cuts=0
 //│ ⟨Int, ⟨Int, Int⟩⟩
 
 // Imported projections retain independent component types and polymorphic uses.
 
 [fst([1, "hello"]), snd([true, "hello"])] as [Int, Str]
+//│ @ctml-search calls=39 cuts=0
 //│ ⟨Int, Str⟩
 
 :te
 fst(["hello", 1]) as Int
+//│ @ctml-search calls=18 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
 //│ Typing error tree:
 //│   α ≤ Int
@@ -42,6 +48,7 @@ fst(["hello", 1]) as Int
 
 :te
 gcdE("hello", 12)
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int → ⟨Int, ⟨Int, Int⟩⟩ ≤ Str → α.
 //│ Typing error tree:
 //│   Int → Int → ⟨Int, ⟨Int, Int⟩⟩ ≤ Str → α
@@ -49,6 +56,7 @@ gcdE("hello", 12)
 
 :te
 gcdE(30, 12) as [Int, [Int, Str]]
+//│ @ctml-search calls=18 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ ⟨Int, ⟨Int, Str⟩⟩.
 //│ Typing error tree:
 //│   α ≤ ⟨Int, ⟨Int, Str⟩⟩
@@ -56,15 +64,16 @@ gcdE(30, 12) as [Int, [Int, Str]]
 //│       ⟨Int, Int⟩ ≤ ⟨Int, Str⟩
 //│         Int ≤ Str
 
-:ctml-parse-only // FIXME: Inferring the unannotated max_ definition alone exceeds the diff-test time limit.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Source maximum is partial on empty lists and compares successive candidates. */
 fun max_(ls) = if ls is
   LCons(x, LNil()) then x
   LCons(x, LCons(y, xs)) then
     if x < y then max_(LCons(y, xs)) else max_(LCons(x, xs))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=243
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The driver depends on max_ and its nested comprehension; both inference paths time out.
+:fixme // FIXME: max_ has no inferred type.
 /** Source driver enumerates the Cartesian product before computing and reducing GCD triples. */
 fun test(d) =
   let ns = enumFromTo(5000, 5000 + d)
@@ -79,12 +88,18 @@ fun test(d) =
   let tripls = map(p => if p is [x, y] then [x, [y, gcdE(x, y)]], lscomp1(ns))
   let rs = map(p => if p is [d1, [d2, [gg, [u, v]]]] then abs(gg + u + v), tripls)
   max_(rs)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'max_' has no type.
 
-:ctml-parse-only // FIXME: These source entry points depend on the unchecked driver.
+:fixme // FIXME: test has no inferred type.
 fun testGcd_nofib(x) = test(x)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'test' has no type.
+
+:fixme // FIXME: testGcd_nofib has no inferred type.
 fun main() = testGcd_nofib(40)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testGcd_nofib' has no type.
 
 // Independent checks of the driver's tuple-mapping stages use the trusted map contract.
 /** Diagnostic result type for the driver's integer score list. */
@@ -93,13 +108,16 @@ type ScoreList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
 
 val sampleTriples = map(p => if p is [x, y] then [x, [y, gcdE(x, y)]],
   LCons([5000, 10000], LNil()))
+//│ @ctml-search calls=461 cuts=0
 //│ sampleTriples: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ {tail: Y})} ⟹ Y
 
 map(p => if p is [d1, [d2, [gg, [u, v]]]] then abs(gg + u + v), sampleTriples) as ScoreList
+//│ @ctml-search calls=1376 cuts=0
 //│ ScoreList
 
 :te
 map(p => if p is [x, y] then [x, [y, gcdE(x, y)]], LCons(["bad", 10000], LNil()))
+//│ @ctml-search calls=205 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
 //│ Typing error tree:
 //│   α ≤ β → γ
@@ -134,7 +152,7 @@ map(p => if p is [x, y] then [x, [y, gcdE(x, y)]], LCons(["bad", 10000], LNil())
 //│                         ι ≤ ⊥
 //│                           LNil ≤ ⊥
 
-:ctml-parse-only // FIXME: Inferring the nested comprehension alone exceeds the 25-second test limit.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Diagnostic extraction of the driver's nested comprehension, without its maximum dependency. */
 fun cartesian(ns, ms) =
   fun lscomp1(p1) = if p1 is
@@ -145,4 +163,5 @@ fun cartesian(ns, ms) =
         LCons(h2, t2) then LCons([h1, h2], lscomp2(t2))
       lscomp2(ms)
   lscomp1(ns)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls

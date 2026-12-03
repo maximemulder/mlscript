@@ -6,16 +6,20 @@ fun baz: (Int -> Int -> Int) & (Str -> Str -> Str)
 //│ baz: (Int → Int → Int) ∧ (Str → Str → Str)
 
 baz(1, 2)
+//│ @ctml-search calls=21 cuts=0
 //│ Int
 
 baz("Hello", "World")
+//│ @ctml-search calls=21 cuts=0
 //│ Str
 
 baz(bot, bot)
+//│ @ctml-search calls=44 cuts=0
 //│ ⊥
 
 :te
 baz(1, "World")
+//│ @ctml-search calls=17 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -24,6 +28,7 @@ baz(1, "World")
 
 :te
 baz(1, top)
+//│ @ctml-search calls=17 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ ⊤ → β.
 //│ Typing error tree:
 //│   α ≤ ⊤ → β
@@ -38,17 +43,21 @@ baz(1, top)
 // either branch order.
 fun foo(a) =
   [a as Int, if true then "hi" else a]
+//│ @ctml-search calls=70 cuts=0
 //│ foo: ∀α. {α ≤ Int} ⟹ α → ⟨Int, α ∨ Str⟩
 
 fun bar(a) =
   [a as Int, if true then a else "hi"]
+//│ @ctml-search calls=74 cuts=0
 //│ bar: ∀α. {α ≤ Int} ⟹ α → ⟨Int, α ∨ Str⟩
 
 foo(1)
+//│ @ctml-search calls=17 cuts=0
 //│ ⟨Int, Int ∨ Str⟩
 
 :te
 foo("hi")
+//│ @ctml-search calls=10 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Int} ⟹ α → ⟨Int, α ∨ Str⟩ ≤ Str → β.
 //│ Typing error tree:
 //│   ∀α. {α ≤ Int} ⟹ α → ⟨Int, α ∨ Str⟩ ≤ Str → β

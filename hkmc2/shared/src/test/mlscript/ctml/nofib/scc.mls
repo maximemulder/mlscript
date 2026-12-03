@@ -8,18 +8,20 @@
 
 /** Reverse a directed edge. */
 fun swap(edge) = if edge is [from, to] then [to, from]
+//│ @ctml-search calls=90 cuts=0
 //│ swap: ∀α, β. ⟨α, β⟩ → ⟨β, α⟩
 
-:ctml-parse-only // FIXME: Inference exceeds a 20000-call diagnostic budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Collect the targets of outgoing edges in their original order. */
 fun new_range(edges, vertex) = if edges is
   LNil() then LNil()
   LCons([from, to], rest) and
     from == vertex then LCons(to, new_range(rest, vertex))
     else new_range(rest, vertex)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=8
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Inference exceeds a 20000-call budget with inList and append.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Visit each reachable vertex once and collect vertices in reverse finishing order. */
 fun dfs(r, state, vertices) = if state is [visited, order] and
   vertices is
@@ -28,9 +30,10 @@ fun dfs(r, state, vertices) = if state is [visited, order] and
       inList(x, visited) then dfs(r, [visited, order], rest)
       dfs(r, [LCons(x, visited), LNil()], r(x)) is [visited_, order_] then
         dfs(r, [visited_, append(LCons(x, order_), order)], rest)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The first depth-first traversal is translation-only.
+:fixme // FIXME: dfs has no inferred type.
 /** Run depth-first searches in order, collecting one component per unvisited root. */
 fun span_tree(r, state, vertices) = if state is [visited, components] and
   vertices is
@@ -39,16 +42,18 @@ fun span_tree(r, state, vertices) = if state is [visited, components] and
       inList(x, visited) then span_tree(r, [visited, components], rest)
       dfs(r, [LCons(x, visited), LNil()], r(x)) is [visited_, order_] then
         span_tree(r, [visited_, LCons(LCons(x, order_), components)], rest)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=302 cuts=0
+//│ ═══[TYPE ERROR] Variable 'dfs' has no type.
 
-:ctml-parse-only // FIXME: Neighbor lookup and both traversals are translation-only.
+:fixme // FIXME: span_tree has no inferred type.
 /** Traverse the transposed graph in the first search's reverse finishing order. */
 fun stronglyConnComp(edges, vertices) = snd(span_tree(
   x => new_range(map(swap, edges), x),
   [LNil(), LNil()],
   snd(dfs(x => new_range(edges, x), [LNil(), LNil()], vertices))
 ))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'span_tree' has no type.
 
 /** Construct the source benchmark's vertices and edges in traversal order. */
 fun sccInput() =
@@ -64,14 +69,17 @@ fun sccInput() =
     LCons([d, c], LCons([f, a], LCons([f, g], LCons([f, h],
       LCons([g, f], LCons([h, g], LNil()))))))))))
   [edges, vertices]
+//│ @ctml-search calls=11008 cuts=0
 //│ sccInput: Unit → ⟨(LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}}}}}}, (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}}}}⟩
 
 // Distinct endpoint types check that swap reverses their positions.
 swap([1, "target"]) as [Str, Int]
+//│ @ctml-search calls=21 cuts=0
 //│ ⟨Str, Int⟩
 
 :te
 swap(1)
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. ⟨α, β⟩ → ⟨β, α⟩ ≤ Int → γ.
 //│ Typing error tree:
 //│   ∀α, β. ⟨α, β⟩ → ⟨β, α⟩ ≤ Int → γ
@@ -84,15 +92,18 @@ type SccEdges = [X restricts (LNil | (LCons & {head: [Int, Int]} & {tail: X}))] 
 
 // Check the transposition step using the prelude's trusted map contract.
 map(swap, fst(sccInput())) as SccEdges
+//│ @ctml-search calls=912 cuts=0
 //│ SccEdges
 
-:ctml-parse-only // FIXME: The component search is translation-only.
+:fixme // FIXME: stronglyConnComp has no inferred type.
 /** Run the fixed source graph, whose input parameter is unused. */
 fun testScc_nofib(_input) = if sccInput() is [edges, vertices] then
   stronglyConnComp(edges, vertices)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'stronglyConnComp' has no type.
 
-:ctml-parse-only // FIXME: The component list has no checked source-format toString method.
+:fixme // FIXME: testScc_nofib has no inferred type.
 /** Render the components for the source benchmark input. */
 fun main() = testScc_nofib(0).toString()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testScc_nofib' has no type.

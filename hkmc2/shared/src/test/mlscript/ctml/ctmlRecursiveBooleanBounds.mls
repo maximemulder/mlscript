@@ -4,10 +4,12 @@
 type Negative = [X restricts ~X] -> X
 Negative == Top
 //│ Negative = ∀X. {X ≥ ¬X} ⟹ X
+//│ @ctml-search calls=6 cuts=0
 //│ OK
 
 :te
 Negative <:< ~Negative
+//│ @ctml-search calls=10 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Negative ≤ ¬Negative.
 //│ Typing error tree:
 //│   Negative ≤ ¬Negative
@@ -19,6 +21,7 @@ Negative <:< ~Negative
 // A negated universal can be opened directly on the right when the alias is expanded.
 :te
 ([X restricts ~X] -> X) <:< ~([X restricts ~X] -> X)
+//│ @ctml-search calls=21 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀X. {X ≥ ¬X} ⟹ X ≤ ¬(∀X. {X ≥ ¬X} ⟹ X).
 //│ Typing error tree:
 //│   ∀X. {X ≥ ¬X} ⟹ X ≤ ¬(∀X. {X ≥ ¬X} ⟹ X)
@@ -34,6 +37,7 @@ Negative <:< ~Negative
 
 :te
 val invalidNegative = (x: Negative) => (x as ~Negative)
+//│ @ctml-search calls=31 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ¬Negative → ¬Negative ≤ Negative → ⊤.
 //│ Typing error tree:
 //│   ¬Negative → ¬Negative ≤ Negative → ⊤
@@ -47,6 +51,7 @@ val invalidNegative = (x: Negative) => (x as ~Negative)
 
 :te
 Negative <:< ~Negative
+//│ @ctml-search calls=10 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Negative ≤ ¬Negative.
 //│ Typing error tree:
 //│   Negative ≤ ¬Negative
@@ -61,19 +66,25 @@ A <:< ([A <:< (~A | Int)] => Int)
 Int <:< ([(~A & Int) <:< A] => A)
 A <:< ([A <:< (A & Int)] => Int)
 Int <:< ([(A | Int) <:< A] => A)
+//│ @ctml-search calls=3 cuts=0
 //│ OK
+//│ @ctml-search calls=3 cuts=0
 //│ OK
+//│ @ctml-search calls=3 cuts=0
 //│ OK
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 // A negative self occurrence in a carrier does not admit an arbitrary recursive unfolding.
 type OutsideInt = [X restricts (~X & ~Int)] -> X
 OutsideInt == ~Int
 //│ OutsideInt = ∀X. {X ≥ ¬X ∧ ¬Int} ⟹ X
+//│ @ctml-search calls=8 cuts=0
 //│ OK
 
 :te
 OutsideInt <:< Int
+//│ @ctml-search calls=12 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment OutsideInt ≤ Int.
 //│ Typing error tree:
 //│   OutsideInt ≤ Int
@@ -86,6 +97,9 @@ OutsideInt <:< Int
 val id = x => x
 id(1) as Int
 id("a") as Str
+//│ @ctml-search calls=6 cuts=0
 //│ id: ∀α. α → α
+//│ @ctml-search calls=15 cuts=0
 //│ Int
+//│ @ctml-search calls=15 cuts=0
 //│ Str

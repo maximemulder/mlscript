@@ -5,11 +5,14 @@ type IntLike = [X restricts Int] -> X
 IntLike == Int
 IntLike <:< (Int | Str)
 //│ IntLike = ∀X. {X ≥ Int} ⟹ X
+//│ @ctml-search calls=8 cuts=0
 //│ OK
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 :te
 IntLike <:< Str
+//│ @ctml-search calls=9 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment IntLike ≤ Str.
 //│ Typing error tree:
 //│   IntLike ≤ Str
@@ -22,10 +25,12 @@ IntLike <:< Str
 type Both = [X restricts Int] -> ([Str <:< X] => X)
 Both == (Int | Str)
 //│ Both = ∀X. {X ≥ Int, Str ≤ X} ⟹ X
+//│ @ctml-search calls=14 cuts=0
 //│ OK
 
 :te
 Both <:< Int
+//│ @ctml-search calls=17 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Both ≤ Int.
 //│ Typing error tree:
 //│   Both ≤ Int
@@ -42,10 +47,12 @@ type B
 type Carrier = [X restricts A] -> X
 Carrier <:< ([A <:< B] => B)
 //│ Carrier = ∀X. {X ≥ A} ⟹ X
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 :te
 Carrier <:< B
+//│ @ctml-search calls=15 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Carrier ≤ B.
 //│ Typing error tree:
 //│   Carrier ≤ B
@@ -59,6 +66,7 @@ Carrier <:< B
 // Repeating a target witness cannot justify a circular proof through rigid bounds.
 :te
 Carrier <:< ([A <:< Carrier] => Str)
+//│ @ctml-search calls=26 cuts=1
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
 
 // Substituting the free Y for X must rename the inner binder Y.
@@ -66,14 +74,17 @@ type Y
 type Capture = [X restricts ([Y] -> Y -> X)] -> X
 Capture <:< ([Y >:> ([Z] -> Z -> Y)] => Y)
 //│ Capture = ∀X. {X ≥ ∀Y. Y → X} ⟹ X
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 // A binder that shadows the substituted variable keeps its own occurrences.
 ([X restricts ([X] -> X -> X)] -> X) == ([Z] -> Z -> Z)
+//│ @ctml-search calls=6 cuts=0
 //│ OK
 
 // A failed target witness leaves other instances available; X = Bot proves this judgment.
 ([X extends Int] -> X) <:< Str
+//│ @ctml-search calls=11 cuts=0
 //│ OK
 
 // A negative recursive occurrence has no general unfold law. The target attempt must prove
@@ -83,6 +94,7 @@ type Negative = [X restricts ~X] -> X
 
 :te
 Negative <:< ~Negative
+//│ @ctml-search calls=10 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Negative ≤ ¬Negative.
 //│ Typing error tree:
 //│   Negative ≤ ¬Negative

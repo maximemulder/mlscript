@@ -5,39 +5,44 @@
 // Source: hkmc2/shared/src/test/mlscript-compile/nofib/eliza.mls.
 // The response tables and session state use strict lists, pairs, and delayed response streams.
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Map a strict list into a lazy stream, applying f only when a cell is forced. */
 fun lzMap(f, ls) = delay(() =>
   if ls is
     LNil() then LzNil()
     LCons(h, t) then LzCons(f(h), lzMap(f, t))
 )
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Delay the prefix and force the continuation to obtain a handle when the prefix ends. */
 fun appendLz(xs, next) = if xs is
   LNil() then force(next)
   LCons(h, t) then delay(() => LzCons(h, appendLz(t, next)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The append with a delayed continuation is translation-only.
+:fixme // FIXME: appendLz has no inferred type.
 /** Cycle through the responses in order. */
 fun cycle(xs) = appendLz(xs, delay(() => cycle(xs)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'appendLz' has no type.
 
 /** Test whether the character is an ordinary space. */
 fun isSpace(c) = c === " "
+//│ @ctml-search calls=12 cuts=0
 //│ isSpace: ⊤ → Bool
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Skip spaces and split a character list into words. */
 fun words(s) = if leaveWhile(isSpace, s) is
   LNil() then LNil()
   LCons(h, t) and break_(isSpace, LCons(h, t)) is [w, rest] then LCons(w, words(rest))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Join words with one space between consecutive entries. */
 fun unwords(ws) =
   /** Prepend a separator before each remaining word. */
@@ -47,12 +52,14 @@ fun unwords(ws) =
   if ws is
     LNil() then LNil()
     LCons(w, t) then append(w, go(t))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=18
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Test whether forcing the stream produces an empty node. */
 fun nullLz(ls) = if force(ls) is
   LzNil() then true
   LzCons(_, _) then false
+//│ @ctml-search calls=1379 cuts=3
 //│ nullLz: ∀α. {α ≤ LzNil ∨ ((LzCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ (Delayed ∧ {resume: Unit → α}) → (({α ≤ LzNil} ⟹ Bool) ∧ ({α ≤ (LzCons ∧ {head: ⊤}) ∧ {tail: ⊤}} ⟹ Bool))
 
 /** Trim spaces and punctuation from both ends of the input. */
@@ -60,13 +67,16 @@ fun trim(ls) =
   /** Discard trailing punctuation until a retained character is seen. */
   fun cons(x, xs) = if inList(x, nofibStringToList(" .!?,")) and null_(xs) then LNil() else LCons(x, xs)
   foldr(cons, LNil(), leaveWhile(x => inList(x, nofibStringToList(" .!?,")), ls))
+//│ @ctml-search calls=2510 cuts=0
 //│ trim: LNil → LNil
 
 trim(LNil()) as LNil
+//│ @ctml-search calls=15 cuts=0
 //│ LNil
 
 :fixme // FIXME: The inferred trim accepts only the empty list.
 trim(LCons("a", LNil()))
+//│ @ctml-search calls=36 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment LNil → LNil ≤ α → β.
 //│ Typing error tree:
 //│   LNil → LNil ≤ α → β
@@ -86,26 +96,31 @@ trim(LCons("a", LNil()))
 // A repeated input hits a match error in the source. Keep that pattern for the inference port.
 /** Take the next repeated-input response and advance its cursor. */
 fun repeated(kt_rp) = if kt_rp is [kt, LCons(r, rp)] then [r, [kt, rp]]
+//│ @ctml-search calls=561 cuts=0
 //│ repeated: ∀α, β, γ. ⟨α, ({tail: γ} ∧ {head: β}) ∧ LCons⟩ → ⟨β, ⟨α, γ⟩⟩
 
 /** Replace the keyword table, keeping the repeated-input cursor. */
 fun newKeyTab(kt_, kt_rp) = if kt_rp is [kt, rp] then [kt_, rp]
+//│ @ctml-search calls=82 cuts=0
 //│ newKeyTab: ∀α, β. α → ⟨⊤, β⟩ → ⟨α, β⟩
 
 /** Extract the keyword table from the session state. */
 fun keyTabOf(kt_rp) = if kt_rp is [kt, rp] then kt
+//│ @ctml-search calls=93 cuts=0
 //│ keyTabOf: ∀α. ⟨α, ⊤⟩ → α
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Fill a template that starts with a question mark or period. */
 fun makeResponse(cs, us) = if cs is
   LCons(c, t) and (c === "?" || c === ".") then
     append(t, LCons(" ", append(us, LCons(c, LNil()))))
   else cs
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Right-associative strict list construction for the source tables. */
 fun (::)(head, tail) = LCons(head, tail)
+//│ @ctml-search calls=128 cuts=0
 //│ ::: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: β})
 
 /** The repeated-input messages in source order. */
@@ -115,9 +130,11 @@ val repeatMsgs =
   nofibStringToList("Come, come, elucidate your thoughts.") ::
   nofibStringToList("Please don't repeat yourself!") ::
   LNil()
+//│ @ctml-search calls=725 cuts=0
 //│ repeatMsgs: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: LNil}}}}
 
-:ctml-parse-only // FIXME: Inference for the response table exhausts bounded search.
+:ctml-budget 1000
+:fixme // FIXME: Inference exhausts the solver budget.
 /** The source keyword templates, in priority order, ending with the fallback. */
 val respMsgs =
   let canYou = nofibStringToList("?Don_t you believe that I can") ::
@@ -299,9 +316,10 @@ val respMsgs =
   [nofibStringToList("FRIEND"), friend] ::
   [LNil(), nokeyMsgs] ::
   LNil()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=1001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 1000 solver calls
 
-:ctml-parse-only // FIXME: Keyword splitting and response cycling are translation-only.
+:fixme // FIXME: respMsgs has no inferred type.
 /** Split keyword phrases and start an independent response cycle for each entry. */
 val initial =
   /** Prepare all keyword entries in order. */
@@ -309,9 +327,10 @@ val initial =
     LNil() then LNil()
     LCons([k, rs], t) then LCons([words(k), cycle(rs)], lscomp(t))
   [lscomp(respMsgs), cycle(repeatMsgs)]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'respMsgs' has no type.
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Test a strict prefix against a delayed list of words. */
 fun prefix(xxs, yys) = if xxs is
   LNil() then true
@@ -319,22 +338,25 @@ fun prefix(xxs, yys) = if xxs is
     if force(yys) is
       LzNil() then false
       LzCons(y, ys) then listEq(x, y) && prefix(xs, ys)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=362
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Inference exceeds the 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Lazily enumerate all nonempty suffixes of a strict list. */
 fun tails(xs) = delay(() =>
   if xs is
     LNil() then LzNil()
     LCons(_, t) then LzCons(xs, tails(t))
 )
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=9
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Convert a whole word to uppercase. */
 fun ucase(ls) = map(toUpper, ls)
+//│ @ctml-search calls=340 cuts=0
 //│ ucase: ∀α, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y}), α ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y
 
-:ctml-parse-only // FIXME: The recursive substitution table exhausts the test limit.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** The word substitutions, with the reversible pairs in both directions. */
 val conjugates =
   let oneways = LCons([nofibStringToList("me"), nofibStringToList("you")], LNil())
@@ -352,9 +374,10 @@ val conjugates =
     LNil() then LNil()
     LCons([x, y], t) then LCons(LCons([x, y], LCons([y, x], LNil())), lscomp(t))
   prepare(append(oneways, concat(lscomp(bothways))))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=60
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The substitution table and word join are translation-only.
+:fixme // FIXME: unwords has no inferred type.
 /** Substitute words from the user's phrase and join them into a template suffix. */
 fun conjug(d, w) =
   /** Use the whole input if the phrase after the keyword is empty. */
@@ -376,16 +399,18 @@ fun conjug(d, w) =
       else LCons(x, xs)
     foldr(cons, LNil(), ls)
   unwords(trailingI(map(conj, maybe(d, w))))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'unwords' has no type.
 
-:ctml-parse-only // FIXME: The branch depends on translation-only conjugation and lazy traversals.
+:fixme // FIXME: conjug has no inferred type.
 /** Lazily construct a reply suffix for each match of the keyword. */
 fun replies(key, l) =
   mapLz(x => conjug(l, leave(listLen(key), x)),
     filterLz(ls => prefix(key, lzMap(ucase, ls)), tails(l)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'conjug' has no type.
 
-:ctml-parse-only // FIXME: Reply construction is translation-only.
+:fixme // FIXME: makeResponse has no inferred type.
 /** Select the first matching keyword and advance only its response cursor. */
 fun answer(st, l) =
   /** Put an unmatched keyword back at the front of the table. */
@@ -398,18 +423,20 @@ fun answer(st, l) =
       else if force(rs) is LzCons(reply, _) then
         [makeResponse(a, reply), LCons([key, rest], es)]
   if ans(keyTabOf(st), l) is [response, kt] then [response, newKeyTab(kt, st)]
-//│ CTML translation succeeded.
+//│ @ctml-search calls=185 cuts=0
+//│ ═══[TYPE ERROR] Variable 'makeResponse' has no type.
 
-:ctml-parse-only // FIXME: Answer generation is translation-only, and repeated expects a strict cursor.
+:fixme // FIXME: answer has no inferred type.
 /** Respond to each input line, keeping two trailing newlines per response. */
 fun session(rs, prev, ls) = if ls is
   LNil() then LNil()
   LCons(l, t) and
     (if listEqBy(listEq, prev, l) then repeated(rs) else answer(rs, l)) is [response, next] then
       append(response, append(nofibStringToList("\n\n"), session(next, l, t)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=685 cuts=0
+//│ ═══[TYPE ERROR] Variable 'answer' has no type.
 
-:ctml-parse-only // FIXME: Word splitting and the session are translation-only.
+:fixme // FIXME: session has no inferred type.
 /** Run the source conversation on progressively longer prefixes. */
 fun testEliza_nofib(n) =
   let input =
@@ -434,18 +461,23 @@ fun testEliza_nofib(n) =
     let nonempty = filter(x => if null_(x) then false else true, messages)
     session(initial, LNil(), nonempty)
   map(runPrefix, enumFromTo(1, n))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=301 cuts=0
+//│ ═══[TYPE ERROR] Variable 'session' has no type.
 
-:ctml-parse-only // FIXME: The driver is translation-only and CTML lists lack source rendering.
+:fixme // FIXME: testEliza_nofib has no inferred type.
 /** Render the twenty conversations in the source list format. */
 fun main() = map(nofibListToString, testEliza_nofib(20)).toString()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=12 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testEliza_nofib' has no type.
 
+:ctml-budget 600000
 if ucase(LCons("a", LCons("b", LNil()))) is LCons(h, _) then h as Str else ""
+//│ @ctml-search calls=26218 cuts=31
 //│ ({∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ({head: Str} ∧ LCons) ∧ {tail: ⊤}} ⟹ Str) ∧ ({∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ Str)
 
 :te
 ucase(LCons(42, LNil()))
+//│ @ctml-search calls=59 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y}), α ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y ≤ β → γ.
 //│ Typing error tree:
 //│   ∀α, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y}), α ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y ≤ β → γ
@@ -482,20 +514,26 @@ ucase(LCons(42, LNil()))
 
 nullLz(delay(() => LzNil())) as Bool
 nullLz(delay(() => LzCons("response", delay(() => LzNil())))) as Bool
+//│ @ctml-search calls=88 cuts=0
 //│ Bool
+//│ @ctml-search calls=322 cuts=0
 //│ Bool
 
 // A strict cursor returns a response and leaves the keyword table unchanged.
 repeated([1, LCons("response", LNil())]) as [Str, [Int, LNil]]
 newKeyTab(2, ["old table", true]) as [Int, Bool]
 keyTabOf([1, true]) as Int
+//│ @ctml-search calls=125 cuts=0
 //│ ⟨Str, ⟨Int, LNil⟩⟩
+//│ @ctml-search calls=28 cuts=0
 //│ ⟨Int, Bool⟩
+//│ @ctml-search calls=17 cuts=0
 //│ Int
 
 // The delayed cursor used by initial cannot satisfy the source repeated pattern.
 :te
 repeated([1, delay(() => LzCons("response", delay(() => LzNil())))])
+//│ @ctml-search calls=120 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ. ⟨α, ({tail: γ} ∧ {head: β}) ∧ LCons⟩ → ⟨β, ⟨α, γ⟩⟩ ≤ ⟨Int, δ⟩ → ε.
 //│ Typing error tree:
 //│   ∀α, β, γ. ⟨α, ({tail: γ} ∧ {head: β}) ∧ LCons⟩ → ⟨β, ⟨α, γ⟩⟩ ≤ ⟨Int, δ⟩ → ε

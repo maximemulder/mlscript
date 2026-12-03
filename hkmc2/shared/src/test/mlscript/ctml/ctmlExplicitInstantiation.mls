@@ -2,11 +2,14 @@
 
 fun id(x) = x
 id[Int](1) as Int
+//│ @ctml-search calls=6 cuts=0
 //│ id: ∀α. α → α
+//│ @ctml-search calls=8 cuts=0
 //│ Int
 
 :te
 id[Int]("bad")
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
 //│ Typing error tree:
 //│   Int → Int ≤ Str → α
@@ -16,13 +19,17 @@ declare fun pair[A, B]: A -> B -> ([A, B])
 pair[Int, Str](1, "hello") as [Int, Str]
 pair[Int][Str](1, "hello") as [Int, Str]
 //│ pair: ∀A, B. A → B → ⟨A, B⟩
+//│ @ctml-search calls=15 cuts=0
 //│ ⟨Int, Str⟩
+//│ @ctml-search calls=15 cuts=0
 //│ ⟨Int, Str⟩
 
 // Type arguments may themselves be polymorphic.
 id[[A] -> A -> A](id)(1) as Int
 id[[A] -> A -> A](id)("hello") as Str
+//│ @ctml-search calls=20 cuts=0
 //│ Int
+//│ @ctml-search calls=20 cuts=0
 //│ Str
 
 // Partial instantiation preserves remaining binders and avoids capture by their names.
@@ -30,10 +37,12 @@ type Y
 declare fun capture[X]: [Y] -> X -> Y -> X
 capture[Y][Int] as (Y -> Int -> Y)
 //│ capture: ∀X, Y. X → Y → X
+//│ @ctml-search calls=1 cuts=0
 //│ Y → Int → Y
 
 :te
 capture[Y][Int] as (Int -> Int -> Int)
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Y → Int → Y ≤ Int → Int → Int.
 //│ Typing error tree:
 //│   Y → Int → Y ≤ Int → Int → Int
@@ -44,24 +53,29 @@ capture[Y][Int] as (Int -> Int -> Int)
 declare fun bounded: [A extends Int] -> A -> A
 bounded[Int](1) as Int
 //│ bounded: ∀A. {A ≤ Int} ⟹ A → A
+//│ @ctml-search calls=9 cuts=0
 //│ Int
 
 :te
 bounded[Str]
+//│ @ctml-search calls=1 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Str ≤ Int.
 //│ Typing error tree:
 //│   Str ≤ Int
 
 :te
 val unused = bounded[Str]
+//│ @ctml-search calls=1 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Str ≤ Int.
 //│ Typing error tree:
 //│   Str ≤ Int
 
 :te
 id[Int, Str]
+//│ @ctml-search calls=0 cuts=0
 //│ ═══[TYPE ERROR] Cannot apply a type argument to non-universal type Int → Int.
 
 :te
 int[Int]
+//│ @ctml-search calls=0 cuts=0
 //│ ═══[TYPE ERROR] Cannot apply a type argument to non-universal type Int.

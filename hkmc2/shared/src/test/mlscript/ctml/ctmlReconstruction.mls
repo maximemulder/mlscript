@@ -10,12 +10,15 @@ type S2
 // are assumed as bounds.
 
 (S1 -> S1) <:< ([S1 <:< Int] => S1 -> Int)
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 (S1 -> S1) <:< ([(S1 | S2) <:< Int] => S1 -> Int)
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 (S1 -> S1) <:< ([~S1 >:> ~Int] => S1 -> Int)
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 // The other rules would decompose a constraint into bounds that it does not entail, so their
@@ -26,6 +29,7 @@ type S2
 
 :te
 (S1 -> S1) <:< ([(S1 & S2) <:< Int] => S1 -> (Int | ~([S2 <:< Int] => Bot)))
+//│ @ctml-search calls=236 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment S1 → S1 ≤ {S1 ∧ S2 ≤ Int} ⟹ S1 → (Int ∨ ¬({S2 ≤ Int} ⟹ ⊥)).
 //│ Typing error tree:
 //│   S1 → S1 ≤ {S1 ∧ S2 ≤ Int} ⟹ S1 → (Int ∨ ¬({S2 ≤ Int} ⟹ ⊥))
@@ -50,6 +54,7 @@ type S2
 
 :te
 (S1 -> S1) <:< ([(Top -> S1) <:< (S2 -> Int)] => S1 -> Int)
+//│ @ctml-search calls=11 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment S1 → S1 ≤ {⊤ → S1 ≤ S2 → Int} ⟹ S1 → Int.
 //│ Typing error tree:
 //│   S1 → S1 ≤ {⊤ → S1 ≤ S2 → Int} ⟹ S1 → Int
@@ -61,6 +66,7 @@ type S2
 
 :te
 (S1 -> S1) <:< ([[S1, S2] <:< [Int, Int]] => S1 -> Int)
+//│ @ctml-search calls=9 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment S1 → S1 ≤ {⟨S1, S2⟩ ≤ ⟨Int, Int⟩} ⟹ S1 → Int.
 //│ Typing error tree:
 //│   S1 → S1 ≤ {⟨S1, S2⟩ ≤ ⟨Int, Int⟩} ⟹ S1 → Int
@@ -73,6 +79,7 @@ type S2
 
 :te
 (S1 -> S1) <:< ([([S1 <:< Int] => Bool) <:< ((Int -> Int) | ~(Int -> Int))] => S1 -> Int)
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment S1 → S1 ≤ {{S1 ≤ Int} ⟹ Bool ≤ (Int → Int) ∨ ¬(Int → Int)} ⟹ S1 → Int.
 //│ Typing error tree:
 //│   S1 → S1 ≤ {{S1 ≤ Int} ⟹ Bool ≤ (Int → Int) ∨ ¬(Int → Int)} ⟹ S1 → Int
@@ -86,6 +93,7 @@ type S2
 
 :te
 S1 <:< ([(Int -> Int) <:< (S1 -> Int)] => Int)
+//│ @ctml-search calls=6 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment S1 ≤ {Int → Int ≤ S1 → Int} ⟹ Int.
 //│ Typing error tree:
 //│   S1 ≤ {Int → Int ≤ S1 → Int} ⟹ Int
@@ -98,25 +106,31 @@ S1 <:< ([(Int -> Int) <:< (S1 -> Int)] => Int)
 // `holdsByAtoms`): assuming `Str ≤ Int`, `Str` is empty, since `Str ∧ Int` is.
 
 Top <:< ([Str <:< Int] => ~Str)
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 ((Str -> Int) -> Bool) <:< ([(S1 -> Int) <:< (Str -> Int)] => (S1 -> Int) -> Bool)
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 ((S2 -> Int) -> Bool) <:< ([(S1 -> Int) <:< (S2 -> Int)] => (S1 -> Int) -> Bool)
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 ((S2 -> Int) -> Bool) <:< ([(S1 -> Int) <:< (S2 -> Int)] => (S1 -> Nat) -> Bool)
+//│ @ctml-search calls=15 cuts=0
 //│ OK
 
 // The two hypotheses compose through the same polymorphic type under different binder names.
 ([S1[Int] <:< S2[Str]] => Str) <:< ([S1[Int] <:< S2[([A] -> (A -> A))]] =>
   ([S2[([B] -> (B -> B))] <:< S2[Str]] => Str))
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 // A hypothesis is normalized as the judgments are.
 
 ((S2 -> Int) -> Bool) <:< ([~(~(S1 -> Int)) <:< (S2 -> Int)] => (S1 -> Int) -> Bool)
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 // Ex falso
@@ -126,13 +140,16 @@ Top <:< ([Str <:< Int] => ~Str)
 // `Str` is empty, but `Bool ≤ Int` does not.
 
 (Str -> Str) <:< ([Str <:< Int] => Str -> Int)
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 (Str -> Str) <:< ([Str <:< Int] => Str -> Bool)
+//│ @ctml-search calls=4 cuts=0
 //│ OK
 
 :te
 (Int -> Int) <:< ([Str <:< Int] => Bool -> Str)
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ {Str ≤ Int} ⟹ Bool → Str.
 //│ Typing error tree:
 //│   Int → Int ≤ {Str ≤ Int} ⟹ Bool → Str
@@ -146,18 +163,22 @@ Top <:< ([Str <:< Int] => ~Str)
 // the opposite bound of the variable that it bounds.
 
 (Str -> Str) <:< ([Str <:< Int] => Str -> Bool)
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 (Int -> Int) <:< ([Str <:< Int] => Bool -> Str)
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 type S3 = Str
 //│ S3 = Str
 
 (S3 -> S3) <:< ([S3 <:< Int] => S3 -> Bool)
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 (S3 -> S3) <:< ([S3 >:> Int] => S3 -> Bool)
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 // A constraint that is not derived between types that are not decided is not refuted, since it
@@ -170,6 +191,7 @@ type S5 = Int -> Int
 
 :te
 (S3 -> S3) <:< ([(S3 & S4) <:< Int] => S3 -> Int)
+//│ @ctml-search calls=19 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment S3 → S3 ≤ {S3 ∧ S4 ≤ Int} ⟹ S3 → Int.
 //│ Typing error tree:
 //│   S3 → S3 ≤ {S3 ∧ S4 ≤ Int} ⟹ S3 → Int
@@ -179,6 +201,7 @@ type S5 = Int -> Int
 
 :te
 (Str -> Str) <:< ([S5 <:< (Bot -> Str)] => Str -> Int)
+//│ @ctml-search calls=4 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Str → Str ≤ {S5 ≤ ⊥ → Str} ⟹ Str → Int.
 //│ Typing error tree:
 //│   Str → Str ≤ {S5 ≤ ⊥ → Str} ⟹ Str → Int
@@ -187,6 +210,7 @@ type S5 = Int -> Int
 
 :te
 (Str -> Str) <:< ([(Int -> Int) <:< (Bot -> Str)] => Str -> Int)
+//│ @ctml-search calls=7 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Str → Str ≤ {Int → Int ≤ ⊥ → Str} ⟹ Str → Int.
 //│ Typing error tree:
 //│   Str → Str ≤ {Int → Int ≤ ⊥ → Str} ⟹ Str → Int
@@ -199,6 +223,7 @@ type S5 = Int -> Int
 
 :te
 ((S2 -> Int) -> Bool) <:< ([(S1 -> Int) <:< (S2 -> Int)] => (S1 -> Int) -> Bool)
+//│ @ctml-search calls=6 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment (S2 → Int) → Bool ≤ {S1 → Int ≤ S2 → Int} ⟹ (S1 → Int) → Bool.
 //│ Typing error tree:
 //│   (S2 → Int) → Bool ≤ {S1 → Int ≤ S2 → Int} ⟹ (S1 → Int) → Bool

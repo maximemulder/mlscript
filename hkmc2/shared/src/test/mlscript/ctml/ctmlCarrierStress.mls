@@ -10,6 +10,7 @@ type Dense4 = [A, B, C, D] -> ([F[[[[A, B], C], D]] <:< A] => ([G[[[[A, B], C], 
 //│ Dense4 = ∀A, B, C, D. {F[⟨⟨⟨A, B⟩, C⟩, D⟩] ≤ A, G[⟨⟨⟨A, B⟩, C⟩, D⟩] ≤ B, H[⟨⟨⟨A, B⟩, C⟩, D⟩] ≤ C, I[⟨⟨⟨A, B⟩, C⟩, D⟩] ≤ D} ⟹ Int → ⟨⟨⟨A, B⟩, C⟩, D⟩
 
 Dense4 <:< (Int -> Top)
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 type Packed = [T restricts [[[F[T], G[T]], H[T]], I[T]]] -> T
@@ -18,9 +19,11 @@ declare fun dense4: Dense4
 //│ dense4: Dense4
 
 dense4[F[Packed], G[Packed], H[Packed], I[Packed]] as (Int -> [[[F[Packed], G[Packed]], H[Packed]], I[Packed]])
+//│ @ctml-search calls=133 cuts=0
 //│ Int → ⟨⟨⟨F[Packed], G[Packed]⟩, H[Packed]⟩, I[Packed]⟩
 
 Dense4 <:< (Int -> [[[F[Packed], G[Packed]], H[Packed]], I[Packed]])
+//│ @ctml-search calls=139 cuts=0
 //│ OK
 
 /** Naming the shared tuple gives Bekić elimination a compact recursive coordinate. */
@@ -28,6 +31,7 @@ type Named = [A, B, C, D, P] -> ([[[[A, B], C], D] <:< P] => ([F[P] <:< A] => ([
 //│ Named = ∀A, B, C, D, P. {⟨⟨⟨A, B⟩, C⟩, D⟩ ≤ P, F[P] ≤ A, G[P] ≤ B, H[P] ≤ C, I[P] ≤ D} ⟹ Int → ⟨⟨⟨A, B⟩, C⟩, D⟩
 
 Named <:< (Int -> [[[F[Packed], G[Packed]], H[Packed]], I[Packed]])
+//│ @ctml-search calls=23 cuts=0
 //│ OK
 
 /** Each constructor uses a different rotation of the same four coordinates. */
@@ -35,4 +39,5 @@ type Rotated = [A, B, C, D] -> ([F[[[[A, B], C], D]] <:< A] => ([G[[[[B, C], D],
 //│ Rotated = ∀A, B, C, D. {F[⟨⟨⟨A, B⟩, C⟩, D⟩] ≤ A, G[⟨⟨⟨B, C⟩, D⟩, A⟩] ≤ B, H[⟨⟨⟨C, D⟩, A⟩, B⟩] ≤ C, I[⟨⟨⟨D, A⟩, B⟩, C⟩] ≤ D} ⟹ Int → ⟨⟨⟨A, B⟩, C⟩, D⟩
 
 Rotated <:< (Int -> [[[F[Top], G[Top]], H[Top]], I[Top]])
+//│ @ctml-search calls=19 cuts=0
 //│ OK

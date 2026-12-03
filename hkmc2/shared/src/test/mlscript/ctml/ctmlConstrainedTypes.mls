@@ -1,22 +1,28 @@
 :ctml
 
 fun id(x) = x
+//│ @ctml-search calls=6 cuts=0
 //│ id: ∀α. α → α
 
 id(1)
+//│ @ctml-search calls=16 cuts=0
 //│ Int
 
 id("Hello")
+//│ @ctml-search calls=16 cuts=0
 //│ Str
 
 val idInt: [T extends Int] -> T -> Int = id
+//│ @ctml-search calls=14 cuts=0
 //│ idInt: Int → Int
 
 idInt(1)
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 :te
 idInt("Hello")
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
 //│ Typing error tree:
 //│   Int → Int ≤ Str → α
@@ -24,19 +30,23 @@ idInt("Hello")
 
 :fixme // FIXME: Contextual simplification currently rejects this conflicting bounded type too early.
 val idConflictingBounds: [A extends Int restricts Str] -> A -> A = id
+//│ @ctml-search calls=16 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Str ≤ A.
 //│ Typing error tree:
 //│   Str ≤ A
 //│     Str ≤ Int
 
 val inc: [T extends Int] -> T -> Int = (x) => x + 1
+//│ @ctml-search calls=23 cuts=0
 //│ inc: Int → Int
 
 inc(1)
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 :te
 inc("Hello")
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
 //│ Typing error tree:
 //│   Int → Int ≤ Str → α
@@ -44,6 +54,7 @@ inc("Hello")
 
 :te
 val incError: [T extends Int] -> T -> Int = (x) => x ++ 1
+//│ @ctml-search calls=10 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
 //│ Typing error tree:
 //│   α ≤ Int → β

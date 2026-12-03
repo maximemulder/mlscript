@@ -90,9 +90,13 @@ class SearchSession:
 def withSearchSession[T](f: SubContext => T)(using ctx: SubContext): T =
   if ctx.trail.search.isDefined ||
       (config.provenancePolicy == ProvenancePolicy.Off && !config.profileSearch &&
+        !config.reportSearchCost &&
         config.searchSteps.isEmpty && config.checkSteps.isEmpty &&
         !ctx.trail.checking.exists(_.limit.nonEmpty)) then f(ctx)
   else
     val session = SearchSession()
     try f(ctx.mapTrail(_.copy(search = Some(session))))
-    finally if config.profileSearch then config.output(session.report)
+    finally
+      if config.profileSearch then config.output(session.report)
+      else if config.reportSearchCost then
+        config.output(s"@ctml-search calls=${session.steps} cuts=${session.cuts}")

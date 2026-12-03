@@ -4,7 +4,9 @@
 data class LNil()
 /** A structural list cell. */
 data class LCons(head, tail)
+//│ @ctml-search calls=0 cuts=0
 //│ LNil: Unit → LNil
+//│ @ctml-search calls=94 cuts=0
 //│ LCons: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: β})
 
 type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
@@ -17,10 +19,12 @@ declare fun insert[A]: A -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}
 //│ insert: ∀A. A → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Z})} ⟹ Z}) ∧ {tail: Y})} ⟹ Y)
 
 insert(1, LCons(2, LNil())) as IntLists
+//│ @ctml-search calls=511 cuts=0
 //│ IntLists
 
 :te
 insert("bad", LCons(2, LNil())) as IntLists
+//│ @ctml-search calls=501 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntLists.
 //│ Typing error tree:
 //│   α ≤ IntLists
@@ -55,6 +59,7 @@ insert("bad", LCons(2, LNil())) as IntLists
 
 :te
 LCons(LCons("bad", LNil()), LNil()) as IntLists
+//│ @ctml-search calls=115 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntLists.
 //│ Typing error tree:
 //│   α ≤ IntLists

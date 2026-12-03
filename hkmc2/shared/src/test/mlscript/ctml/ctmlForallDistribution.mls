@@ -10,11 +10,14 @@ type IdField = [A] -> ({id: A -> A})
 
 Factory <:< (Top -> Identity)
 IdField <:< {id: Identity}
+//│ @ctml-search calls=6 cuts=0
 //│ OK
+//│ @ctml-search calls=5 cuts=0
 //│ OK
 
 // The two returned identities can use different instances of the factory.
 Factory <:< (Top -> ((Int -> Int) & (Str -> Str)))
+//│ @ctml-search calls=22 cuts=0
 //│ OK
 
 type EveryChoice = [X] -> ([X <:< {next: X}] => (X | ~{next: X}))
@@ -27,8 +30,11 @@ type ChoiceField = [X] -> ({f: ([X <:< {next: X}] => (X | ~{next: X}))})
 ScopedChoice <:< (Top -> EveryChoice)
 ChoiceField <:< {f: EveryChoice}
 ChoiceField <:< {f: Str | EveryChoice}
+//│ @ctml-search calls=6 cuts=0
 //│ OK
+//│ @ctml-search calls=5 cuts=0
 //│ OK
+//│ @ctml-search calls=24 cuts=0
 //│ OK
 
 // The quantifier crosses one constructor at a time.
@@ -36,14 +42,17 @@ type NestedChoice = [X] -> ({get: Top -> ([X <:< {next: X}] => (X | ~{next: X}))
 //│ NestedChoice = ∀X. {get: ⊤ → ({X ≤ {next: X}} ⟹ X ∨ ¬{next: X})}
 
 NestedChoice <:< {get: Top -> EveryChoice}
+//│ @ctml-search calls=8 cuts=0
 //│ OK
 
 // Keep the binder order when a whole prefix crosses the same field.
 ([A, B] -> ({f: A -> B})) <:< {f: [A, B] -> A -> B}
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 :te
 ChoiceField <:< {other: EveryChoice}
+//│ @ctml-search calls=14 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ChoiceField ≤ {other: EveryChoice}.
 //│ Typing error tree:
 //│   ChoiceField ≤ {other: EveryChoice}
@@ -56,6 +65,7 @@ ChoiceField <:< {other: EveryChoice}
 // A binder used in the parameter must enclose the arrow.
 :te
 Identity <:< (Top -> ([X] -> X))
+//│ @ctml-search calls=10 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Identity ≤ ⊤ → (∀X. X).
 //│ Typing error tree:
 //│   Identity ≤ ⊤ → (∀X. X)
@@ -69,6 +79,7 @@ Identity <:< (Top -> ([X] -> X))
 // A guard around the whole arrow cannot move into its result.
 :te
 ([X] -> ([Top <:< Bot] => (Top -> X))) <:< (Top -> ([X] -> ([Top <:< Bot] => X)))
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀X. {⊤ ≤ ⊥} ⟹ ⊤ → X ≤ ⊤ → (∀X. {⊤ ≤ ⊥} ⟹ X).
 //│ Typing error tree:
 //│   ∀X. {⊤ ≤ ⊥} ⟹ ⊤ → X ≤ ⊤ → (∀X. {⊤ ≤ ⊥} ⟹ X)
@@ -79,12 +90,14 @@ Identity <:< (Top -> ([X] -> X))
 type MixedChoice = [X, A] -> A -> ([X <:< {next: X}] => (X | ~{next: X}))
 MixedChoice <:< (Int -> EveryChoice)
 //│ MixedChoice = ∀X, A. A → ({X ≤ {next: X}} ⟹ X ∨ ¬{next: X})
+//│ @ctml-search calls=9 cuts=0
 //│ OK
 
 // An enclosing guard independent of the result binder is paid at the original scope.
 type GuardedFactory = [X] -> ([Int <:< Top] => (Top -> ([X <:< {next: X}] => (X | ~{next: X}))))
 GuardedFactory <:< (Top -> EveryChoice)
 //│ GuardedFactory = ∀X. {Int ≤ ⊤} ⟹ ⊤ → ({X ≤ {next: X}} ⟹ X ∨ ¬{next: X})
+//│ @ctml-search calls=8 cuts=0
 //│ OK
 
 // SuperF's g11 returns the identity through a higher-rank argument.
@@ -96,14 +109,17 @@ declare fun auto2: [B] -> ([A] -> A -> A) -> (B -> B)
 //│ auto2: ∀B. (∀A. A → A) → B → B
 
 val g11 = auto(auto2(id))
+//│ @ctml-search calls=15 cuts=0
 //│ g11: ∀A. A → A
 
 // The exported binder chooses the argument type directly.
 g11[Int](1) as Int
+//│ @ctml-search calls=8 cuts=0
 //│ Int
 
 :te
 g11[Int]("a")
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
 //│ Typing error tree:
 //│   Int → Int ≤ Str → α
@@ -112,6 +128,7 @@ g11[Int]("a")
 // Fixing the factory's result binder before the call gives a monomorphic endofunction.
 :te
 auto(auto2[Int](id))
+//│ @ctml-search calls=11 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment (∀A. A → A) → (∀A. A → A) ≤ α → β.
 //│ Typing error tree:
 //│   (∀A. A → A) → (∀A. A → A) ≤ α → β
@@ -126,13 +143,16 @@ declare fun mkId: [B] -> Int -> (B -> B)
 //│ mkId: ∀B. Int → B → B
 
 val useMkId = let f = mkId(1) in [f(1) as Int, f("a") as Str]
+//│ @ctml-search calls=85 cuts=0
 //│ useMkId: ⟨Int, Str⟩
 
 mkId(1)[Int](1) as Int
+//│ @ctml-search calls=14 cuts=0
 //│ Int
 
 :te
 let f = mkId(1) in f(1) as Str
+//│ @ctml-search calls=21 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment (Int → Str) → Str ≤ α → β.
 //│ Typing error tree:
 //│   (Int → Str) → Str ≤ α → β
@@ -144,6 +164,7 @@ let f = mkId(1) in f(1) as Str
 
 :te
 mkId("a")
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀B. Int → B → B ≤ Str → α.
 //│ Typing error tree:
 //│   ∀B. Int → B → B ≤ Str → α

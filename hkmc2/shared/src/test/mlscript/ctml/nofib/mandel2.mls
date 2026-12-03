@@ -11,8 +11,11 @@ data class NS(l, r)
 data class EW(l, r)
 /** A region of uniform colour. */
 data class Leaf(colour: Int)
+//│ @ctml-search calls=94 cuts=0
 //│ NS: ∀α, β. α → β → ((NS ∧ {l: α}) ∧ {r: β})
+//│ @ctml-search calls=94 cuts=0
 //│ EW: ∀γ, δ. γ → δ → ((EW ∧ {l: γ}) ∧ {r: δ})
+//│ @ctml-search calls=41 cuts=0
 //│ Leaf: ∀ε. {ε ≤ Int} ⟹ ε → (Leaf ∧ {colour: ε})
 
 /** Recursive region tree invariant for assertions. */
@@ -45,51 +48,71 @@ val down = [0, 1]
 val left = [0 - 1, 0]
 /** One step right. */
 val right = [1, 0]
+//│ @ctml-search calls=0 cuts=0
 //│ size: Int
+//│ @ctml-search calls=12 cuts=0
 //│ pmn: Num
+//│ @ctml-search calls=0 cuts=0
 //│ pmx: Num
+//│ @ctml-search calls=12 cuts=0
 //│ qmn: Num
+//│ @ctml-search calls=0 cuts=0
 //│ qmx: Num
+//│ @ctml-search calls=0 cuts=0
 //│ m: Int
+//│ @ctml-search calls=0 cuts=0
 //│ num_cols: Int
+//│ @ctml-search calls=47 cuts=0
 //│ delta_p: Num
+//│ @ctml-search calls=47 cuts=0
 //│ delta_q: Num
+//│ @ctml-search calls=12 cuts=0
 //│ up: ⟨Int, Int⟩
+//│ @ctml-search calls=0 cuts=0
 //│ down: ⟨Int, Int⟩
+//│ @ctml-search calls=12 cuts=0
 //│ left: ⟨Int, Int⟩
+//│ @ctml-search calls=0 cuts=0
 //│ right: ⟨Int, Int⟩
 
 /** Compare two raster points componentwise. */
 fun equalp(p1, p2) = if p1 is [x1, x2] and p2 is [y1, y2] then (x1 == y1) && (x2 == y2)
+//│ @ctml-search calls=221 cuts=0
 //│ equalp: ⟨⊤, ⊤⟩ → ⟨⊤, ⊤⟩ → Bool
 
 /** Map a column index to the real axis. */
 fun np(x) = numAdd(pmn, numMul(numFromInt(x), delta_p))
+//│ @ctml-search calls=35 cuts=0
 //│ np: Int → Num
 
 /** Map a row index to the imaginary axis. */
 fun nq(y) = numAdd(qmn, numMul(numFromInt(y), delta_q))
+//│ @ctml-search calls=35 cuts=0
 //│ nq: Int → Num
 
 /** Squared magnitude of the complex state. */
 fun radius(x, y) = numAdd(numMul(x, x), numMul(y, y))
+//│ @ctml-search calls=74 cuts=0
 //│ radius: Num → Num → Num
 
 /** Real part of the next iterate. */
 fun new_x(x, y, p) = numAdd(numSub(numMul(x, x), numMul(y, y)), p)
+//│ @ctml-search calls=115 cuts=0
 //│ new_x: Num → Num → Num → Num
 
 /** Imaginary part of the next iterate. */
 fun new_y(x, y, q) = numAdd(numMul(numMul(2.0, x), y), q)
+//│ @ctml-search calls=87 cuts=0
 //│ new_y: Num → Num → Num → Num
 
-:ctml-parse-only // FIXME: Inference exceeds a 20000-call solver budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Recursively check all leaves of the source tree. */
 fun finite(t) = if t is
   Leaf(c) then c == c
   NS(t1, t2) then finite(t1) && finite(t2)
   EW(t1, t2) then finite(t1) && finite(t2)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=54
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Compute an escape colour using the source iteration limit and threshold. */
 fun check_radius(p, q, k, x, y) =
@@ -101,10 +124,12 @@ fun check_radius(p, q, k, x, y) =
     kp == num_cols then 0
     numGt(r, numFromInt(m)) then kp
     else check_radius(p, q, kp, xn, yn)
+//│ @ctml-search calls=1224 cuts=0
 //│ check_radius: Num → Num → Int → Num → Num → Int
 
 /** Compute the colour at a particular raster index. */
 fun point_colour(xy) = if xy is [x, y] then check_radius(np(x), nq(y), 0, 0.0, 0.0)
+//│ @ctml-search calls=119 cuts=0
 //│ point_colour: ⟨Int, Int⟩ → Int
 
 /** Return the shared perimeter colour or -1 for a nonuniform perimeter. */
@@ -134,6 +159,7 @@ fun check_perim(x1y1, x2y2) =
               check_line([x2 - 1, y2], left) and check_line([x1, y2 - 1], up) then col1
           else 0 - 1
         else 0 - 1
+//│ @ctml-search calls=4836 cuts=0
 //│ check_perim: ⟨Int, Int⟩ → ⟨Int, Int⟩ → Int
 
 /** Split a nonuniform rectangle on its longer axis. */
@@ -148,28 +174,36 @@ fun build_tree(x1y1, x2y2) =
         NS(build_tree(x1y1, [split_x, y2]), build_tree([split_x + 1, y1], x2y2))
       else EW(build_tree(x1y1, [x2, split_y]), build_tree([x1, split_y + 1], x2y2))
     else Leaf(rec_col)
+//│ @ctml-search calls=14256 cuts=5
 //│ build_tree: ∀α, β, γ, δ. {δ ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β}), γ ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β}), β ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β}), α ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β})} ⟹ ⟨Int, Int⟩ → ⟨Int, Int⟩ → ((Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β}))
 
 point_colour([0, 0]) as Int
 check_perim([0, 0], [1, 1]) as Int
+//│ @ctml-search calls=8 cuts=0
 //│ Int
+//│ @ctml-search calls=15 cuts=0
 //│ Int
 
 NS(Leaf(1), EW(Leaf(2), Leaf(3))) as MandTree
+//│ @ctml-search calls=479 cuts=0
 //│ MandTree
 
 build_tree([0, 0], [1, 1]) as (Leaf | NS | EW)
+//│ @ctml-search calls=47 cuts=0
 //│ (Leaf ∨ NS) ∨ EW
 
 build_tree([0, 0], [1, 1]) as MandTree
+//│ @ctml-search calls=2224 cuts=5
 //│ {MandTree ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: ∀α. {α ≥ Leaf ∧ {colour: Int}, α ≥ (EW ∧ {l: α}) ∧ {r: α}, α ≥ (NS ∧ {l: α}) ∧ {r: α}} ⟹ α}) ∧ {r: ∀α. {α ≥ Leaf ∧ {colour: Int}, α ≥ (EW ∧ {l: α}) ∧ {r: α}, α ≥ (NS ∧ {l: α}) ∧ {r: α}} ⟹ α}) ∨ ((NS ∧ {l: ∀α. {α ≥ Leaf ∧ {colour: Int}, α ≥ (EW ∧ {l: α}) ∧ {r: α}, α ≥ (NS ∧ {l: α}) ∧ {r: α}} ⟹ α}) ∧ {r: ∀α. {α ≥ Leaf ∧ {colour: Int}, α ≥ (EW ∧ {l: α}) ∧ {r: α}, α ≥ (NS ∧ {l: α}) ∧ {r: α}} ⟹ α})} ⟹ MandTree
 
-:ctml-parse-only // FIXME: The recursive leaf check is translation-only.
+:fixme // FIXME: finite has no inferred type.
 /** Check the tree built from the source rectangle. */
 fun testMandel2_nofib(n) = finite(build_tree([0, 0], [size, intDiv(size, 2)]))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'finite' has no type.
 
-:ctml-parse-only // FIXME: The benchmark harness is translation-only.
+:fixme // FIXME: testMandel2_nofib has no inferred type.
 /** Use the unused source argument. */
 fun main() = testMandel2_nofib(0)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testMandel2_nofib' has no type.

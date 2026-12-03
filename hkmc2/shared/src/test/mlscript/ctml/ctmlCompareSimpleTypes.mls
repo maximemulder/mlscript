@@ -6,16 +6,20 @@ class B
 // Top and bottom types.
 
 Bot == Bot
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 Top == Top
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 Bot <:< Top
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 :te
 Top <:< Bot
+//│ @ctml-search calls=1 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ⊤ ≤ ⊥.
 //│ Typing error tree:
 //│   ⊤ ≤ ⊥
@@ -23,31 +27,38 @@ Top <:< Bot
 // Rigid type variables.
 
 A == A
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 A <:< Top
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 Bot <:< A
+//│ @ctml-search calls=1 cuts=0
 //│ OK
 
 (Int & Str) == Bot
+//│ @ctml-search calls=2 cuts=0
 //│ OK
 
 :te
 Top <:< A
+//│ @ctml-search calls=1 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ⊤ ≤ A.
 //│ Typing error tree:
 //│   ⊤ ≤ A
 
 :te
 A <:< Bot
+//│ @ctml-search calls=1 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment A ≤ ⊥.
 //│ Typing error tree:
 //│   A ≤ ⊥
 
 :te
 A == B
+//│ @ctml-search calls=1 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment A ≡ B.
 //│ Typing error tree:
 //│   A ≡ B
@@ -56,19 +67,24 @@ A == B
 // Lambda types.
 
 (Top -> Bot) <:< (A -> Bot)
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 (Top -> Bot) <:< (Top -> A)
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 (A -> Top) <:< (Bot -> Top)
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 (Bot -> A) <:< (Bot -> Top)
+//│ @ctml-search calls=3 cuts=0
 //│ OK
 
 :te
 (A -> Bot) <:< (Top -> Bot)
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment A → ⊥ ≤ ⊤ → ⊥.
 //│ Typing error tree:
 //│   A → ⊥ ≤ ⊤ → ⊥
@@ -76,6 +92,7 @@ A == B
 
 :te
 (Top -> A) <:< (Top -> Bot)
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ⊤ → A ≤ ⊤ → ⊥.
 //│ Typing error tree:
 //│   ⊤ → A ≤ ⊤ → ⊥
@@ -83,6 +100,7 @@ A == B
 
 :te
 (Bot -> Top) <:< (A -> Top)
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ⊥ → ⊤ ≤ A → ⊤.
 //│ Typing error tree:
 //│   ⊥ → ⊤ ≤ A → ⊤
@@ -90,6 +108,7 @@ A == B
 
 :te
 (Bot -> Top) <:< (Bot -> A)
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ⊥ → ⊤ ≤ ⊥ → A.
 //│ Typing error tree:
 //│   ⊥ → ⊤ ≤ ⊥ → A

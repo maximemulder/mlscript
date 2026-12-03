@@ -1,0 +1,73 @@
+:ctml
+
+data class LNil()
+data class LCons(head, tail)
+//│ @ctml-search calls=0 cuts=0
+//│ LNil: Unit → LNil
+//│ @ctml-search calls=94 cuts=0
+//│ LCons: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: β})
+
+type T
+type X
+
+// Closing the recursive tail of RSA's and_ leads to G ≤ ([X ≤ G] ⇒ LNil).
+// C is the Boolean cell with tail T, and G is C intersected with the guarded list shape.
+// Spell out C and G to measure this judgment without adding alias bounds to the context.
+:ctml-budget 600000
+:te
+((({head: Bool} & {tail: T}) & LCons) & (LNil | ~([T <:< X, T <:< (({head: Bool} & {tail: T}) & LCons)] => ~(({head: Bool} & {tail: T}) & LCons)))) <:< (
+  [X <:< ((({head: Bool} & {tail: T}) & LCons) & (LNil | ~([T <:< X, T <:< (({head: Bool} & {tail: T}) & LCons)] => ~(({head: Bool} & {tail: T}) & LCons))))] => LNil)
+//│ @ctml-search calls=34393 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (({head: Bool} ∧ {tail: T}) ∧ LCons) ∧ (LNil ∨ ¬({T ≤ X, T ≤ ({head: Bool} ∧ {tail: T}) ∧ LCons} ⟹ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons))) ≤ {X ≤ (({head: Bool} ∧ {tail: T}) ∧ LCons) ∧ (LNil ∨ ¬({T ≤ X, T ≤ ({head: Bool} ∧ {tail: T}) ∧ LCons} ⟹ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons)))} ⟹ LNil.
+//│ Typing error tree:
+//│   (({head: Bool} ∧ {tail: T}) ∧ LCons) ∧ (LNil ∨ ¬({T ≤ X, T ≤ ({head: Bool} ∧ {tail: T}) ∧ LCons} ⟹ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons))) ≤ {X ≤ (({head: Bool} ∧ {tail: T}) ∧ LCons) ∧ (LNil ∨ ¬({T ≤ X, T ≤ ({head: Bool} ∧ {tail: T}) ∧ LCons} ⟹ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons)))} ⟹ LNil
+//│     (({head: Bool} ∧ {tail: T}) ∧ LCons) ∧ (LNil ∨ ¬({T ≤ X, T ≤ ({head: Bool} ∧ {tail: T}) ∧ LCons} ⟹ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons))) ≤ LNil
+//│       (({head: Bool} ∧ {tail: T}) ∧ LCons) ∧ ¬({T ≤ X, T ≤ ({head: Bool} ∧ {tail: T}) ∧ LCons} ⟹ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons)) ≤ LNil
+//│         ({head: Bool} ∧ {tail: T}) ∧ LCons ≤ LNil
+//│           {head: Bool} ∧ {tail: T} ≤ LNil
+//│             {head: Bool} ≤ LNil
+//│               Bool ≤ ⊥
+//│             {tail: T} ≤ LNil
+//│               T ≤ ⊥
+//│                 ⊤ ≤ ⊥
+//│           LCons ≤ LNil
+//│         ¬({T ≤ X, T ≤ ({head: Bool} ∧ {tail: T}) ∧ LCons} ⟹ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons)) ≤ LNil
+//│           ¬LNil ≤ {T ≤ X, T ≤ ({head: Bool} ∧ {tail: T}) ∧ LCons} ⟹ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons)
+//│             ¬LNil ≤ {T ≤ ({head: Bool} ∧ {tail: T}) ∧ LCons} ⟹ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons)
+//│               ¬LNil ≤ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons)
+//│                 ({head: Bool} ∧ {tail: T}) ∧ LCons ≤ LNil
+//│                   {head: Bool} ∧ {tail: T} ≤ LNil
+//│                     {head: Bool} ≤ LNil
+//│                       Bool ≤ ⊥
+//│                     {tail: T} ≤ LNil
+//│                       T ≤ ⊥
+//│                         ({head: Bool} ∧ {tail: T}) ∧ LCons ≤ ⊥
+//│                           {head: Bool} ∧ {tail: T} ≤ ⊥
+//│                             {head: Bool} ≤ ⊥
+//│                               Bool ≤ ⊥
+//│                             {tail: T} ≤ ⊥
+//│                               T ≤ ⊥
+//│                           LCons ≤ ⊥
+//│                         X ≤ ⊥
+//│                           (({head: Bool} ∧ {tail: T}) ∧ LCons) ∧ ¬({T ≤ X, T ≤ ({head: Bool} ∧ {tail: T}) ∧ LCons} ⟹ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons)) ≤ ⊥
+//│                             ({head: Bool} ∧ {tail: T}) ∧ LCons ≤ ⊥
+//│                               {head: Bool} ∧ {tail: T} ≤ ⊥
+//│                                 {head: Bool} ≤ ⊥
+//│                                   Bool ≤ ⊥
+//│                                 {tail: T} ≤ ⊥
+//│                                   T ≤ ⊥
+//│                               LCons ≤ ⊥
+//│                             ¬({T ≤ X, T ≤ ({head: Bool} ∧ {tail: T}) ∧ LCons} ⟹ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons)) ≤ ⊥
+//│                               ⊤ ≤ {T ≤ X, T ≤ ({head: Bool} ∧ {tail: T}) ∧ LCons} ⟹ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons)
+//│                                 ⊤ ≤ {T ≤ ({head: Bool} ∧ {tail: T}) ∧ LCons} ⟹ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons)
+//│                                   ⊤ ≤ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons)
+//│                                     ⊤ ≤ ¬({head: Bool} ∧ {tail: T})
+//│                                       ⊤ ≤ ¬{head: Bool}
+//│                                       ⊤ ≤ ¬{tail: T}
+//│                                     ⊤ ≤ ¬LCons
+//│                                     LCons ≤ ¬(({head: Bool} ∧ {tail: T}) ∧ LCons)
+//│                                       LCons ≤ ¬({head: Bool} ∧ {tail: T})
+//│                                         LCons ≤ ¬{head: Bool}
+//│                                         LCons ≤ ¬{tail: T}
+//│                                       LCons ≤ ¬LCons
+//│                   LCons ≤ LNil

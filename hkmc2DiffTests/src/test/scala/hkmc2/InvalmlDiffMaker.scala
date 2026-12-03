@@ -30,7 +30,7 @@ abstract class InvalMLDiffMaker extends JSBackendDiffMaker:
     override def onSet(): Unit =
       super.onSet()
       hkmc2.ctml.core.var_.resetFreshVarCounter()
-      hkmc2.ctml.config.resetConfig()
+      hkmc2.ctml.test.resetTestConfig()
       if file =/= ctmlPreludeFilePath then
         curCtx = Elaborator.State.init
         given Config = mkConfig
@@ -54,6 +54,9 @@ abstract class InvalMLDiffMaker extends JSBackendDiffMaker:
   /** Translate the current CTML test block without running inference. */
   val ctmlParseOnly = new NullaryCommand("ctml-parse-only")
 
+  /** Override the solver budget for this CTML block. */
+  val ctmlBudget = new Command("ctml-budget")(hkmc2.ctml.test.parseTestBudget)
+
   override def init(): Unit =
     super.init()
 
@@ -67,7 +70,8 @@ abstract class InvalMLDiffMaker extends JSBackendDiffMaker:
   override def processTerm(term: semantics.Term.Blk, inImport: Bool)(using ctx: Config, raise: Raise): Unit =
     if ctmlCommand.isSet then
       val (scope, ctx) = hkmc2.ctml.test.test(
-        term, this.ctmlScope, this.ctmlCtx, inImport, ctmlParseOnly.isSet && !inImport, output.apply, raise,
+        term, this.ctmlScope, this.ctmlCtx, inImport, ctmlParseOnly.isSet && !inImport,
+        ctmlBudget.get, output.apply, raise,
       )
       this.ctmlCtx = ctx
       this.ctmlScope = scope

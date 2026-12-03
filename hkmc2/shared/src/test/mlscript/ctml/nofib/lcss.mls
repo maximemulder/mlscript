@@ -9,57 +9,65 @@
 /** Extend the diagonal score on a match, or keep the better neighboring score. */
 fun nextScore(x, y, diagonal, left, above) =
   if x == y then diagonal + 1 else intMax(left, above)
+//│ @ctml-search calls=192 cuts=0
 //│ nextScore: ⊤ → ⊤ → Int → Int → Int → Int
 
 nextScore(1, 2, 0, 3, 4) as Int
+//│ @ctml-search calls=36 cuts=0
 //│ Int
 
 :te
 nextScore(1, 2, 0, "not a score", 4)
+//│ @ctml-search calls=22 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
 //│     Int → Int → Int ≤ Str → β
 //│       Str ≤ Int
 
-:ctml-parse-only // FIXME: Inference exceeds a 20000-call diagnostic budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Compute one score row, carrying the previous diagonal and current left-hand scores. */
 fun algb2(x, k0j1, k1j1, yss) = if yss is
   LNil() then LNil()
   LCons([y, k0j], ys) then
     let kjcurr = nextScore(x, y, k0j1, k1j1, k0j)
     LCons([y, kjcurr], algb2(x, k0j, kjcurr, ys))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=7
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: This traversal depends on the unchecked algb2 definition.
+:fixme // FIXME: algb2 has no inferred type.
 /** Update the score row for each successive element and extract the final scores. */
 fun algb1(xss, yss) = if xss is
   LNil() then map(snd, yss)
   LCons(x, xs) then algb1(xs, algb2(x, 0, 0, yss))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=44 cuts=0
+//│ ═══[TYPE ERROR] Variable 'algb2' has no type.
 
-:ctml-parse-only // FIXME: Inference exceeds a 20000-call diagnostic budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Pair each element of the second sequence with an initial zero score. */
 fun zeroScores(ys) = if ys is
   LCons(y, rest) then LCons([y, 0], zeroScores(rest))
   LNil() then LNil()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=46
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: This row builder depends on the unchecked algb1 and zeroScores definitions.
+:fixme // FIXME: algb1 has no inferred type.
 /** Compute the row of prefix scores, including the empty prefix. */
 fun algb(xs, ys) = LCons(0, algb1(xs, zeroScores(ys)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=8 cuts=0
+//│ ═══[TYPE ERROR] Variable 'algb1' has no type.
 
-:ctml-parse-only // FIXME: Inference exceeds a 20000-call diagnostic budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Find the last index with a maximal sum of the forward and backward scores. */
 fun findk(k, km, m, ls) = if ls is
   LNil() then km
   LCons([x, y], rest) then
     let score = x + y
     if m <= score then findk(k + 1, k, score, rest) else findk(k + 1, km, m, rest)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Inference exceeds a 20000-call diagnostic budget even with temporary dependency contracts.
+:fixme // FIXME: findk has no inferred type.
 /** Split at the best score and compose the two subsequence builders. */
 fun algc(m, n, xs, ys) = if
   ys is LNil() then x => x
@@ -75,24 +83,29 @@ fun algc(m, n, xs, ys) = if
     let l2 = reverse(algb(reverse(xs2), reverse(ys)))
     let k = findk(0, 0, 0 - 1, zip(l1, l2))
     compose(algc(m2, k, xs1, take(k, ys)), algc(m - m2, n - k, xs2, leave(k, ys)))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=861 cuts=0
+//│ ═══[TYPE ERROR] Variable 'findk' has no type.
 
-:ctml-parse-only // FIXME: The recursive subsequence reconstruction is translation-only.
+:fixme // FIXME: algc has no inferred type.
 /** Build the longest common subsequence of two lists. */
 fun lcss(xs, ys) = algc(listLen(xs), listLen(ys), xs, ys)(LNil())
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'algc' has no type.
 
-:ctml-parse-only // FIXME: The subsequence builder is translation-only.
+:fixme // FIXME: lcss has no inferred type.
 /** Construct the two source progressions in argument order. */
 fun lcssMain(a, b, c, d, e, f) = lcss(enumFromThenTo(a, b, c), enumFromThenTo(d, e, f))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'lcss' has no type.
 
-:ctml-parse-only // FIXME: The progression driver is translation-only.
+:fixme // FIXME: lcssMain has no inferred type.
 /** Run the fixed source progressions. */
 fun testLCSS_nofib(_input) = lcssMain(1, 2, 60, 30, 31, 90)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'lcssMain' has no type.
 
-:ctml-parse-only // FIXME: The harness is translation-only and list constructors lack the source-format toString.
+:fixme // FIXME: testLCSS_nofib has no inferred type.
 /** Render the subsequence for the source benchmark input. */
 fun main() = testLCSS_nofib(0).toString()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testLCSS_nofib' has no type.

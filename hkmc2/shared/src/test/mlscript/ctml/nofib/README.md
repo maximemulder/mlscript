@@ -24,9 +24,8 @@ Distinguish these cases before changing the checker or rewriting a benchmark:
 Keep benchmark functions unannotated. For widely used library helpers whose inference failure
 or timeout blocks downstream porting, a precise manual signature is an allowed fallback:
 
-- Preserve the faithful unannotated implementation as an inference reproducer. Use
-  `:ctml-parse-only // FIXME: <reason>` for timeouts and costly inference. Put shared reproducers
-  in [preludeDeferred.mls](preludeDeferred.mls), which imports the checked prelude.
+- Preserve the faithful unannotated implementation as a bounded inference test. Put shared
+  reproducers in [preludeDeferred.mls](preludeDeferred.mls), which imports the checked prelude.
 - Prefer checking the implementation against the supplied signature when feasible. Keep any
   annotated or explicitly instantiated diagnostic control separate from the unannotated port.
 - When implementation checking is blocked or deferred, provide a documented trusted declaration in
@@ -94,16 +93,13 @@ before implementing them. An inference failure alone does not require such a des
 4. Mark valid programs rejected by the checker with `:fixme // FIXME: <reason>`. Mark invalid
    programs accepted by it with `:breakme // FIXME: <reason>` followed by `:te`. These commands
    apply to diff-test blocks, so separate successful definitions from failing uses where useful.
-5. Try inference on the translated definitions. For a timeout, isolate the offending block and
-   add `:ctml-parse-only // FIXME: <reason>`. The flag runs MLScript elaboration and CTML
-   translation for one diff-test block. Skipped definitions supply no typing bindings. If a
-   dependency lacks a type, use a documented library signature where the fallback policy applies
-   or keep its caller under the same flag when its names resolve. Keep terms with missing
-   dependencies in comments with an explanation. The flag applies to ordinary test blocks and
-   leaves imported preludes type checked.
+5. Run the definition and its callers in separate blocks so a failure in one leaves the others
+   observable. A valid term that exhausts the solver budget or uses a definition that failed to
+   infer gets a `:fixme` with the reason. Its callers will run against the inferred type as soon
+   as the definition succeeds. Keep terms the MLscript elaborator cannot resolve in comments.
 6. Run focused tests, review the generated `//│` output, then run the CTML suite for executable
-   changes. Follow `AGENTS.md` for baseline comparisons and any shared-code changes. Aim for
-   under five seconds per file and skip inference for known timeout cases.
+   changes. If a block still hits the file's wall-clock timeout, try a smaller solver budget for
+   that block. Follow `AGENTS.md` if bounded inference also times out.
 7. Update the status below with translated sections, active failures, disabled blocks, and the
    next concrete task. Distinguish translation completeness from successful inference.
 
@@ -120,7 +116,35 @@ The runner rewrites golden output in place. Review `git diff` after a run, inclu
 failures; a successful suite can contain explicitly marked inference limitations. Stop the sbt
 server when finished. Do not include unrelated golden-output changes.
 
-## Current status and next task
+## Comparing solver budgets
+
+The ordinary CTML suite records deterministic costs next to every inferred definition, expression,
+and standalone type judgment. Compare two checker versions by running the same suite on both:
+
+```sh
+sbt --client "dtest ctml/"
+git diff -- hkmc2/shared/src/test/mlscript/ctml/
+```
+
+The shared ceiling is **20,000 solver calls per operation**. Each top-level expression or type
+judgment gets fresh fuel, including both directions of an equivalence judgment. Optional checks
+share the operation's fuel. The `@ctml-search` line records solver entries and local cuts. The
+entry that exceeds the ceiling is counted, so `calls=20001` followed by budget exhaustion gives a
+lower bound. Read the type or error alongside the counters. A missing dependency identifies the
+definition a caller needs before its cost becomes meaningful.
+
+A block can use `:ctml-budget N`, or `:ctml-budget N M` to also limit each outer optional check
+to `M` calls. Both settings expire at the end of the block. The baseline uses one higher ceiling
+of 600,000 for operations whose completed result needs more than 20,000 calls. The smaller local
+limits in recursive inference controls matter to the inferred schemes. Keep them fixed when
+comparing checker versions. Eliza's response table has a 1,000-call ceiling because the ordinary
+budget exceeds the worksheet's wall-clock limit even in isolation.
+
+## Porting history and next task
+
+The file-by-file notes record what was covered when each benchmark was ported. Blocks described
+there as translation-only are now exercised by bounded inference. The current outcome for each
+definition and caller is in its worksheet.
 
 | File or area | State |
 | --- | --- |
@@ -153,14 +177,14 @@ server when finished. Do not include unrelated golden-output changes.
 | [clausify.mls](clausify.mls) | The complete parser, normalization, clause elimination, and ten-copy driver translate. Stack token matching uses strict equality guards. A clause key combines the two bracketed string-list renderings with a comma, matching JavaScript pair coercion. Code-unit comparisons, concrete clause keys, and operator precedence check. Invalid operators use `raiseError(c)`; a malformed reduction stack raises the source match error. The recursive parser and formula traversals have translation coverage. The source runtime reference yields ten lines of `a <=`. |
 | [awards.mls](awards.mls) | The complete assignment pipeline and 100-contest driver translate, preserving candidate order, score positions, and the four quicksort cases. The reverse partition finishes both groups in forward sort mode. Tuple comparison checks on concrete scores. The sorted-list comparison wrapper and list difference accept nonempty inputs. The quicksort, subsequence search, and contest driver have translation coverage. |
 | [lambda.mls](lambda.mls) | Both evaluators and the original input `80` translate. State threading, temporary environments, term construction, and parenthesization check. Lookup and comparison exceed the 20,000-call diagnostic. The evaluator and printer dispatchers have translation coverage. The port preserves the comparison operands selected by source shadowing and the match error on a missing binding. Rendering the direct evaluator result infers using `append` on character lists. The source runtime prints the bracketed character lists for `Con 3240` and `3240  []`, separated by a comma. |
-| [ansi.mls](ansi.mls) | The complete display program translates with one repetition and input `"testtesttest"`. Character prepending, the bell continuation, and the fractional reply column check. Cursor formatting, positioning text with `at`, and `highlight` infer. The inferred `writeString` accepts a nonempty prefix or suffix and returns a proper string list. Its callers `clearScreen`, `writeAt`, and `moveTo` infer. Read and peek infer, with active reproducers where concrete calls exceed the 20,000-call diagnostic. The accumulator reversal also exceeds that budget. The editor and driver have translation coverage. Reversal stops at the original empty-string tail, and reply centering preserves half-column positions. |
+| [ansi.mls](ansi.mls) | The complete display program translates with one repetition and input `"testtesttest"`. Character prepending, the bell continuation, and the fractional reply column check. Cursor formatting, positioning text with `at`, and `highlight` infer. The inferred `writeString` accepts a nonempty prefix or suffix and returns a proper string list. Its callers `clearScreen`, `writeAt`, and `moveTo` infer. Read and peek infer. Given a larger global budget, the empty-input read returns `Str` and rejects an `Int` result assertion. The nonempty read and peek still exceed the 20,000-call diagnostic. The accumulator reversal also exceeds that budget. The editor and driver have translation coverage. Reversal stops at the original empty-string tail, and reply centering preserves half-column positions. |
 | [boyer.mls](boyer.mls) | The complete theorem prover translates with five repetitions. The symbols are shared instances and the argument comparison succeeds when either list ends, matching the source. Application-symbol checks and forcing the inferred recursive `ONE` lemma check on concrete inputs. Equality and substitution lookup exceed the bounded solver diagnostic. Unification, the remaining delayed lemmas, rewriting, and the driver have translation coverage. The source runtime returns `true`. |
 | [boyer2.mls](boyer2.mls) | The complete Lisp parser, rule index, and theorem prover translate with all 106 rules in source order and input `3`. Atom names, basic Lisp projections, truth and delimiter tests, index node construction, and substitution text generation check. The inferred ordering wrapper compares two nonempty names. Composed Lisp projections, recursive equality, token and sublist traversals, index operations, and the complete rule list exceed bounded inference. The source runtime returns `"The term is a tautology"`. |
 | [lastpiece.mls](lastpiece.mls) | The full board search, all thirteen piece tables, and the document renderer translate. Concrete checks cover coordinates, orientation changes, map-node sizes, a piece placement, and text fragments. Recursive lookup, composing subtree sizes, and several document reductions exceed bounded inference. Twelve placement tables infer. The `gPiece` table and the list of initial pieces check through translation. The source prints three solutions. |
 | [treejoin.mls](treejoin.mls) | The complete join on fixtures `1500.1` and `1500.2` translates. Digit and separator checks, key selection, leaf construction, and formatting a joined row infer. Insertion, lookup, decimal parsing, and rendering the full tree exceed bounded inference. The source needs a larger Node stack to render the fixture join. |
 | [sphere.mls](sphere.mls) | The complete 30-by-30 ray trace and exact bigint hash translate. Vector operations, camera parameters, intersection, refraction, and the hash of a concrete colour list check. The inferred hash requires three numeric colour components and rejects a string in the blue channel. The ambient selector retains a `:fixme` because the append contract does not expose a nonempty result for `head`. The other selectors, intersection traversal, complete scene, and rendering pipeline check through translation. |
 | [sorting.mls](sorting.mls) | All eight sorting passes, the intervening reversals, and the hash of the original fixture translate. The bigint hash, heap index test, and partition definitions infer using the shared contracts. The unannotated line splitter reaches its search limit. Selecting the empty payload with `break_[Bot]` checks the same recursive body at `LNil → LNil` and rejects a nonempty character list. Recursive comparison, separator insertion, tree and heap traversals, and the full sorting pipeline check through translation. |
-| [rsa.mls](rsa.mls) | The complete fixture encryption and hash translate. Modular exponentiation, plaintext block encoding, and the ciphertext hash check on concrete bigint and character-list inputs. A single block preserves its input element type. The unannotated block collector exhausts 20,000 solver calls when one optional query can use the whole budget. At 64 calls per optional query it infers within the original total budget. It rejects nonempty input, and `encrypt` accepts empty plaintext. The decimal character producer composes with `listLen`. The driver retains the original decimal modulus, exponent, fixture path, and argument `0`. |
+| [rsa.mls](rsa.mls) | The complete fixture encryption and hash translate. Modular exponentiation, plaintext block encoding, and the ciphertext hash check on concrete bigint and character-list inputs. The recursive Boolean traversal `and_` infers at a raised global budget. It accepts an empty list, rejects a malformed tail, and rejects a valid singleton. A single block preserves its input element type. The unannotated block collector exhausts 20,000 solver calls when one optional query can use the whole budget. At 64 calls per optional query it infers within the original total budget. It rejects nonempty input, and `encrypt` accepts empty plaintext. The decimal character producer composes with `listLen`. The driver retains the original decimal modulus, exponent, fixture path, and argument `0`. |
 | [mate.mls](mate.mls) | The complete chess puzzle translates with the original `heathcote3.prob` fixture and argument `0`. Board and move construction, square comparisons and bounds, colour handling, and parsing one square check. Six-way piece dispatch, recursive board access and updates, quicksort, and the lazy fold exceed bounded inference. The comment predicate accepts a nonempty line, and the rank parser infers. Word splitting infers an empty-list input. Optional elimination checks for absent and present integers and rejects a string passed to the integer callback. Force-list refinement and list search retain active reproducers. The recursive searches and rendering have translation coverage. The translated driver reproduces the original three-move solution and board display. |
 | [NofibPrelude.mls](NofibPrelude.mls) | Trusted memoizing delay/force, source string primitives, floating-point addition, multiplication and rendering, and fractional division of integer counts; trusted pair projections, strict equality `===`, `raiseError`, integer multiplication, quotient, and comparisons; inferred `head`, `null_`, `intRem`, `quotRem`, integer `abs`, and floor-division-based `intDiv`/`intMod`. Shared `LNil`/`LCons` constructors, inclusive `enumFromTo` and `enumFromThenTo`, `compose`, `intMax`, `replicate`, `iterate`, `enumFrom`, and `nofibStringToList` infer. Trusted polymorphic `map`, `take`, and `filter` signatures use the constrained recursive list encoding. Their unannotated implementations and the remaining shared traversals are checked through translation in [preludeDeferred.mls](preludeDeferred.mls). The trusted polymorphic `scanl` contract guarantees a nonempty result with the initial accumulator as its first element. The unannotated implementation exhausts a 20,000-call diagnostic. [A fixed-point control for rigid element types](../ctmlRecursiveLists.mls) checks the implementation against the supplied invariant. |
 | Unannotated `enumFromTo` | Available in the Nofib prelude and infers a recursive constrained scheme. Endpoint-order, invalid-argument, and implicit recursive-list checks are in `preludeTests.mls` and `ctmlRecursiveProducerInference.mls`. |

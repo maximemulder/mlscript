@@ -5,13 +5,16 @@
 fun local(x) =
   fun add(y) = x + y
   add(1)
+//│ @ctml-search calls=48 cuts=0
 //│ local: Int → Int
 
 local(2)
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 :te
 local("bad")
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
 //│ Typing error tree:
 //│   Int → Int ≤ Str → α
@@ -20,20 +23,25 @@ local("bad")
 fun localFib(n) =
   fun fib(n) = if n == 0 || n == 1 then n else fib(n - 1) + fib(n - 2)
   fib(n)
+//│ @ctml-search calls=310 cuts=0
 //│ localFib: Int → Int
 
 localFib(10)
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 fun delayed(x) =
   fun get() = x
   get
+//│ @ctml-search calls=26 cuts=0
 //│ delayed: ∀α. α → Unit → α
 
 delayed(1)()
+//│ @ctml-search calls=19 cuts=0
 //│ Int
 
 delayed("hello")()
+//│ @ctml-search calls=19 cuts=0
 //│ Str
 
 // Sequential helpers retain polymorphism at their uses.
@@ -42,9 +50,11 @@ fun polymorphic() =
   fun id(x) = x
   fun use() = [id(1), id("hello")]
   use()
+//│ @ctml-search calls=107 cuts=0
 //│ polymorphic: Unit → ⟨Int, Str⟩
 
 polymorphic()
+//│ @ctml-search calls=5 cuts=0
 //│ ⟨Int, Str⟩
 
 // Forward references and mutual recursion are unsupported, including inside closures.
@@ -52,6 +62,7 @@ polymorphic()
 :te
 fun forward(x) = later(x)
 fun later(x) = x
+//│ @ctml-search calls=0 cuts=0
 //│ ═══[TYPE ERROR] Variable 'later' has no type.
 
 :te
@@ -59,11 +70,13 @@ fun localForward() =
   fun use() = id(1)
   fun id(x) = x
   use()
+//│ @ctml-search calls=20 cuts=0
 //│ ═══[TYPE ERROR] Variable 'id' has no type.
 
 :te
 fun even(n) = if n == 0 then true else odd(n - 1)
 fun odd(n) = if n == 0 then false else even(n - 1)
+//│ @ctml-search calls=16 cuts=0
 //│ ═══[TYPE ERROR] Variable 'odd' has no type.
 
 :te
@@ -71,6 +84,7 @@ fun parity(n) =
   fun even(n) = if n == 0 then true else odd(n - 1)
   fun odd(n) = if n == 0 then false else even(n - 1)
   even(n)
+//│ @ctml-search calls=139 cuts=0
 //│ ═══[TYPE ERROR] Variable 'odd' has no type.
 
 // Direct recursive helpers preserve constraints on captured parameters.
@@ -78,13 +92,16 @@ fun parity(n) =
 fun captured(x) =
   fun loop(n) = if n == 0 then x + 1 else loop(n - 1)
   loop(2)
+//│ @ctml-search calls=246 cuts=0
 //│ captured: Int → Int
 
 captured(1)
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 :te
 captured(1) as Str
+//│ @ctml-search calls=7 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
 //│ Typing error tree:
 //│   α ≤ Str
@@ -92,6 +109,7 @@ captured(1) as Str
 
 :te
 captured("bad")
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
 //│ Typing error tree:
 //│   Int → Int ≤ Str → α
@@ -102,13 +120,16 @@ captured("bad")
 fun unused(x) =
   let ignored = x + 1
   true
+//│ @ctml-search calls=19 cuts=0
 //│ unused: Int → Bool
 
 unused(1)
+//│ @ctml-search calls=5 cuts=0
 //│ Bool
 
 :te
 unused("bad")
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Bool ≤ Str → α.
 //│ Typing error tree:
 //│   Int → Bool ≤ Str → α
@@ -119,12 +140,15 @@ unused("bad")
 fun unusedHelper(x) =
   fun ignored() = x + 1
   true
+//│ @ctml-search calls=19 cuts=0
 //│ unusedHelper: ⊤ → Bool
 
 unusedHelper(1)
+//│ @ctml-search calls=5 cuts=0
 //│ Bool
 
 unusedHelper("bad")
+//│ @ctml-search calls=5 cuts=0
 //│ Bool
 
 // Symbol identities keep a closure's references intact across shadowing.
@@ -133,9 +157,11 @@ fun shadow(x) =
   fun get() = x
   let x = "shadow"
   get()
+//│ @ctml-search calls=51 cuts=0
 //│ shadow: ∀α. α → α
 
 shadow(1)
+//│ @ctml-search calls=16 cuts=0
 //│ Int
 
 fun nested(n) =
@@ -144,21 +170,26 @@ fun nested(n) =
     fun loop(x) = x
     [loop("inner"), loop(true)]
   [loop(n), call()]
+//│ @ctml-search calls=284 cuts=0
 //│ nested: Int → ⟨Int, ⟨Str, Bool⟩⟩
 
 nested(2)
+//│ @ctml-search calls=5 cuts=0
 //│ ⟨Int, ⟨Str, Bool⟩⟩
 
 // Parameter and result annotations constrain both ordinary and recursive functions.
 
 fun annotated(x: Int): Int = x
+//│ @ctml-search calls=9 cuts=0
 //│ annotated: Int → Int
 
 annotated(1)
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 :te
 annotated("bad")
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
 //│ Typing error tree:
 //│   Int → Int ≤ Str → α
@@ -166,19 +197,23 @@ annotated("bad")
 
 :te
 fun badBody(x: Str) = x + 1
+//│ @ctml-search calls=21 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ⊥ → Int ≤ Str → ⊤.
 //│ Typing error tree:
 //│   ⊥ → Int ≤ Str → ⊤
 //│     Str ≤ ⊥
 
 fun annotatedRec(x: Int): Int = if x == 0 then x else annotatedRec(x - 1)
+//│ @ctml-search calls=241 cuts=0
 //│ annotatedRec: Int → Int
 
 annotatedRec(3)
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 :te
 fun badRec(x: Int): Str = if x == 0 then x else badRec(x - 1)
+//│ @ctml-search calls=129 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {β ≤ Str, α ≥ Int, γ ≤ α → β} ⟹ ⊥ → Str ≤ Int → ⊤.
 //│ Typing error tree:
 //│   ∀α, β. {β ≤ Str, α ≥ Int, γ ≤ α → β} ⟹ ⊥ → Str ≤ Int → ⊤
@@ -193,9 +228,11 @@ fun badRec(x: Int): Str = if x == 0 then x else badRec(x - 1)
 fun independent(fix) =
   fun loop(n) = if n == 0 then 0 else loop(n - 1)
   loop(2)
+//│ @ctml-search calls=189 cuts=0
 //│ independent: ⊤ → Int
 
 independent("shadowed")
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 // Ordinary let bindings retain first-class polymorphic values.
@@ -203,9 +240,11 @@ independent("shadowed")
 fun letPoly() =
   let id = x => x
   [id(1), id("hello")]
+//│ @ctml-search calls=79 cuts=0
 //│ letPoly: Unit → ⟨Int, Str⟩
 
 letPoly()
+//│ @ctml-search calls=5 cuts=0
 //│ ⟨Int, Str⟩
 
 // Functions and values can be interleaved in dependency order.
@@ -215,13 +254,16 @@ fun mixed(x) =
   fun helper(y) = y
   fun first(y) = helper(y) + localCapture
   first(2)
+//│ @ctml-search calls=96 cuts=0
 //│ mixed: Int → Int
 
 mixed(1)
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 :te
 mixed("bad")
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
 //│ Typing error tree:
 //│   Int → Int ≤ Str → α
@@ -232,9 +274,11 @@ fun withValues(x) =
   fun add(z) = y + z
   val answer = add(2)
   answer
+//│ @ctml-search calls=96 cuts=0
 //│ withValues: Int → Int
 
 withValues(1)
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 // Value initializers cannot refer to later functions or values.
@@ -242,30 +286,36 @@ withValues(1)
 :te
 val forwardValue = forwardFunction(1)
 fun forwardFunction(x) = x
+//│ @ctml-search calls=0 cuts=0
 //│ ═══[TYPE ERROR] Variable 'forwardFunction' has no type.
 
 :te
 val premature = readLater()
 fun readLater() = laterValue
 val laterValue = 1
+//│ @ctml-search calls=0 cuts=0
 //│ ═══[TYPE ERROR] Variable 'readLater' has no type.
 
 :te
 val early = late + 1
 val late = 1
+//│ @ctml-search calls=0 cuts=0
 //│ ═══[TYPE ERROR] Variable 'late' has no type.
 
 // Function-valued vals support direct recursion, but not mutual recursion.
 
 val countdown = n => if n == 0 then 0 else countdown(n - 1)
+//│ @ctml-search calls=161 cuts=0
 //│ countdown: Int → Int
 
 countdown(3)
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 :te
 val evenValue = n => if n == 0 then true else oddValue(n - 1)
 val oddValue = n => if n == 0 then false else evenValue(n - 1)
+//│ @ctml-search calls=16 cuts=0
 //│ ═══[TYPE ERROR] Variable 'oddValue' has no type.
 
 // Local recursive functions can be used at different types, but may merge their results.
@@ -273,13 +323,16 @@ val oddValue = n => if n == 0 then false else evenValue(n - 1)
 fun recursiveIdentity() =
   fun id(n, x) = if n == 0 then x else id(n - 1, x)
   [id(1, 1), id(1, "hello")]
+//│ @ctml-search calls=616 cuts=0
 //│ recursiveIdentity: Unit → ⟨Int ∨ Str, Int ∨ Str⟩
 
 recursiveIdentity()
+//│ @ctml-search calls=9 cuts=0
 //│ ⟨Int ∨ Str, Int ∨ Str⟩
 
 :fixme // FIXME: Local fixed-point applications are not generalized before their continuation.
 recursiveIdentity() as [Int, Str]
+//│ @ctml-search calls=10 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ ⟨Int, Str⟩.
 //│ Typing error tree:
 //│   α ≤ ⟨Int, Str⟩
@@ -290,15 +343,18 @@ recursiveIdentity() as [Int, Str]
 // Top-level recursive definitions are generalized before their uses.
 
 fun recursiveId(n, x) = if n == 0 then x else recursiveId(n - 1, x)
+//│ @ctml-search calls=230 cuts=0
 //│ recursiveId: ∀α. Int → α → α
 
 [recursiveId(1, 1), recursiveId(1, "hello")] as [Int, Str]
+//│ @ctml-search calls=43 cuts=0
 //│ ⟨Int, Str⟩
 
 // A direct recursive call must agree with the inferred function signature.
 
 :te
 fun badSelf(n) = if n - 1 == 0 then 0 else badSelf("bad")
+//│ @ctml-search calls=131 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀A. (A → A) → A ≤ (∀α, β. {α ≤ Str → β} ⟹ α → Int → (β ∨ Int)) → γ.
 //│ Typing error tree:
 //│   ∀A. (A → A) → A ≤ (∀α, β. {α ≤ Str → β} ⟹ α → Int → (β ∨ Int)) → γ
@@ -325,25 +381,31 @@ fun refined(x) =
     fun add(y) = x + y
     add(1)
   else 0
+//│ @ctml-search calls=249 cuts=0
 //│ refined: ∀α. α → (({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int))
 
 refined(1)
+//│ @ctml-search calls=14 cuts=0
 //│ Int
 
 refined("hello")
+//│ @ctml-search calls=12 cuts=0
 //│ Int
 
 // Compiler-generated references to literals and the conditional cannot capture local names.
 
 fun constants(int, bool, string, _if_) =
   [1, if true then "yes" else "no"]
+//│ @ctml-search calls=34 cuts=0
 //│ constants: ⊤ → ⊤ → ⊤ → ⊤ → ⟨Int, Str⟩
 
 constants("shadow", 1, true, 2)
+//│ @ctml-search calls=26 cuts=0
 //│ ⟨Int, Str⟩
 
 :te
 constants("shadow", 1, true, 2) as [Str, Str]
+//│ @ctml-search calls=29 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ ⟨Str, Str⟩.
 //│ Typing error tree:
 //│   α ≤ ⟨Str, Str⟩
@@ -353,16 +415,20 @@ constants("shadow", 1, true, 2) as [Str, Str]
 // An annotated parameter can be refined, and its function must accept the entire annotation.
 
 fun typedFlow(x: Int | Str) = if x is Int then x + 1 else 0
+//│ @ctml-search calls=427 cuts=0
 //│ typedFlow: ∀α. {α ≤ Int ∨ Str} ⟹ α → (({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int))
 
 typedFlow(1)
+//│ @ctml-search calls=22 cuts=0
 //│ Int
 
 typedFlow("hello")
+//│ @ctml-search calls=20 cuts=0
 //│ Int
 
 :te
 typedFlow(true)
+//│ @ctml-search calls=18 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Int ∨ Str} ⟹ α → (({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int)) ≤ Bool → β.
 //│ Typing error tree:
 //│   ∀α. {α ≤ Int ∨ Str} ⟹ α → (({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int)) ≤ Bool → β
@@ -375,6 +441,7 @@ typedFlow(true)
 
 :te
 fun partial(x: Int | Str) = if x is Int then x
+//│ @ctml-search calls=70 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Int} ⟹ α → α ≤ (Int ∨ Str) → ⊤.
 //│ Typing error tree:
 //│   ∀α. {α ≤ Int} ⟹ α → α ≤ (Int ∨ Str) → ⊤
@@ -386,6 +453,7 @@ fun partial(x: Int | Str) = if x is Int then x
 
 :te
 fun narrowed(x: Int | Str) = x + 1
+//│ @ctml-search calls=24 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ (Int ∨ Str) → ⊤.
 //│ Typing error tree:
 //│   Int → Int ≤ (Int ∨ Str) → ⊤

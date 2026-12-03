@@ -15,23 +15,30 @@ type Rec = [X restricts F[X]] -> X
 // Elimination into an arbitrary F-closed carrier, and the fold judgment.
 Rec <:< ([Y >:> F[Y]] => Y)
 F[Rec] <:< Rec
+//│ @ctml-search calls=5 cuts=0
 //│ OK
+//│ @ctml-search calls=10 cuts=0
 //│ OK
 
 // The guard needed to instantiate Rec at F[Rec] is derivable without recursion.
 F[F[Rec]] <:< F[Rec]
 ([F[F[Rec]] <:< F[Rec]] => F[Rec]) <:< F[Rec]
+//│ @ctml-search calls=12 cuts=0
 //│ OK
+//│ @ctml-search calls=14 cuts=0
 //│ OK
 
 // Unfolding uses the impredicative instance X = F[Rec].
 Rec <:< F[Rec]
+//│ @ctml-search calls=14 cuts=0
 //│ OK
 
 // A concrete polynomial functor uses ordinary tagged records and covariant fields.
 data class LNil()
 data class LCons(head, tail)
+//│ @ctml-search calls=0 cuts=0
 //│ LNil: Unit → LNil
+//│ @ctml-search calls=94 cuts=0
 //│ LCons: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: β})
 
 type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
@@ -39,12 +46,15 @@ type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
 
 LNil() as IntList
 LCons(1, LCons(2, LNil())) as IntList
+//│ @ctml-search calls=12 cuts=0
 //│ IntList
+//│ @ctml-search calls=220 cuts=0
 //│ IntList
 
 // The encoding enforces both the element type and the tail structure.
 :te
 LCons("bad", LNil()) as IntList
+//│ @ctml-search calls=52 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntList.
 //│ Typing error tree:
 //│   α ≤ IntList
@@ -77,6 +87,7 @@ LCons("bad", LNil()) as IntList
 
 :te
 LCons(1, false) as IntList
+//│ @ctml-search calls=57 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntList.
 //│ Typing error tree:
 //│   α ≤ IntList
@@ -110,6 +121,7 @@ LCons(1, false) as IntList
 
 // Instantiation retains the F-closed carrier before exposing its lower bound.
 IntList <:< ([Y >:> (LNil | (LCons & {head: Int} & {tail: Y}))] => Y)
+//│ @ctml-search calls=16 cuts=0
 //│ OK
 
 // The two-sided candidate also admits finite lists. Its general equivalence to the one-sided
@@ -118,26 +130,32 @@ type EqList = [X extends (LNil | (LCons & {head: Int} & {tail: X})) restricts (L
 //│ EqList = ∀X. {X ≤ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X}), X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
 
 LCons(1, LCons(2, LNil())) as EqList
+//│ @ctml-search calls=269 cuts=0
 //│ EqList
 
 // Both directions of the concrete fixed-point equation.
 (LNil | (LCons & {head: Int} & {tail: IntList})) <:< IntList
 IntList <:< (LNil | (LCons & {head: Int} & {tail: IntList}))
+//│ @ctml-search calls=47 cuts=0
 //│ OK
+//│ @ctml-search calls=102 cuts=0
 //│ OK
 
 // Equality bounds describe the same least fixed point for this monotone functor.
 IntList == EqList
+//│ @ctml-search calls=276 cuts=0
 //│ OK
 
 // Element covariance does not imply homogeneity of a union element type.
 type AnyList = [X restricts (LNil | (LCons & {head: Top} & {tail: X}))] -> X
 IntList <:< AnyList
 //│ AnyList = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X
+//│ @ctml-search calls=53 cuts=0
 //│ OK
 
 :te
 AnyList <:< IntList
+//│ @ctml-search calls=114 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment AnyList ≤ IntList.
 //│ Typing error tree:
 //│   AnyList ≤ IntList
@@ -174,12 +192,16 @@ LNil <:< (IntList & StrList)
 LCons(1, LCons("hello", LNil())) as MixList
 //│ StrList = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
 //│ MixList = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int ∨ Str}) ∧ {tail: X})} ⟹ X
+//│ @ctml-search calls=50 cuts=0
 //│ OK
+//│ @ctml-search calls=11 cuts=0
 //│ OK
+//│ @ctml-search calls=222 cuts=0
 //│ MixList
 
 :te
 LCons(1, LCons("hello", LNil())) as (IntList | StrList)
+//│ @ctml-search calls=169 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntList ∨ StrList.
 //│ Typing error tree:
 //│   α ≤ IntList ∨ StrList

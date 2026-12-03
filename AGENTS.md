@@ -56,6 +56,8 @@ A CTML test file starts with `:ctml`. A block may be preceded by commands:
 - `:ctml-parse-only`: elaborate and translate the block to CTML without inference. The block
   supplies no CTML typing bindings.
 - `:ctml-cfg <options>`: change the configuration of the type checker.
+- `:ctml-budget N [M]`: use `N` solver calls per operation for this block. Optional `M` limits
+  each outer optional check. The default is 20,000 calls per operation, including optional checks.
 - `:ctml-dbg <options>`: print debugging information. The type checker then stops after
   `maxStepCount` steps (`config/config.scala`), which truncates long traces.
 

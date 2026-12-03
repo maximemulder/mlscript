@@ -2,7 +2,9 @@
 
 data class LNil()
 data class LCons(head, tail)
+//│ @ctml-search calls=0 cuts=0
 //│ LNil: Unit → LNil
+//│ @ctml-search calls=94 cuts=0
 //│ LCons: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: β})
 
 type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
@@ -13,26 +15,35 @@ type IntLayer = LNil | (LCons & {head: Int} & {tail: IntList})
 // These helpers are checked identity functions, not trusted declarations.
 fun unroll(xs: IntList): IntLayer = (xs as IntList)[IntLayer]
 fun roll(xs: IntLayer): IntList = xs
+//│ @ctml-search calls=111 cuts=0
 //│ unroll: IntList → IntLayer
+//│ @ctml-search calls=56 cuts=0
 //│ roll: IntLayer → IntList
 
 fun head(xs: LCons & {head: Int} & {tail: IntList}): Int = xs.head
 fun tail(xs: LCons & {head: Int} & {tail: IntList}): IntList = xs.tail
+//│ @ctml-search calls=169 cuts=0
 //│ head: (({head: Int} ∧ LCons) ∧ {tail: IntList}) → Int
+//│ @ctml-search calls=246 cuts=0
 //│ tail: (({tail: IntList} ∧ LCons) ∧ {head: Int}) → IntList
 
 val pair: IntList = LCons(1, LCons(2, LNil()))
 roll(unroll(pair)) as IntList
+//│ @ctml-search calls=220 cuts=0
 //│ pair: IntList
+//│ @ctml-search calls=15 cuts=0
 //│ IntList
 
+:ctml-budget 600000
 fun firstOrZero(xs: IntLayer): Int = if xs is
   LNil() then 0
   LCons(head, _) then head
+//│ @ctml-search calls=29944 cuts=76
 //│ firstOrZero: ∀α, β. {β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥), α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: β} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer ∧ (¬({β ≥ Int} ⟹ ¬LNil) ∨ (({head: β} ∧ LCons) ∧ {tail: ⊤})), β ≤ Int} ⟹ α → Int
 
 :fixme // FIXME: Retained self guards require one constructor branch for the entire union input.
 firstOrZero(unroll(pair)) as Int
+//│ @ctml-search calls=445 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥), α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: β} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer ∧ (¬({β ≥ Int} ⟹ ¬LNil) ∨ (({head: β} ∧ LCons) ∧ {tail: ⊤})), β ≤ Int} ⟹ α → Int ≤ γ → δ.
 //│ Typing error tree:
 //│   ∀α, β. {β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥), α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ¬(({head: β} ∧ LCons) ∧ {tail: ⊤}))) ∧ IntLayer ∧ (¬({β ≥ Int} ⟹ ¬LNil) ∨ (({head: β} ∧ LCons) ∧ {tail: ⊤})), β ≤ Int} ⟹ α → Int ≤ γ → δ
@@ -72,18 +83,22 @@ firstOrZero(unroll(pair)) as Int
 
 val enumFromTo = fix[Int -> Int -> IntList](self => a => b =>
   if a == b then LNil() else LCons(a, self(a + 1, b)))
+//│ @ctml-search calls=504 cuts=0
 //│ enumFromTo: Int → Int → IntList
 
 enumFromTo(1, 5) as IntList
+//│ @ctml-search calls=15 cuts=0
 //│ IntList
 
 // The supplied fixed-point type checks recursion without inferring its invariant.
 val length = fix[IntList -> Int]((self: IntList -> Int) => xs => if (xs as IntLayer) is
   LNil() then 0
   LCons(_, tail) then 1 + (self as (IntList -> Int))(tail))
+//│ @ctml-search calls=1880 cuts=2
 //│ length: IntList → Int
 
 length(enumFromTo(1, 5)) as Int
+//│ @ctml-search calls=22 cuts=0
 //│ Int
 
 type IntMap = (Int -> Int) -> IntList -> IntList
@@ -94,13 +109,16 @@ val mapInt = fix[IntMap]((self: IntMap) =>
   if (xs as IntLayer) is
     LNil() then LNil()
     LCons(head, tail) then LCons((f as (Int -> Int))(head), (self as IntMap)(f, tail)))
+//│ @ctml-search calls=8016 cuts=29
 //│ mapInt: IntMap
 
 length(mapInt(x => x + 1, enumFromTo(1, 5))) as Int
+//│ @ctml-search calls=51 cuts=0
 //│ Int
 
 :te
 length(LCons(1, false))
+//│ @ctml-search calls=58 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment IntList → Int ≤ α → β.
 //│ Typing error tree:
 //│   IntList → Int ≤ α → β
@@ -135,6 +153,7 @@ length(LCons(1, false))
 
 :te
 mapInt(x => "bad", pair)
+//│ @ctml-search calls=5 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment IntMap ≤ (⊤ → Str) → α.
 //│ Typing error tree:
 //│   IntMap ≤ (⊤ → Str) → α
@@ -160,9 +179,11 @@ val map = fix[MapAB]((self: MapAB) =>
   if (xs as LayerA) is
     LNil() then LNil()
     LCons(head, tail) then LCons((f as (A -> B))(head), (self as MapAB)(f, tail)))
+//│ @ctml-search calls=11325 cuts=41
 //│ map: MapAB
 
 map as ((A -> B) -> ListA -> ListB)
+//│ @ctml-search calls=2 cuts=0
 //│ (A → B) → ListA → ListB
 
 /** The supplied recursion invariant for the shared Nofib append. */
@@ -174,6 +195,7 @@ val append = fix[AppendA]((self: AppendA) => xs => (ys: ListA) =>
   if (xs as LayerA) is
     LNil() then ys
     LCons(x, rest) then LCons(x, (self as AppendA)(rest, ys)))
+//│ @ctml-search calls=10060 cuts=64
 //│ append: AppendA
 
 /** The supplied recursion invariant for the accumulator in the shared Nofib listLen. */
@@ -188,6 +210,7 @@ fun listLen(xs: ListA): Int =
       LNil() then n
       LCons(_, tail) then (self as CountA)(tail, n + 1))
   (loop as CountA)(xs, 0)
+//│ @ctml-search calls=2721 cuts=2
 //│ listLen: ListA → Int
 
 // A left scan always produces the initial accumulator, even when the input is empty.
@@ -205,13 +228,16 @@ val scanl = fix[ScanAB]((self: ScanAB) =>
   if (xs as LayerA) is
     LNil() then LCons(q, LNil())
     LCons(x, tail) then LCons(q, (self as ScanAB)(f, (f as (B -> A -> B))(q, x), tail)))
+//│ @ctml-search calls=16699 cuts=31
 //│ scanl: ScanAB
 
 // The compact recursive spelling needs the list invariant while checking its pattern branches.
+:ctml-budget 600000
 :fixme // FIXME: Recursive signature inference does not recover the required list invariant.
 fun inferredLength(xs: IntList): Int = if xs is
   LNil() then 0
   LCons(_, tail) then 1 + inferredLength(tail)
+//│ @ctml-search calls=29432 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ, ε. {β ≤ Int, ζ ≤ (¬({α ≤ LNil, γ ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, γ ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ ¬(ε → Int))) ∧ (¬({γ ≤ LNil, δ ≥ Int} ⟹ ⊥) ∨ ¬({γ ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, δ ≥ Int} ⟹ ¬(ε → Int))), γ ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({ζ ≤ ε → Int, α ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ ¬({tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))) ∧ (¬({δ ≥ Int} ⟹ ¬LNil) ∨ ¬({ζ ≤ ε → Int, δ ≥ Int} ⟹ ¬({tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), α ≤ (¬({γ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ζ ≤ ε → Int, γ ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ ¬({tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))) ∧ IntList ∧ (¬({δ ≥ Int} ⟹ ¬LNil) ∨ ¬({ζ ≤ ε → Int, δ ≥ Int} ⟹ ¬({tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), δ ≥ ({γ ≤ LNil} ⟹ Int) ∧ ({ζ ≤ ε → Int, γ ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ Int), β ≥ ({γ ≤ LNil} ⟹ Int) ∧ ({ζ ≤ ε → Int, γ ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ Int), δ ≤ β, γ ≥ α} ⟹ α → Int ≤ IntList → ⊤.
 //│ Typing error tree:
 //│   ∀α, β, γ, δ, ε. {β ≤ Int, ζ ≤ (¬({α ≤ LNil, γ ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, γ ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ ¬(ε → Int))) ∧ (¬({γ ≤ LNil, δ ≥ Int} ⟹ ⊥) ∨ ¬({γ ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil, δ ≥ Int} ⟹ ¬(ε → Int))), γ ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({ζ ≤ ε → Int, α ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ ¬({tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))) ∧ (¬({δ ≥ Int} ⟹ ¬LNil) ∨ ¬({ζ ≤ ε → Int, δ ≥ Int} ⟹ ¬({tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), α ≤ (¬({γ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ζ ≤ ε → Int, γ ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ ¬({tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))) ∧ IntList ∧ (¬({δ ≥ Int} ⟹ ¬LNil) ∨ ¬({ζ ≤ ε → Int, δ ≥ Int} ⟹ ¬({tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), δ ≥ ({γ ≤ LNil} ⟹ Int) ∧ ({ζ ≤ ε → Int, γ ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ Int), β ≥ ({γ ≤ LNil} ⟹ Int) ∧ ({ζ ≤ ε → Int, γ ≤ {tail: ε} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ Int), δ ≤ β, γ ≥ α} ⟹ α → Int ≤ IntList → ⊤
@@ -268,6 +294,7 @@ fun inferredLength(xs: IntList): Int = if xs is
 // Both list types contain LNil, including when their element types are disjoint.
 :te
 ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) <:< ~([Y restricts (LNil | (LCons & {head: Str} & {tail: Y}))] -> Y)
+//│ @ctml-search calls=28 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ ¬(∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y).
 //│ Typing error tree:
 //│   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ ¬(∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)

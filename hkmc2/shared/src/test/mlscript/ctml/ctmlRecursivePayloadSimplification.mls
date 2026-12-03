@@ -4,7 +4,9 @@
 data class LNil()
 /** A structural list cell. */
 data class LCons(head, tail)
+//│ @ctml-search calls=0 cuts=0
 //│ LNil: Unit → LNil
+//│ @ctml-search calls=94 cuts=0
 //│ LCons: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: β})
 
 /** A precise contract isolates payload simplification from recursive implementation inference. */
@@ -13,6 +15,7 @@ declare fun copy[A]: ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> 
 
 /** Generalization must retain the payload shared by the nested input and output carriers. */
 val forwarded = copy
+//│ @ctml-search calls=189 cuts=0
 //│ forwarded: ∀A, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Y})} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Y
 
 type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
@@ -20,10 +23,12 @@ type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
 
 // Supply the result witness to test payload preservation independently of witness selection.
 forwarded[Int][IntList](LCons(1, LNil())) as IntList
+//│ @ctml-search calls=150 cuts=0
 //│ IntList
 
 :te
 forwarded[Int][IntList](LCons("bad", LNil()))
+//│ @ctml-search calls=99 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → IntList ≤ α → β.
 //│ Typing error tree:
 //│   (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → IntList ≤ α → β
@@ -56,19 +61,24 @@ forwarded[Int][IntList](LCons("bad", LNil()))
 
 /** Copy the list produced by a callback. Its element type flows through the result guard. */
 fun copyResult(x, produce) = copy(produce(x))
+//│ @ctml-search calls=481 cuts=0
 //│ copyResult: ∀α, β, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ α → (α → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X)) → Y
 
 /** Supply the same arguments in callback-first order. */
 fun copyResultFrom(produce, x) = copy(produce(x))
+//│ @ctml-search calls=413 cuts=0
 //│ copyResultFrom: ∀α, β, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ (α → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X)) → α → Y
 
 copyResult(1, n => LCons(n, LNil())) as IntList
 copyResultFrom(n => LCons(n, LNil()), 1) as IntList
+//│ @ctml-search calls=337 cuts=0
 //│ IntList
+//│ @ctml-search calls=362 cuts=0
 //│ IntList
 
 :te
 copyResult("bad", s => LCons(s, LNil())) as IntList
+//│ @ctml-search calls=265 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntList.
 //│ Typing error tree:
 //│   α ≤ IntList

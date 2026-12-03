@@ -6,7 +6,7 @@
 // Triples use nested pairs; lazy rows and generations use shared delay and force.
 // The MLScript runtime reference for a board size of 15 is 468.
 
-:ctml-parse-only // FIXME: Inference exceeds a 20000-call diagnostic budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Return the last element of a nonempty strict list. */
 fun last(ls) =
   /** Carry the most recent element through the rest of the list. */
@@ -14,40 +14,44 @@ fun last(ls) =
     LNil() then h
     LCons(head, tail) then go(head, tail)
   if ls is LCons(h, t) then go(h, t)
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=2
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Delay the construction of a lazy list of n copies of x. */
 fun copyLz(n, x) = delay(() =>
   if n === 0 then LzNil() else LzCons(x, copyLz(n - 1, x))
 )
+//│ @ctml-search calls=548 cuts=0
 //│ copyLz: ∀α, β. {β ≥ Delayed ∧ {resume: Unit → (((LzCons ∧ {head: α}) ∧ {tail: β}) ∨ LzNil)}} ⟹ Int → α → (Delayed ∧ {resume: Unit → (((LzCons ∧ {head: α}) ∧ {tail: β}) ∨ LzNil)})
 
-:ctml-parse-only // FIXME: Inference exceeds a 20000-call diagnostic budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Drop the last element; the source empty list renders as "[]" in the exception. */
 fun init(ls) = if ls is
   LCons(a, LNil()) then LNil()
   LCons(a, t) then LCons(a, init(t))
   LNil() then raiseError("[]")
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=50
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Inference exceeds a 20000-call diagnostic budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Apply f to successive triples of elements, stopping at the shortest list. */
 fun zipWith3(f, xs, ys, zs) = if
   xs is LCons(hx, tx) and ys is LCons(hy, ty) and zs is LCons(hz, tz) then
     LCons(f(hx, hy, hz), zipWith3(f, tx, ty, tz))
   else LNil()
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=37
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: Inference exceeds a 20000-call diagnostic budget.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Wrap each node of a strict list in a delayed cell. */
 fun lzfy(ls) = delay(() =>
   if ls is
     LCons(a, t) then LzCons(a, lzfy(t))
     else LzNil()
 )
-//│ CTML translation succeeded.
+//│ @ctml-search calls=20001 cuts=10
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:ctml-parse-only // FIXME: The full seed row times out. Separate suffix bindings reach 20000 solver calls.
 /** Cells in the final row of the seed board before it is padded or clipped. */
 val startSeed =
   LCons(0, LCons(0, LCons(0,
@@ -56,9 +60,10 @@ val startSeed =
         LCons(1, LCons(1, LCons(1, LCons(1, LCons(1, LCons(0,
           LCons(1, LCons(1, LCons(1, LCons(1, LCons(1, LCons(0,
             LNil())))))))))))))))))))))))))))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=5910 cuts=0
+//│ startSeed: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}}}}}}}}}}}}}}}}}}}}}}}}
 
-:ctml-parse-only // FIXME: This board depends on the unchecked seed row and lzfy.
+:fixme // FIXME: lzfy has no inferred type.
 /** Assemble fourteen independently delayed empty rows and the seed row. */
 val start =
   LCons(delay(() => LzNil()),
@@ -76,7 +81,8 @@ val start =
                           LCons(delay(() => LzNil()),
                             LCons(delay(() => LzNil()),
                               LCons(lzfy(startSeed), LNil())))))))))))))))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=350 cuts=0
+//│ ═══[TYPE ERROR] Variable 'lzfy' has no type.
 
 /** Apply the Life rule to the middle cell of a three-by-three neighborhood. */
 fun elt(top_, middle, bottom) = if
@@ -86,17 +92,20 @@ fun elt(top_, middle, bottom) = if
       tot < 2 || 3 < tot then 0
       tot === 3 then 1
       else e
+//│ @ctml-search calls=1526 cuts=0
 //│ elt: ∀α. ⟨Int, ⟨Int, Int⟩⟩ → ⟨Int, ⟨α, Int⟩⟩ → ⟨Int, ⟨Int, Int⟩⟩ → (α ∨ Int)
 
-:ctml-parse-only // FIXME: This shift depends on the unchecked init.
+:fixme // FIXME: init has no inferred type.
 /** Shift a row right, filling the first position with x. */
 fun shiftr(x, xs) = LCons(x, init(xs))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=10 cuts=0
+//│ ═══[TYPE ERROR] Variable 'init' has no type.
 
-:ctml-parse-only // FIXME: Inference exceeds 20000 solver calls even with supplied init and append signatures.
+:fixme // FIXME: init has no inferred type.
 /** Fill the last position with x after discarding the last source element. */
 fun shiftl(x, xs) = append(init(xs), LCons(x, LNil()))
-//│ CTML translation succeeded.
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'init' has no type.
 
 // FIXME: This stage depends on the disabled shifts and zip3.
 // /** Zip the right-shifted, original, and left-shifted lists into triples. */
@@ -116,16 +125,20 @@ fun star(x) = if
   x === 0 then nofibStringToList("  ")
   x === 1 then nofibStringToList(" o")
   else raiseError("match error")
+//│ @ctml-search calls=733 cuts=0
 //│ star: ⊤ → (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α}))
 
 /** Insert a separator between two lists, preserving source association. */
 fun glue(s, xs, ys) = append(xs, append(s, ys))
+//│ @ctml-search calls=1367 cuts=0
 //│ glue: ∀α, β, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z}), α ≥ β} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y) → Z
 
 glue(LCons("n", LNil()), LCons("a", LNil()), LCons("b", LNil())) as (LNil | (LCons & {head: Str}))
+//│ @ctml-search calls=794 cuts=0
 //│ LNil ∨ (LCons ∧ {head: Str})
 
 listLen(glue(LCons("n", LNil()), LCons("a", LNil()), LCons("b", LNil()))) as Int
+//│ @ctml-search calls=1472 cuts=0
 //│ Int
 
 // FIXME: This traversal depends on the disabled listEqBy and listEq.
@@ -162,12 +175,16 @@ listLen(glue(LCons("n", LNil()), LCons("a", LNil()), LCons("b", LNil()))) as Int
 elt([1, [1, 0]], [0, [0, 0]], [0, [0, 1]]) as Int
 elt([1, [0, 0]], [0, [1, 0]], [0, [0, 0]]) as Int
 elt([1, [1, 0]], [0, [1, 0]], [0, [0, 0]]) as Int
+//│ @ctml-search calls=33 cuts=0
 //│ Int
+//│ @ctml-search calls=33 cuts=0
 //│ Int
+//│ @ctml-search calls=33 cuts=0
 //│ Int
 
 :te
 elt(["bad", [1, 0]], [0, [1, 0]], [0, [0, 0]])
+//│ @ctml-search calls=7 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. ⟨Int, ⟨Int, Int⟩⟩ → ⟨Int, ⟨α, Int⟩⟩ → ⟨Int, ⟨Int, Int⟩⟩ → (α ∨ Int) ≤ ⟨Str, ⟨Int, Int⟩⟩ → β.
 //│ Typing error tree:
 //│   ∀α. ⟨Int, ⟨Int, Int⟩⟩ → ⟨Int, ⟨α, Int⟩⟩ → ⟨Int, ⟨Int, Int⟩⟩ → (α ∨ Int) ≤ ⟨Str, ⟨Int, Int⟩⟩ → β
@@ -176,15 +193,18 @@ elt(["bad", [1, 0]], [0, [1, 0]], [0, [0, 0]])
 //│         Str ≤ Int
 
 force(copyLz(2, 5)) as (LzNil | (LzCons & {head: Int}))
+//│ @ctml-search calls=303 cuts=0
 //│ LzNil ∨ (LzCons ∧ {head: Int})
 
 (if force(copyLz(2, 5)) is
   LzNil() then 0
   LzCons(h, t) then h) as Int
+//│ @ctml-search calls=4642 cuts=61
 //│ Int
 
 :te
 copyLz("bad", 5)
+//│ @ctml-search calls=6 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {β ≥ Delayed ∧ {resume: Unit → (((LzCons ∧ {head: α}) ∧ {tail: β}) ∨ LzNil)}} ⟹ Int → α → (Delayed ∧ {resume: Unit → (((LzCons ∧ {head: α}) ∧ {tail: β}) ∨ LzNil)}) ≤ Str → γ.
 //│ Typing error tree:
 //│   ∀α, β. {β ≥ Delayed ∧ {resume: Unit → (((LzCons ∧ {head: α}) ∧ {tail: β}) ∨ LzNil)}} ⟹ Int → α → (Delayed ∧ {resume: Unit → (((LzCons ∧ {head: α}) ∧ {tail: β}) ∨ LzNil)}) ≤ Str → γ
@@ -194,5 +214,7 @@ copyLz("bad", 5)
 
 star(0) as (LNil | (LCons & {head: Str}))
 star(1) as (LNil | (LCons & {head: Str}))
+//│ @ctml-search calls=31 cuts=0
 //│ LNil ∨ (LCons ∧ {head: Str})
+//│ @ctml-search calls=31 cuts=0
 //│ LNil ∨ (LCons ∧ {head: Str})

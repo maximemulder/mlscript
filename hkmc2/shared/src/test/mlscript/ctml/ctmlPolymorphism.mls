@@ -2,30 +2,38 @@
 
 fun id(x) =
   x
+//│ @ctml-search calls=6 cuts=0
 //│ id: ∀α. α → α
 
 id(1)
+//│ @ctml-search calls=16 cuts=0
 //│ Int
 
 val idInt = id as (Int -> Int)
+//│ @ctml-search calls=8 cuts=0
 //│ idInt: Int → Int
 
 fun apply(f, x) =
   f(x)
+//│ @ctml-search calls=36 cuts=0
 //│ apply: ∀α, β. (α → β) → α → β
 
 fun double(f, x) =
   f(f(x))
+//│ @ctml-search calls=200 cuts=0
 //│ double: ∀α, β, γ. ((α → β) ∧ (β → γ)) → α → γ
 
 double(id, 1)
+//│ @ctml-search calls=74 cuts=0
 //│ Int
 
 double(idInt, 1)
+//│ @ctml-search calls=33 cuts=0
 //│ Int
 
 :te
 double(idInt, "Hello")
+//│ @ctml-search calls=24 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -35,13 +43,16 @@ double(idInt, "Hello")
 
 fun foo(a, b) =
   a(1, b)
+//│ @ctml-search calls=47 cuts=0
 //│ foo: ∀α, β. (Int → α → β) → α → β
 
 foo((+), 1)
+//│ @ctml-search calls=27 cuts=0
 //│ Int
 
 :te
 foo((++), 1)
+//│ @ctml-search calls=4 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. (Int → α → β) → α → β ≤ (Str → Str → Str) → γ.
 //│ Typing error tree:
 //│   ∀α, β. (Int → α → β) → α → β ≤ (Str → Str → Str) → γ
@@ -60,13 +71,16 @@ declare fun head: [A] -> List[A] -> A
 //│ head: ∀A. List[A] → A
 
 val quadruple = double(double)
+//│ @ctml-search calls=164 cuts=0
 //│ quadruple: ∀α, β, γ. (((β ∨ γ) → α) ∧ (α → β)) → γ → β
 
 quadruple(idInt, 1)
+//│ @ctml-search calls=42 cuts=0
 //│ Int
 
 :te
 head(head(quadruple(single, 1))) + 1
+//│ @ctml-search calls=150 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int → Int ≤ α → β.
 //│ Typing error tree:
 //│   Int → Int → Int ≤ α → β
@@ -79,17 +93,22 @@ head(head(quadruple(single, 1))) + 1
 
 val zero = (f, x) => x
 val succ = (n, f, x) => f(n(f, x))
+//│ @ctml-search calls=12 cuts=0
 //│ zero: ∀α. ⊤ → α → α
+//│ @ctml-search calls=110 cuts=0
 //│ succ: ∀β, γ, δ, ε. {β ≤ δ → ε} ⟹ (β → γ → δ) → β → γ → ε
 
 val four = (succ(succ(zero)))(succ(succ(zero)))
+//│ @ctml-search calls=6118 cuts=0
 //│ four: ∀α, β, γ. {β → γ ≤ (α → γ) ∧ (β → α), α ≥ γ} ⟹ ((α → γ) ∧ (β → α)) → β → γ
 
 four(idInt, 1)
+//│ @ctml-search calls=69 cuts=0
 //│ Int
 
 :te
 four(idInt, 1)(1)
+//│ @ctml-search calls=63 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
 //│ Typing error tree:
 //│   α ≤ Int → β
@@ -99,15 +118,18 @@ declare fun toText: (Int | Str) -> Str
 //│ toText: (Int ∨ Str) → Str
 
 four(toText, 1) as Str
+//│ @ctml-search calls=221 cuts=0
 //│ Str
 
 four as (((Int | Str) -> Str) -> Int -> Str)
+//│ @ctml-search calls=75 cuts=0
 //│ ((Int ∨ Str) → Str) → Int → Str
 
 // The arguments are the intermediate, input and final result. Taking the input as Int and the
 // intermediate as Str violates Int → Str ≤ Str → Str. The widened input satisfies the guard.
 :te
 four[Str, Int, Str](toText, 1)
+//│ @ctml-search calls=4 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Str ≤ (Str → Str) ∧ (Int → Str).
 //│ Typing error tree:
 //│   Int → Str ≤ (Str → Str) ∧ (Int → Str)
@@ -115,10 +137,12 @@ four[Str, Int, Str](toText, 1)
 //│       Str ≤ Int
 
 four[Str, Int | Str, Str](toText, 1)
+//│ @ctml-search calls=26 cuts=0
 //│ Str
 
 // No helper witness is needed at explicit application.
 four[Int, Int, Int](idInt, 1)
+//│ @ctml-search calls=18 cuts=0
 //│ Int
 
 // The first application of step can return Bool. The subsequent three accept Bool or Str.
@@ -129,6 +153,7 @@ declare fun step: FourStep
 
 :fixme // FIXME: The inferred input witness must include Int alongside the intermediate results.
 four(step, 1) as Str
+//│ @ctml-search calls=98 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
 //│ Typing error tree:
 //│   α ≤ Int → β
@@ -140,6 +165,7 @@ four(step, 1) as Str
 
 :fixme // FIXME: First-class use also needs the widened input witness.
 four as (FourStep -> Int -> Str)
+//│ @ctml-search calls=94 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ. {β → γ ≤ (α → γ) ∧ (β → α), α ≥ γ} ⟹ ((α → γ) ∧ (β → α)) → β → γ ≤ FourStep → Int → Str.
 //│ Typing error tree:
 //│   ∀α, β, γ. {β → γ ≤ (α → γ) ∧ (β → α), α ≥ γ} ⟹ ((α → γ) ∧ (β → α)) → β → γ ≤ FourStep → Int → Str
@@ -153,4 +179,5 @@ four as (FourStep -> Int -> Str)
 //│                 Int ≤ Str
 
 four[Bool | Str, Int | Bool | Str, Str](step, 1)
+//│ @ctml-search calls=63 cuts=0
 //│ Str

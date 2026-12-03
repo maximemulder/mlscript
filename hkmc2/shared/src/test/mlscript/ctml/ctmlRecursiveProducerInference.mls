@@ -2,7 +2,9 @@
 
 data class LNil()
 data class LCons(head, tail)
+//│ @ctml-search calls=0 cuts=0
 //│ LNil: Unit → LNil
+//│ @ctml-search calls=94 cuts=0
 //│ LCons: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: β})
 
 val (<=): Int -> Int -> Bool
@@ -12,6 +14,7 @@ val (<=): Int -> Int -> Bool
 // Its definition has no type annotations or explicit instantiations.
 fun enumFromTo(a, b) =
   if a <= b then LCons(a, enumFromTo(a + 1, b)) else LNil()
+//│ @ctml-search calls=797 cuts=0
 //│ enumFromTo: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α})} ⟹ Int → Int → (LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α}))
 
 type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
@@ -19,25 +22,32 @@ type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
 
 // Explicit uses are diagnostic controls, not annotations on the producer.
 enumFromTo[IntList] as (Int -> Int -> IntList)
+//│ @ctml-search calls=98 cuts=0
 //│ Int → Int → IntList
 
 enumFromTo[IntList](1, 5) as IntList
+//│ @ctml-search calls=108 cuts=0
 //│ IntList
 
 enumFromTo as (Int -> Int -> IntList)
+//│ @ctml-search calls=50 cuts=0
 //│ Int → Int → IntList
 
 enumFromTo(1, 5) as IntList
+//│ @ctml-search calls=60 cuts=0
 //│ IntList
 
 val inferredRange = enumFromTo(1, 5)
+//│ @ctml-search calls=89 cuts=0
 //│ inferredRange: LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α})} ⟹ α})
 
 inferredRange as IntList
+//│ @ctml-search calls=45 cuts=0
 //│ IntList
 
 :te
 enumFromTo("bad", 5)
+//│ @ctml-search calls=3 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α})} ⟹ Int → Int → (LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α})) ≤ Str → β.
 //│ Typing error tree:
 //│   ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α})} ⟹ Int → Int → (LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α})) ≤ Str → β
@@ -46,6 +56,7 @@ enumFromTo("bad", 5)
 
 :te
 enumFromTo(1, "bad")
+//│ @ctml-search calls=9 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -55,15 +66,19 @@ enumFromTo(1, "bad")
 fun firstOrZero(xs) = if xs is
   LNil() then 0
   LCons(head, _) then head
+//│ @ctml-search calls=970 cuts=0
 //│ firstOrZero: ∀α, β. {β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥), α ≤ ¬({β ≥ Int} ⟹ ¬LNil) ∨ (({head: β} ∧ LCons) ∧ {tail: ⊤})} ⟹ α → β
 
 firstOrZero(enumFromTo(1, 5)) as Int
+//│ @ctml-search calls=1703 cuts=0
 //│ Int
 
 firstOrZero(LNil()) as Int
+//│ @ctml-search calls=236 cuts=0
 //│ Int
 
 firstOrZero(LCons(1, LNil())) as Int
+//│ @ctml-search calls=419 cuts=0
 //│ Int
 
 // FIXME: Inferring this unannotated recursive consumer exceeds the 25-second test limit.

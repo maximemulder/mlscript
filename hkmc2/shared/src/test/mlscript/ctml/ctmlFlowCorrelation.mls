@@ -10,18 +10,23 @@ val int_or_string: Int | Str
 // The result of a first match is used under a second match on the same scrutinee: each branch of
 // the second match only sees the result of the corresponding branch of the first.
 
+:ctml-budget 600000
 fun g1(a) =
   let x = if a is Int then 1 else "s"
   if a is Int then x + 1 else x ++ "!"
+//│ @ctml-search calls=188982 cuts=63
 //│ g1: ∀α, β, γ. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ (¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ Str} ⟹ Int)) ∧ ((¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ Int)) ∧ (¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int))) ∧ (¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≤ Str, γ ≥ Str} ⟹ Int)), γ ≥ (({α ≤ Int, γ ≥ Int} ⟹ Int) ∧ ({α ≤ ¬Int, γ ≥ Str} ⟹ Str)) ∨ (({β ≤ Int, α ≤ Int} ⟹ Int) ∧ ({β ≤ Str, α ≤ ¬Int} ⟹ Str)), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ ¬Str)} ⟹ α → γ
 
 g1(1)
+//│ @ctml-search calls=4316 cuts=2
 //│ Int
 
 g1("Hello")
+//│ @ctml-search calls=7435 cuts=0
 //│ Str
 
 g1(true)
+//│ @ctml-search calls=8136 cuts=0
 //│ Str
 
 // With the branches of the second match swapped, no argument is accepted.
@@ -29,10 +34,12 @@ g1(true)
 fun g2(a) =
   let x = if a is Int then 1 else "s"
   if a is Int then x ++ "!" else x + 1
+//│ @ctml-search calls=3685 cuts=0
 //│ g2: ∀α. {α ≥ ({α ≥ Str} ⟹ Str) ∧ ({α ≥ Int} ⟹ Int)} ⟹ ⊥ → α
 
 :te
 g2(1)
+//│ @ctml-search calls=7 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≥ ({α ≥ Str} ⟹ Str) ∧ ({α ≥ Int} ⟹ Int)} ⟹ ⊥ → α ≤ Int → β.
 //│ Typing error tree:
 //│   ∀α. {α ≥ ({α ≥ Str} ⟹ Str) ∧ ({α ≥ Int} ⟹ Int)} ⟹ ⊥ → α ≤ Int → β
@@ -42,6 +49,7 @@ g2(1)
 
 :te
 g2("Hello")
+//│ @ctml-search calls=7 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≥ ({α ≥ Str} ⟹ Str) ∧ ({α ≥ Int} ⟹ Int)} ⟹ ⊥ → α ≤ Str → β.
 //│ Typing error tree:
 //│   ∀α. {α ≥ ({α ≥ Str} ⟹ Str) ∧ ({α ≥ Int} ⟹ Int)} ⟹ ⊥ → α ≤ Str → β
@@ -54,13 +62,16 @@ g2("Hello")
 fun g3(a) =
   let x = if a is Int then a else "s"
   x + 1
+//│ @ctml-search calls=1017 cuts=0
 //│ g3: Int → Int
 
 g3(1)
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 :te
 g3("Hello")
+//│ @ctml-search calls=2 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
 //│ Typing error tree:
 //│   Int → Int ≤ Str → α
@@ -68,6 +79,7 @@ g3("Hello")
 
 :te
 g3(int_or_string)
+//│ @ctml-search calls=4 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ (Int ∨ Str) → α.
 //│ Typing error tree:
 //│   Int → Int ≤ (Int ∨ Str) → α
@@ -80,34 +92,43 @@ fun g4(a, b) =
   if a is
     Int then (if b is Int then a + b else a)
     else (if b is Str then b else "none")
+//│ @ctml-search calls=9593 cuts=0
 //│ g4: ∀α, β, γ. {α ≤ ¬({β ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ α} ⟹ Int), γ ≥ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)} ⟹ ¬Int) ∨ ¬({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ Int), β ≤ ¬({α ≤ Int, γ ≥ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)} ⟹ ¬(¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬Int)) ∨ ¬({α ≤ ¬Int, γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ ¬(¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str))), γ ≥ ({β ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ α} ⟹ Int), α ≤ Int} ⟹ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)) ∧ ({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), α ≤ ¬Int} ⟹ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str))} ⟹ α → β → γ
 
 g4(1, 2)
+//│ @ctml-search calls=9661 cuts=0
 //│ Int
 
 g4(1, "Hello")
+//│ @ctml-search calls=9631 cuts=0
 //│ Int
 
 g4("Hello", "World")
+//│ @ctml-search calls=4359 cuts=0
 //│ Str
 
 g4("Hello", 1)
+//│ @ctml-search calls=10866 cuts=40
 //│ ∀α, β, γ. {γ ≥ ((({β ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ α} ⟹ Int), α ≤ Int} ⟹ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)) ∧ ({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), α ≤ ¬Int} ⟹ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str))) ∨ (({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str))) ∨ Str, β ≥ Int, α ≤ ¬({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ Int), β ≤ (¬({α ≤ Int, γ ≥ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)} ⟹ ¬(¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬Int)) ∨ ¬({α ≤ ¬Int, γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ ¬(¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str)))) ∧ (¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str)), α ≥ Str} ⟹ γ
 
 // A parameter used at different types in both branches is checked against the branch taken by the
 // argument of the scrutinee.
 
 fun g5(a, b) = if a is Int then b + 1 else b ++ "!"
+//│ @ctml-search calls=1268 cuts=0
 //│ g5: ∀α, β, γ. {α ≤ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≤ Str, γ ≥ Str} ⟹ Int), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ ¬Str), γ ≥ ({β ≤ Int, α ≤ Int} ⟹ Int) ∧ ({β ≤ Str, α ≤ ¬Int} ⟹ Str)} ⟹ α → β → γ
 
 g5(1, 1)
+//│ @ctml-search calls=464 cuts=0
 //│ Int
 
 g5("Hello", "World")
+//│ @ctml-search calls=479 cuts=0
 //│ Str
 
 :te
 g5(1, "World")
+//│ @ctml-search calls=313 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -124,6 +145,7 @@ g5(1, "World")
 
 :te
 g5(int_or_string, 1)
+//│ @ctml-search calls=687 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
 //│ Typing error tree:
 //│   α ≤ Int → β
@@ -141,6 +163,7 @@ g5(int_or_string, 1)
 
 :te
 g5(int_or_string, "World")
+//│ @ctml-search calls=561 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -159,13 +182,16 @@ g5(int_or_string, "World")
 // A parameter used in one branch only is not bounded by the other branch.
 
 fun g6(a, b) = if a is Int then (b as Int) else b
+//│ @ctml-search calls=1244 cuts=0
 //│ g6: ∀α, β, γ. {α ≤ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ β} ⟹ Int), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int} ⟹ ⊥), γ ≥ ({β ≤ Int, α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ β)} ⟹ α → β → γ
 
 g6("Hello", "World")
+//│ @ctml-search calls=285 cuts=0
 //│ Str
 
 :te
 g6(1, "World")
+//│ @ctml-search calls=238 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -183,12 +209,15 @@ g6(1, "World")
 // Tuples
 
 fun g7(a) = if a is Int then [a, "int"] else [a, 0]
+//│ @ctml-search calls=661 cuts=0
 //│ g7: ∀α, β. {β ≥ ({α ≤ Int} ⟹ ⟨α, Str⟩) ∧ ({α ≤ ¬Int} ⟹ ⟨α, Int⟩), α ≤ ¬({β ≥ ⟨α, Str⟩} ⟹ ¬Int) ∨ ¬({β ≥ ⟨α, Int⟩} ⟹ Int)} ⟹ α → β
 
 g7(1)
+//│ @ctml-search calls=202 cuts=0
 //│ ⟨Int, Str⟩
 
 g7("Hello")
+//│ @ctml-search calls=185 cuts=0
 //│ ⟨Str, Int⟩
 
 // Function boundaries
@@ -196,30 +225,38 @@ g7("Hello")
 // The result of a flow function applied to the scrutinee is refined by the match.
 
 fun pick(a) = if a is Int then 1 else "s"
+//│ @ctml-search calls=657 cuts=0
 //│ pick: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ α → β
 
 fun g8(a) = if a is Int then pick(a) + 1 else pick(a) ++ "!"
+//│ @ctml-search calls=2857 cuts=20
 //│ g8: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ ¬(¬({α ≤ ¬Int} ⟹ ⊥) ∧ ¬Int))} ⟹ α → β
 
 g8(1)
+//│ @ctml-search calls=345 cuts=0
 //│ Int
 
 g8("Hello")
+//│ @ctml-search calls=281 cuts=0
 //│ Str
 
 // The result of a flow function applied to another value is not.
 
 fun g9(a, b) = if a is Int then pick(b) + 1 else 0
+//│ @ctml-search calls=1383 cuts=0
 //│ g9: ∀α, β. {α ≤ ¬({β ≤ Int} ⟹ ¬Int) ∨ ¬Int, β ≤ ¬({α ≤ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int} ⟹ ⊥)} ⟹ α → β → (({β ≤ Int, α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int))
 
 g9(1, 2)
+//│ @ctml-search calls=147 cuts=0
 //│ Int
 
 g9("Hello", "World")
+//│ @ctml-search calls=61 cuts=0
 //│ Int
 
 :te
 g9(1, "World")
+//│ @ctml-search calls=113 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -239,22 +276,30 @@ g9(1, "World")
 // binding.
 
 fun g10(a) = if (a as Int | Str) is Int then 1 else 2
+//│ @ctml-search calls=212 cuts=0
 //│ g10: (Int ∨ Str) → Int
 
 g10(1)
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 g10("Hello")
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 // A match on the result of a flow function applied to a parameter refines the parameter through
 // the constraints of the function.
 
+:ctml-budget 600000
 fun g11(a) = if pick(a) is Int then a + 1 else a ++ "!"
+//│ @ctml-search calls=30946 cuts=28
 //│ g11: ∀α, β, γ. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ (¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ Str} ⟹ ¬Str)) ∧ ((¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ Str, γ ≥ Str} ⟹ Int)) ∧ (¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int))) ∧ (¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ ¬Str)) ∧ (¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)) ∧ (¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≤ ¬Int, γ ≥ Str} ⟹ ¬Str)), γ ≥ (({α ≤ Int, γ ≥ Int} ⟹ Int) ∧ ({α ≤ Str, γ ≥ Str} ⟹ Str)) ∨ (({α ≤ Int, β ≤ Int} ⟹ Int) ∧ ({α ≤ Str, β ≤ ¬Int} ⟹ Str)), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ Str, γ ≥ Str} ⟹ Int)} ⟹ α → γ
 
 g11(1)
+//│ @ctml-search calls=10620 cuts=2
 //│ Int
 
+:ctml-budget 600000
 g11("Hello")
+//│ @ctml-search calls=24325 cuts=0
 //│ Str

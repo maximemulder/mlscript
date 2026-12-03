@@ -41,14 +41,27 @@ witness for subsequent solver instantiation, including the recursive producer in
 Opening the returned type gives every hoisted binder a name distinct from free variables of
 the input, caller declarations and other opened binders. This preserves, for example, the free
 parameter in `A → (∀A. A → A)`. Hoisting then solving guards is a separate inference step.
-When a lambda returns a directly nested lambda, inference opens the leading context packaged by
-the inner level. At each ordinary result arrow, a guard can move only if it mentions a binder
-opened from that result and none of its free variables are declared in the level context. In
-particular, solving a guard on a flexible caller would specialize the function's domain.
-For `conditionalResult : ∀P. P → ((P ≤ Int) ⇒ Str)`, the inferred
-`(x, u) => conditionalResult(x)` accepts a string at expected result `⊤`. Demanding `Str` in
-the body generates an obligation on `x`, and the inferred domain is `Int`. The worksheet
-`ctmlSimplification.mls` checks these callers, including partial application.
+When a lambda returns a directly nested lambda, its leading guards can refer to variables
+declared by the caller and to witnesses packaged by the inner level. Keep a guard inside the
+outer arrow if all its free variables are caller declarations. Continue through the prefix so
+that the enclosing solver sees the other guards, including bounds on recursive result witnesses.
+At an ordinary result arrow, a guard can move only if it mentions a binder opened from that
+result and none of its free variables are caller declarations.
+
+## Widening inferred curried domains
+
+After packaging a lambda, inference calls `widenCurriedDomain` for an unannotated parameter
+when the body is another lambda. In `∀P. P → ((P ≤ D) ⇒ R)`, choosing `P = D` discharges
+the guard and gives `D → R` if the bound and remaining result are independent of `P`.
+The guard can occur on a later lambda in the same definition. Other binders and guards stay
+in scope. A parameter shared with the result retains its polymorphic relationship.
+Inference returns the chosen scheme to every caller, including partial applications.
+
+For `conditionalResult : ∀P. P → ((P ≤ Int) ⇒ Str)`, the wrapper
+`(x, u) => conditionalResult(x) as Str` exports `Int → ⊤ → Str`. Supplying a string fails
+at the first argument, even when the partial application is discarded. Without the ascription
+the guard belongs to the final result, and the full string call still checks at `⊤`.
+`ctmlSimplification.mls` exercises both behaviors and a declared function-valued result.
 
 ## Variable transformations
 

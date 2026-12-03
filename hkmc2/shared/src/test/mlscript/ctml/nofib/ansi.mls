@@ -113,11 +113,11 @@ fun clearScreen(a, b) = writeString(cls, a, b)
 
 /** Build a continuation that emits text at a position. */
 fun writeAt(pos, s, a) = if pos is [x, y] then p => writeString(append(goto(x, y), s), a, p)
-//│ writeAt: ∀α, β, γ, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z}), β ≥ Str, γ ≥ β} ⟹ ⟨Num, Num⟩ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y) → (α → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y)) → α → Z
+//│ writeAt: ∀α, β, γ, δ. {γ ≥ Str, δ ≥ γ} ⟹ ⟨α, Num⟩ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y) → (β → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y)) → ({α ≤ Num} ⟹ β → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Z})} ⟹ Z))
 
 /** Build a continuation that moves the cursor. */
 fun moveTo(pos, a) = if pos is [x, y] then p => writeString(goto(x, y), a, p)
-//│ moveTo: ∀α, β, Z. {β ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ ⟨Num, Num⟩ → (α → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y)) → α → Z
+//│ moveTo: ∀α, β, γ. {γ ≥ Str} ⟹ ⟨α, Num⟩ → (β → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y)) → ({α ≤ Num} ⟹ β → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z})} ⟹ Z))
 
 ringBell(_ => LNil(), LNil()) as (LCons & {head: Str} & {tail: LNil})
 //│ (LCons ∧ {head: Str}) ∧ {tail: LNil}

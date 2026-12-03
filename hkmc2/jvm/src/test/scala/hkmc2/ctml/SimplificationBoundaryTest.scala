@@ -3,7 +3,7 @@ package hkmc2.ctml
 import org.scalatest.funsuite.AnyFunSuite
 
 import hkmc2.ctml.core.context.*
-import hkmc2.ctml.core.inference.processLevel
+import hkmc2.ctml.core.inference.{processLevel, widenCurriedDomain}
 import hkmc2.ctml.core.simplification.*
 import hkmc2.ctml.core.subtyping.*
 import hkmc2.ctml.core.type_.*
@@ -96,6 +96,29 @@ class SimplificationBoundaryTest extends AnyFunSuite:
       assert(accepts(exported, int, TTop, TLam(int, TLam(int, int))))
       assert(accepts(exported, str, TTop, TLam(str, TTop)))
       assert(!accepts(exported, str, TTop, TLam(str, TLam(int, int))))
+
+  test("a nested lambda retains its caller guard while opening local bounds in either order"):
+    val callerGuard = Constraint(TVar(a), Direction.Sub, int)
+    val localBound = Constraint(TVar(x), Direction.Super, str)
+    val arrow = TLam(TTop, TVar(x))
+    val expected = TUniv(x, TConstrained(TLam(TVar(a), TConstrained(arrow, callerGuard)),
+      localBound))
+    for guards <- List(List(callerGuard, localBound), List(localBound, callerGuard)) do
+      val result = arrow.wrapCtx(List(x), guards)
+      val fn = TLam(TVar(a), result)
+      assert(fn.hoistCtx(returnsInferredLambda = true)(using inner) == expected)
+
+  test("widening retains the bound's dependency on another quantified parameter"):
+    val nested = ELam(None, EUnit)
+    val arrow = TLam(TVar(b), TVar(b))
+    val ambient = Constraint(TVar(b), Direction.Sub, int)
+    for bound <- List(Constraint(TVar(a), Direction.Sub, TVar(b)),
+                      Constraint(TVar(b), Direction.Super, TVar(a))) do
+      val guarded = TLam(TVar(a), TConstrained(arrow, bound))
+      val precise = TUniv(a, TUniv(b, TConstrained(guarded, ambient)))
+      val short = TUniv(b, TConstrained(TLam(TVar(b), arrow), ambient))
+      assert(widenCurriedDomain(precise, nested) == short)
+      assert(widenCurriedDomain(guarded, nested) == guarded) // A belongs to the caller.
 
   test("two opened sibling binders of the same name have independent witnesses"):
     val right = TUniv(x, TConstrained(TVar(x), Constraint(str, Direction.Sub, TVar(x))))

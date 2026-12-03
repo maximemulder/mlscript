@@ -105,7 +105,10 @@ def inferImpl(expr: Expr)(using ctx: TypeContext): (Type, SubClauses) =
       // accept every value promised by the annotation, rather than just an inferred subset of it.
       val clauses = lam.param.flatMap(_.annotation).fold(SubClauses.empty): annotation =>
         typingSubtype(type_, TLam(annotation, TTop))
-      (type_, clauses)
+      val exported = (lam.param, lam.body) match
+        case (Some(LambdaParam(_, None)), nested: ELam) => widenCurriedDomain(type_, nested)
+        case _ => type_
+      (exported, clauses)
 
     // Lambda application.
     case app: EApp =>

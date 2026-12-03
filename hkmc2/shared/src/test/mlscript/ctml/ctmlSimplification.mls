@@ -323,9 +323,86 @@ requiredCall("s", unit) as Top
 //│   Int → ⊤ → Str ≤ Str → α
 //│     Str ≤ Int
 
-:fixme // FIXME: The inner lambda can be discarded before its body demands Str.
+// The exported domain is checked even when the partial application is discarded.
+:te
 requiredCall("s") as Top
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → ⊤ → Str ≤ Str → α.
 //│ Typing error tree:
 //│   Int → ⊤ → Str ≤ Str → α
 //│     Str ≤ Int
+
+:te
+requiredCall("s") as (Top -> Top)
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → ⊤ → Str ≤ Str → α.
+//│ Typing error tree:
+//│   Int → ⊤ → Str ≤ Str → α
+//│     Str ≤ Int
+
+// An integer partial can be named and called. The string argument fails at binding time.
+val intPartial = requiredCall(1)
+//│ intPartial: ⊤ → Str
+
+intPartial(unit) as Str
+//│ Str
+
+:te
+val strPartial = requiredCall("s")
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → ⊤ → Str ≤ Str → α.
+//│ Typing error tree:
+//│   Int → ⊤ → Str ≤ Str → α
+//│     Str ≤ Int
+
+// Keeping x in the result preserves the relationship between the argument and the returned pair.
+fun keepChecked(x, u) = [conditionalResult(x) as Str, x]
+//│ keepChecked: ∀α. α → ({α ≤ Int} ⟹ ⊤ → ⟨Str, α⟩)
+
+keepChecked(1, unit) as [Str, Int]
+keepChecked("s") as Top
+//│ ⟨Str, Int⟩
+//│ ⊤
+
+:te
+keepChecked("s", unit) as Top
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Unit → β.
+//│ Typing error tree:
+//│   α ≤ Unit → β
+//│     {γ ≤ Int} ⟹ ⊤ → ⟨Str, γ⟩ ≤ Unit → β
+//│       γ ≤ Int
+//│         Str ≤ Int
+
+// The last arrow comes from the declared function. Its guard belongs to the returned value.
+declare fun conditionalFunction[P]: P -> ([P <:< Int] => Unit -> Str)
+//│ conditionalFunction: ∀P. P → ({P ≤ Int} ⟹ Unit → Str)
+
+fun returnFunction(x, u) = conditionalFunction(x)
+//│ returnFunction: ∀α. α → ⊤ → ({α ≤ Int} ⟹ Unit → Str)
+
+returnFunction("s", unit) as Top
+returnFunction(1, unit, unit) as Str
+//│ ⊤
+//│ Str
+
+:te
+returnFunction("s", unit, unit) as Str
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Unit → β.
+//│ Typing error tree:
+//│   α ≤ Unit → β
+//│     {γ ≤ Int} ⟹ Unit → Str ≤ Unit → β
+//│       γ ≤ Int
+//│         Str ≤ Int
+
+// The explicit Top domain promises that the first application accepts any argument.
+fun annotatedCall(x: Top, u) = conditionalResult(x) as Str
+//│ annotatedCall: ∀α. α → ({α ≤ Int} ⟹ ⊤ → Str)
+
+annotatedCall("s") as Top
+//│ ⊤
+
+:te
+annotatedCall("s", unit) as Str
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Unit → β.
+//│ Typing error tree:
+//│   α ≤ Unit → β
+//│     {γ ≤ Int} ⟹ ⊤ → Str ≤ Unit → β
+//│       γ ≤ Int
+//│         Str ≤ Int

@@ -52,7 +52,7 @@ fun cAppend(cs1, cs2) = CAppend(cs1, cs2)
 
 /** Indent a document fragment. */
 fun cIndent(n, cs) = CIndent(n, cs)
-//│ cIndent: ∀α, β. {α ≤ Int} ⟹ α → β → ((CIndent ∧ {a: α}) ∧ {b: β})
+//│ cIndent: ∀α, β. α → ({α ≤ Int} ⟹ β → ((CIndent ∧ {a: α}) ∧ {b: β}))
 
 /** Form a fragment from a character list. */
 fun cStr(s) = CStr(s)
@@ -230,11 +230,11 @@ MkPrettyRep(CNil(), 0, 1, false)
 fun ppStr(s, width, is_vert) =
   let ls = listLen(s)
   MkPrettyRep(cStr(s), ls, false, ls <= width)
-//│ ppStr: ∀α. {α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X} ⟹ α → Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CStr ∧ {a: α}}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+//│ ppStr: ∀α. α → Int → ({α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X} ⟹ ⊤ → ((((MkPrettyRep ∧ {cseq: CStr ∧ {a: α}}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool}))
 
 /** Build a one-character document at the given width. */
 fun ppChar(c, width, is_vert) = MkPrettyRep(cCh(c), 1, false, 1 <= width)
-//│ ppChar: ∀α. {α ≤ Str} ⟹ α → Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CCh ∧ {a: α}}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+//│ ppChar: ∀α. α → Int → ({α ≤ Str} ⟹ ⊤ → ((((MkPrettyRep ∧ {cseq: CCh ∧ {a: α}}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool}))
 
 ppChar("@", 80, false).n as Int
 ppChar("@", 80, false).cseq.a as Str
@@ -327,7 +327,7 @@ fun ppBeside(p1, p2, width, is_vert) = if p1(width, false) is
     MkPrettyRep(seq2, ll2, emp2, sl2) then
       MkPrettyRep(cAppend(seq1, cIndent(ll1, seq2)), ll1 + ll2,
         andL(emp1, emp2), andL(0 <= width, andL(sl1, sl2)))
-//│ ppBeside: ∀α, β, γ, δ. {γ ≤ Int, α ≤ Int} ⟹ (α → Bool → (((({n: γ} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: β}) ∧ MkPrettyRep)) → (Int → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: δ}) ∧ MkPrettyRep)) → α → ⊤ → ((((MkPrettyRep ∧ {cseq: (CAppend ∧ {a: β}) ∧ {b: (CIndent ∧ {a: γ}) ∧ {b: δ}}}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+//│ ppBeside: ∀α, β, γ, δ. {γ ≤ Int} ⟹ (α → Bool → (((({n: γ} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: β}) ∧ MkPrettyRep)) → (Int → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: δ}) ∧ MkPrettyRep)) → α → ({α ≤ Int} ⟹ ⊤ → ((((MkPrettyRep ∧ {cseq: (CAppend ∧ {a: β}) ∧ {b: (CIndent ∧ {a: γ}) ∧ {b: δ}}}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool}))
 
 :ctml-parse-only // FIXME: The nonempty printer fold exceeds the 20000-call budget.
 /** Arrange the documents horizontally in order, with no separators. */
@@ -345,7 +345,7 @@ fun ppBesideSP(p1, p2, width, is_vert) = if p1(width, false) is
       let sp = if orL(emp1, emp2) then cNil else cCh(" ")
       MkPrettyRep(cAppend(seq1, cAppend(sp, cIndent(li, seq2))), li + ll2,
         andL(emp1, emp2), andL(wi <= width, andL(sl1, sl2)))
-//│ ppBesideSP: ∀α, β, γ. {α ≤ Int} ⟹ (α → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: β}) ∧ MkPrettyRep)) → (Int → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: γ}) ∧ MkPrettyRep)) → α → ⊤ → ((((MkPrettyRep ∧ {cseq: (CAppend ∧ {a: β}) ∧ {b: (CAppend ∧ {a: (CCh ∧ {a: Str}) ∨ CNil}) ∧ {b: (CIndent ∧ {a: Int}) ∧ {b: γ}}}}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+//│ ppBesideSP: ∀α, β, γ. (α → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: β}) ∧ MkPrettyRep)) → (Int → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: γ}) ∧ MkPrettyRep)) → α → ({α ≤ Int} ⟹ ⊤ → ((((MkPrettyRep ∧ {cseq: (CAppend ∧ {a: β}) ∧ {b: (CAppend ∧ {a: (CCh ∧ {a: Str}) ∨ CNil}) ∧ {b: (CIndent ∧ {a: Int}) ∧ {b: γ}}}}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool}))
 
 :ctml-parse-only // FIXME: The nonempty printer fold exceeds the 20000-call budget.
 /** Arrange the documents horizontally, separating nonempty items with spaces. */

@@ -59,7 +59,7 @@ fun unwords(ws) =
 fun nullLz(ls) = if force(ls) is
   LzNil() then true
   LzCons(_, _) then false
-//│ @ctml-search calls=1379 cuts=3
+//│ @ctml-search calls=1199 cuts=3
 //│ nullLz: ∀α. {α ≤ LzNil ∨ ((LzCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ (Delayed ∧ {resume: Unit → α}) → (({α ≤ LzNil} ⟹ Bool) ∧ ({α ≤ (LzCons ∧ {head: ⊤}) ∧ {tail: ⊤}} ⟹ Bool))
 
 /** Trim spaces and punctuation from both ends of the input. */
@@ -67,7 +67,7 @@ fun trim(ls) =
   /** Discard trailing punctuation until a retained character is seen. */
   fun cons(x, xs) = if inList(x, nofibStringToList(" .!?,")) and null_(xs) then LNil() else LCons(x, xs)
   foldr(cons, LNil(), leaveWhile(x => inList(x, nofibStringToList(" .!?,")), ls))
-//│ @ctml-search calls=2510 cuts=0
+//│ @ctml-search calls=2321 cuts=0
 //│ trim: LNil → LNil
 
 trim(LNil()) as LNil
@@ -472,7 +472,7 @@ fun main() = map(nofibListToString, testEliza_nofib(20)).toString()
 
 :ctml-budget 600000
 if ucase(LCons("a", LCons("b", LNil()))) is LCons(h, _) then h as Str else ""
-//│ @ctml-search calls=26218 cuts=31
+//│ @ctml-search calls=24416 cuts=31
 //│ ({∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ({head: Str} ∧ LCons) ∧ {tail: ⊤}} ⟹ Str) ∧ ({∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ Str)
 
 :te

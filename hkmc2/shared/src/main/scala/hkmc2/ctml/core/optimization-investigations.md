@@ -7,7 +7,7 @@ and [provenance-based search cuts and budgets](subtyping/provenance-experiment.m
 
 **Baseline** `4c751cc72`. **Outcome** An exponential family of failed subtyping checks was
 isolated. The local guard-opening experiment was reverted after an implicit caller regressed.
-Sharing completed complement checks remains an open experiment.
+The [sibling-sharing experiment](#2026-12-03--sharing-completed-complement-checks) follows below.
 
 ### A reproducer with only record fields
 
@@ -124,3 +124,129 @@ for tail in ("T", "Bool"):
         query(f"{bound} <:< ([X <:< {bound}] => LNil)")
     query(f"{cell} <:< ([X <:< {bound}, {guard}] => ~{cell})")
 ```
+
+## 2026-12-03 — Sharing completed complement checks
+
+**Baseline** `8e8c23ffa`. **Outcome** Sharing removes the measured exponential growth on the
+closed-field family. It also makes RSA `and_` inference faster at a fixed local check budget.
+The definition still exceeds Nofib's operation budget and rejects a valid singleton.
+
+The checker enables sharing by default. Use `:ctml-cfg no-share-complement-checks` to disable it
+and `:ctml-cfg share-complement-checks` to re-enable it in the same worksheet. The checker shares
+the Boolean subtype premise of [union complement merging](combine/join.scala) and
+[intersection subtraction](subtyping/negation.scala). Both sites can use the same answer.
+Other optional checks and required solving keep their ordinary search.
+
+### Solver calls and elapsed time
+
+| Operation | Original calls | Shared calls | Original median | Shared median |
+| --- | ---: | ---: | ---: | ---: |
+| 8 distinct fields | 1,251 | 177 | | |
+| 12 distinct fields | 20,439 | 409 | | |
+| 15 distinct fields | 163,790 | 646 | 96 ms | 0.95 ms |
+| Guarded standalone judgment above | 34,393 | 7,095 | 57 ms | 20 ms |
+| Direct guarded cell comparison | 32,599 | 7,039 | | |
+| Direct comparison with a Boolean tail | 43 | 39 | | |
+| RSA `and_` definition | 418,611 | 158,093 | 2,335 ms | 840 ms |
+| ANSI empty `readChar` as `Str` | 52,588 | 22,105 | 421 ms | 141 ms |
+| `fix(lengthStep)` | 19,223 | 16,671 | 84 ms | 77 ms |
+| `length(LNil()) as Int` | 11,276 | 10,120 | 135 ms | 127 ms |
+
+The measured field widths fit `3n² − 2n + 1` solver calls with sharing. At width 15 the
+table holds 28 entries and answers 182 repeated queries. The ordinary union choices still
+compare distinct source fields with shorter prefixes. The additional full traversal of a
+prefix for each repeated merge check disappears.
+
+Counts use `profile-search`. Timings are separate local JVM measurements with search profiling
+off, alternating sharing on and off in each worksheet and discarding the first pair. The
+table gives medians of eight runs per setting, six for RSA. Standalone timings cover the
+solver call through its return or exception, before rendering the error tree. Term timings
+use `profile-infer`. For RSA, each repetition defines the same recursive body with a fresh
+function name. The operation limits were raised to 1,500,000 for RSA and 200,000 for the
+ANSI timing so both modes finished. Both kept Nofib's `check-steps 20000`. The `length`
+worksheet used the suite's `search-steps 20000 check-steps 128`.
+
+### Which checks account for the gain
+
+On the 34,393-call standalone judgment, sharing failed union checks by operand and clause-list
+object identity took 21,469 calls. Recognizing rebuilt literal syntax and rebuilt clause lists
+brought that to 12,417. On the direct comparison, this version used 11,695 calls and 1,996
+cache hits, matching the offline replay for the optional subtree plus one outer call.
+Adding failed subtraction checks brought the standalone judgment to 7,095. Reusing completed
+successes as well gave the same counts on these judgments and a smaller additional gain on
+real terms. The empty ANSI call went from 22,429 to 22,105.
+
+The [table](subtyping/complement.scala) belongs to one operation. Its key includes both types
+with binder names and provenance, the ordered declarations and bounds, the hypothesis scope,
+level, and path-dependent trail. A completed failure only declines the optional simplification.
+A query that allocated a fresh name, encountered a cut, or went through an inconclusive
+subquery is ineligible. For a bounded optional check the table records the logical solver
+cost, including nested hits. A hit consumes that allowance. If the cost exceeds the remaining
+allowance the checker runs the query so it can cut at the same point. The operation budget
+counts actual solver entries. On the six-field example, sharing preserved the number of
+cuts at each of ten local limits from 1 to 512.
+
+### Implicit callers and remaining work
+
+- **RSA.** Both modes infer the same domain bound `α ≤ LNil`. The empty call returns `Bool`,
+  the valid `and_(LCons(true, LNil()))` fails, and the malformed-tail control fails. Both modes
+  exceed the suite's 20,000 operation limit. Removing the local check limit changes the
+  experiment substantially. Even with sharing, the isolated definition exhausts 1,500,000
+  solver calls, with 305,252 hits and 87,519 distinct entries retained at exhaustion.
+- **ANSI.** The valid empty call still exceeds 20,000. Both wrong-result controls reach an
+  ordinary type error in 11,294 calls each, down from 31,375. At the higher operation limit
+  the valid call returns `Str` in both modes.
+- **Length.** The empty call returns `Int`. Binding that result to `n` preserves `n + n` at
+  12 calls and `[n, n]` at zero. Both callers were sensitive to the guard-opening experiment.
+- **Tests.** The suite comparison covers all 109 pre-existing CTML files. With sharing enabled
+  the only existing golden changes were search counters. One parallel run timed out in
+  `ctmlMatchWrapping` and disconnected from sbt. The file passed alone in 2.6 s, and a full
+  rerun passed all 110 files, including the new test, in 17.4 s. The
+  [regression test](../../../../../test/mlscript/ctml/ctmlComplementSharing.mls) exercises
+  changed bounds, changed hypotheses, and a partially spent optional budget. Deliberately
+  omitting clauses and hypotheses from the key made two valid judgments fail and one invalid
+  judgment succeed.
+
+The remaining question for RSA is which goals consume the 158,093 calls after identical
+complement checks are shared. The table also retains syntax and contexts until the operation
+returns. Retained heap size and the effect on larger unbounded searches remain unmeasured.
+
+### Suite-wide comparison on the budget baseline
+
+Baseline `30e1f405f` records 3,410 search operations across 108 worksheets. The CTML suite
+passes all 111 files with the complement regression included. Disabling sharing at worksheet
+startup reproduces every committed golden. Enabling it changes counters in 66 worksheets, with
+the same budgets in both runs. All previously successful operations retain their printed results.
+
+| Scope | Operations | Calls without sharing | Calls with sharing | Reduction |
+| --- | ---: | ---: | ---: | ---: |
+| Whole CTML suite | 3,410 | 10,111,926 | 8,551,588 | 15.4% |
+| Nofib | 2,012 | 7,830,518 | 7,299,829 | 6.8% |
+
+428 operations use fewer calls, 2 use more, and 2,980 use the same number. Both increases are
+downstream of newly inferred definitions. `redstar` gets past `spri` and fails on the missing
+type of `red`. `dotMultSndLz` gets past the lookup of `dotMult` and exhausts its operation
+budget. In Boyer and Lambda, `rewrite` and `eval` get far enough to report the missing types of
+`applySubst` and `lookupVar`. Nofib operation-budget exhaustions fall from 233 to 229.
+Total cuts rise from 27,338 to 29,327. Every increase occurs in a block that exhausted the
+operation budget without sharing. Counts at exhaustion measure only the explored prefix.
+
+Three Nofib definitions cross the default 20,000-call threshold. In isolated copies with a
+100,000-call definition budget, both modes produce identical printed schemes. The caller probes
+below use implicit instantiation and the default 20,000-call budget in both modes.
+
+| Definition | Calls without sharing | Calls with sharing | Caller probes |
+| --- | ---: | ---: | --- |
+| `clausify.spri` | 34,416 | 14,198 | Empty stack and `Ast` above `Lex("&")` both return `Int`. |
+| `power.dotMult` | 23,702 | 17,683 | Forcing the result on zero and one-coefficient series exhausts the budget. |
+| `preludeDeferred.mapLz` | 25,304 | 19,045 | Forcing the result of mapping `x => x + 1` on empty and singleton lazy lists exhausts the budget. |
+
+The largest savings are on `f7(1)` in `ctmlFlowRefinement` (510,807 to 158,983),
+the nested match in `ctmlMatchWrapping` (507,472 to 205,136), and RSA `and_` (418,611 to
+158,093). The valid RSA singleton still fails. The four operations that already inferred at
+a raised limit and now fit 20,000 calls are `g11("Hello")`, `classify(1)`, and the Minimax
+definitions `showEvaluation` and `showPiece`.
+
+One warm full-suite run per mode with four active JVM processors and no golden rewrites took
+25.43 seconds without sharing and 26.58 seconds with sharing. This pair does not establish
+a wall-clock improvement for the whole suite.

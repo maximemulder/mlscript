@@ -1,0 +1,48 @@
+:ctml
+:ctml-cfg profile-search
+
+type A
+type B
+type H
+
+// The first component can choose {v: B} after its complement check fails.
+// The second component needs that same check to succeed under A ≤ B.
+[{v: (B & Int)}, Top] <:< [(~{v: A} | {v: B}), ([A <:< B] => (~{v: A} | {v: B}))]
+//│ @ctml-search calls=19 checks=7 fresh=0 infer=0 origins=0 groups=0 max-per-group=0 exact=0 abstract=0 cuts=0 max-clauses=32 max-goal-nodes=22
+//│ OK
+
+// A structured hypothesis in the second component also enables the merge.
+[{v: (H[B] & Int)}, Top] <:<
+  [(~{v: H[A]} | {v: H[B]}), ([H[A] <:< H[B]] => (~{v: H[A]} | {v: H[B]}))]
+//│ @ctml-search calls=19 checks=8 fresh=0 infer=0 origins=0 groups=0 max-per-group=0 exact=0 abstract=0 cuts=0 max-clauses=30 max-goal-nodes=36
+//│ OK
+
+// A merge proved under the guard cannot discharge the unguarded component.
+:te
+[Top, Top] <:< [([A <:< B] => (~{v: A} | {v: B})), (~{v: A} | {v: B})]
+//│ @ctml-search calls=14 checks=7 fresh=0 infer=0 origins=0 groups=0 max-per-group=0 exact=0 abstract=0 cuts=0 max-clauses=32 max-goal-nodes=19
+//│ ═══[TYPE ERROR] Cannot solve judgment ⟨⊤, ⊤⟩ ≤ ⟨{A ≤ B} ⟹ ¬{v: A} ∨ {v: B}, ¬{v: A} ∨ {v: B}⟩.
+//│ Typing error tree:
+//│   ⟨⊤, ⊤⟩ ≤ ⟨{A ≤ B} ⟹ ¬{v: A} ∨ {v: B}, ¬{v: A} ∨ {v: B}⟩
+//│     ⊤ ≤ ¬{v: A} ∨ {v: B}
+//│       ⊤ ≤ ¬{v: A}
+//│       ⊤ ≤ {v: B}
+
+// Sibling splits revisit smaller intersections under a partially spent local budget.
+:ctml-budget 20000 8
+:te
+{z: Bool} <:< ~((({a: Bool} & {b: Bool}) & {c: Bool}) & {d: Bool})
+//│ @ctml-search calls=42 checks=31 fresh=0 infer=0 origins=0 groups=0 max-per-group=0 exact=0 abstract=0 cuts=7 max-clauses=30 max-goal-nodes=14 complement-hits=3 stored=4
+//│ ═══[TYPE ERROR] Cannot solve judgment {z: Bool} ≤ ¬((({a: Bool} ∧ {b: Bool}) ∧ {c: Bool}) ∧ {d: Bool}).
+//│ Typing error tree:
+//│   {z: Bool} ≤ ¬((({a: Bool} ∧ {b: Bool}) ∧ {c: Bool}) ∧ {d: Bool})
+//│     {z: Bool} ≤ ¬(({a: Bool} ∧ {b: Bool}) ∧ {c: Bool})
+//│       {z: Bool} ≤ ¬({a: Bool} ∧ {b: Bool})
+//│         {z: Bool} ≤ ¬{a: Bool}
+//│           Bool ≤ ⊥
+//│         {z: Bool} ≤ ¬{b: Bool}
+//│           Bool ≤ ⊥
+//│       {z: Bool} ≤ ¬{c: Bool}
+//│         Bool ≤ ⊥
+//│     {z: Bool} ≤ ¬{d: Bool}
+//│       Bool ≤ ⊥

@@ -8,6 +8,9 @@ import hkmc2.ctml.types.*
 private val freshVarCounter =
   ThreadLocal.withInitial(() => 0)
 
+/** Current position in the name supply, including capture-avoiding renamings. */
+private[core] def freshVarPosition: Int = freshVarCounter.get()
+
 /** Reset the fresh type variable counter for the current thread. */
 def resetFreshVarCounter(): Unit =
   freshVarCounter.set(0)

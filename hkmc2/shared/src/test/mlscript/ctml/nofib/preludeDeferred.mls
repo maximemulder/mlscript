@@ -132,7 +132,7 @@ fun listEq(xs, ys) = if
   xs is LNil() and ys is LNil() then true
   xs is LCons(hx, tx) and ys is LCons(hy, ty) and hx == hy then listEq(tx, ty)
   else false
-//│ @ctml-search calls=20001 cuts=11
+//│ @ctml-search calls=20001 cuts=18
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -182,15 +182,14 @@ fun foldr(f, z, ls) = if ls is
 //│ @ctml-search calls=20001 cuts=0
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:fixme // FIXME: Inference exhausts the solver budget.
 /** Apply f to the elements of a lazy list as each result node is forced. */
 fun mapLz(f, ls) = delay(() =>
   if force(ls) is
     LzNil() then LzNil()
     LzCons(h, t) then LzCons(f(h), mapLz(f, t))
 )
-//│ @ctml-search calls=20001 cuts=6
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=19045 cuts=68
+//│ mapLz: ∀α, β, γ, δ, ε, ζ, η, θ. {α ≤ ¬({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∨ ¬({β ≤ ε → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}} ⟹ ¬(β → ζ → θ)), β ≤ (¬({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}, ζ ≤ Delayed ∧ {resume: Unit → γ}, θ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(ε → η))) ∧ (¬({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∨ ¬({α ≤ β → ζ → θ, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}} ⟹ ¬(ε → η))), ζ ≤ ¬({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∨ ¬({β ≤ ε → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}, θ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(Delayed ∧ {resume: Unit → γ})), γ ≤ (¬({δ ≥ LzNil} ⟹ ¬LzNil) ∨ ¬({β ≤ ε → η, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}, ζ ≤ Delayed ∧ {resume: Unit → γ}, θ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LzCons))) ∧ (¬({δ ≥ LzNil} ⟹ ¬LzNil) ∨ ¬({α ≤ β → ζ → θ, β ≤ ε → η, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LzCons))), θ ≥ ({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∧ ({β ≤ ε → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}, ζ ≤ Delayed ∧ {resume: Unit → γ}} ⟹ Delayed ∧ {resume: Unit → δ}), δ ≥ (({γ ≤ LzNil} ⟹ LzNil) ∧ ({β ≤ ε → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, ζ ≤ Delayed ∧ {resume: Unit → γ}, θ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ (LzCons ∧ {head: η}) ∧ {tail: θ})) ∨ (({γ ≤ LzNil} ⟹ LzNil) ∧ ({α ≤ β → ζ → θ, β ≤ ε → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons} ⟹ (LzCons ∧ {head: η}) ∧ {tail: θ})), α ≥ β → (Delayed ∧ {resume: Unit → γ}) → (Delayed ∧ {resume: Unit → δ})} ⟹ α
 
 :fixme // FIXME: Inference exhausts the solver budget.
 /** Zip a lazy list and a strict list in force order, stopping at the shorter input. */
@@ -276,7 +275,7 @@ fun transpose(xss) =
     LNil() then LNil()
     LCons(LNil(), rows) then transpose(rows)
     LCons(LCons(x, xs), rows) and unzip(splitRows(rows)) is [hds, tls] then combine(x, hds, xs, tls)
-//│ @ctml-search calls=296 cuts=0
+//│ @ctml-search calls=290 cuts=0
 //│ ═══[TYPE ERROR] Variable 'unzip' has no type.
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -336,7 +335,7 @@ fun appendLzLz(xs, ys) = delay(() =>
     LzNil() then force(ys)
     LzCons(h, t) then LzCons(h, appendLzLz(t, ys))
 )
-//│ @ctml-search calls=18825 cuts=20
+//│ @ctml-search calls=15012 cuts=20
 //│ appendLzLz: ∀α, β, γ, δ, ε, ζ, η. {α ≤ ¬({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(ζ → β → η)), ζ ≤ ¬({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(Delayed ∧ {resume: Unit → γ})), γ ≤ (¬({β ≤ Delayed ∧ {resume: Unit → δ}} ⟹ ¬LzNil) ∨ ¬({δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, ζ ≤ Delayed ∧ {resume: Unit → γ}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LzCons))) ∧ (¬({β ≤ Delayed ∧ {resume: Unit → δ}} ⟹ ¬LzNil) ∨ ¬({α ≤ ζ → β → η, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LzCons))), β ≤ (¬({γ ≤ LzNil} ⟹ ¬(Delayed ∧ {resume: Unit → δ})) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, ζ ≤ Delayed ∧ {resume: Unit → γ}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ⊥)) ∧ (¬({γ ≤ LzNil} ⟹ ¬(Delayed ∧ {resume: Unit → δ})) ∨ ¬({α ≤ ζ → β → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ⊥)), η ≥ ({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∧ ({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, ζ ≤ Delayed ∧ {resume: Unit → γ}} ⟹ Delayed ∧ {resume: Unit → δ}), δ ≥ (({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∧ ({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, ζ ≤ Delayed ∧ {resume: Unit → γ}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ (LzCons ∧ {head: ε}) ∧ {tail: η})) ∨ (({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∧ ({α ≤ ζ → β → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons} ⟹ (LzCons ∧ {head: ε}) ∧ {tail: η})), α ≥ (Delayed ∧ {resume: Unit → γ}) → β → (Delayed ∧ {resume: Unit → δ})} ⟹ α
 
 :fixme // FIXME: Inference exhausts the solver budget.

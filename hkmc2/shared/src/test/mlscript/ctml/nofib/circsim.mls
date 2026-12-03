@@ -173,7 +173,7 @@ fun put(xs) = if
   xs is LCons(x, LNil()) then Cell(x)
   splitAt(intDiv(listLen(xs), 2), xs) is [fstHalf, sndHalf] then
     Node(TreeUnit(), put(fstHalf), put(sndHalf))
-//│ @ctml-search calls=274209 cuts=4388
+//│ @ctml-search calls=242873 cuts=4388
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: a repeated flexible goal has no matching bound
 
 // The previous inferred singleton contract checks against the same recursive body.
@@ -185,7 +185,7 @@ val putSingleton = fix[SingletonPut](put => xs => if
   xs is LCons(x, LNil()) then Cell(x)
   splitAt(intDiv(listLen(xs), 2), xs) is [fstHalf, sndHalf] then
     Node(TreeUnit(), put(fstHalf), put(sndHalf)))
-//│ @ctml-search calls=50345 cuts=70
+//│ @ctml-search calls=46360 cuts=70
 //│ putSingleton: SingletonPut
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -202,7 +202,7 @@ fun upsweep(f, t) = if t is
   Cell(a) then [a, Cell(a)]
   Node(_, l, r) and upsweep(f, l) is [lv, lt] and upsweep(f, r) is [rv, rt] then
     [f(lv, rv), Node([lv, rv], lt, rt)]
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=10
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -293,17 +293,17 @@ fun isHigh(x) = if x is T() then true else false
 
 /** Invert a signal. */
 fun inv(x) = if isHigh(x) then F() else T()
-//│ @ctml-search calls=482 cuts=0
+//│ @ctml-search calls=446 cuts=0
 //│ inv: ∀α. {α ≤ ¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T)} ⟹ α → (T ∨ F)
 
 /** Return high when both signals are high. */
 fun and2(x, y) = if isHigh(x) && isHigh(y) then T() else F()
-//│ @ctml-search calls=1263 cuts=0
+//│ @ctml-search calls=1150 cuts=0
 //│ and2: ∀α, β. {β ≤ ¬({β ≤ T} ⟹ ¬T) ∨ ¬({β ≤ ¬T} ⟹ T), α ≤ ¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T)} ⟹ α → β → (F ∨ T)
 
 /** Return high when either signal is high. */
 fun or2(x, y) = if isHigh(x) || isHigh(y) then T() else F()
-//│ @ctml-search calls=1263 cuts=0
+//│ @ctml-search calls=1150 cuts=0
 //│ or2: ∀α, β. {β ≤ ¬({β ≤ T} ⟹ ¬T) ∨ ¬({β ≤ ¬T} ⟹ T), α ≤ ¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T)} ⟹ α → β → (F ∨ T)
 
 /** Compare the singleton low signal by its tag. */
@@ -314,7 +314,7 @@ fun isLow(x) = if x is F() then true else false
 /** Preserve the source equality test, with singleton signal equality represented by tags. */
 fun xor(x, y) =
   if (isHigh(x) && isHigh(y)) || (isLow(x) && isLow(y)) || (x === y) then T() else F()
-//│ @ctml-search calls=6238 cuts=0
+//│ @ctml-search calls=5524 cuts=0
 //│ xor: ∀α, β. {β ≤ (¬({β ≤ F} ⟹ ¬F) ∨ ¬({β ≤ ¬F} ⟹ F)) ∧ (¬({β ≤ T} ⟹ ¬T) ∨ ¬({β ≤ ¬T} ⟹ T)), α ≤ (¬({α ≤ F} ⟹ ¬F) ∨ ¬({α ≤ ¬F} ⟹ F)) ∧ (¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T))} ⟹ α → β → (F ∨ T)
 
 /** A padding packet with no requests and span one. */
@@ -392,7 +392,7 @@ fun apply_component(comp, signals) = if comp is
   Or2() and signals is LCons(x, LCons(y, LNil())) then Some(or2(x, y))
   Xor() and signals is LCons(x, LCons(y, LNil())) then Some(xor(x, y))
   None_() then None()
-//│ @ctml-search calls=20001 cuts=8
+//│ @ctml-search calls=20001 cuts=22
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: update_outports has no inferred type.
@@ -790,13 +790,13 @@ inv(F()) as Signal
 and2(T(), F()) as Signal
 or2(T(), F()) as Signal
 xor(T(), T()) as Signal
-//│ @ctml-search calls=278 cuts=0
+//│ @ctml-search calls=253 cuts=0
 //│ Signal
-//│ @ctml-search calls=507 cuts=0
+//│ @ctml-search calls=480 cuts=0
 //│ Signal
-//│ @ctml-search calls=507 cuts=0
+//│ @ctml-search calls=480 cuts=0
 //│ Signal
-//│ @ctml-search calls=4944 cuts=16
+//│ @ctml-search calls=3582 cuts=16
 //│ Signal
 
 /** Packet layout with integer distances and Boolean requests in both directions. */
@@ -816,8 +816,8 @@ send_right([1, [2, [T(), [false, [0, [3, [3, 1]]]]]]], emptyPacket)
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ζ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο.
 //│ Typing error tree:
 //│   ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ζ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
-//│     {φ ≤ Bool} ⟹ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨11783, ⟨11784, ⟨11785, ⟨11786, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨11783, ⟨11784, ⟨11785, ⟨11786, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
-//│       ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨11783, ⟨11784, ⟨11785, ⟨11786, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨11783, ⟨11784, ⟨11785, ⟨11786, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
+//│     {φ ≤ Bool} ⟹ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨11886, ⟨11887, ⟨11888, ⟨11889, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨11886, ⟨11887, ⟨11888, ⟨11889, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
+//│       ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨11886, ⟨11887, ⟨11888, ⟨11889, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨11886, ⟨11887, ⟨11888, ⟨11889, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
 //│         ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ≤ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩
 //│           ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩ ≤ ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩
 //│             ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩ ≤ ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩

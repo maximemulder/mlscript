@@ -8,12 +8,12 @@ fun foo(a, b) =
   if a is
     Int then b as Int
     Top then b as Str
-//│ @ctml-search calls=1243 cuts=0
+//│ @ctml-search calls=1133 cuts=0
 //│ foo: ∀α, β, γ. {α ≤ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≤ Str, γ ≥ Str} ⟹ Int), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ ¬Str), γ ≥ ({β ≤ Int, α ≤ Int} ⟹ Int) ∧ ({β ≤ Str, α ≤ ¬Int} ⟹ Str)} ⟹ α → β → γ
 
 fun bar(a, b) =
   foo(a, b) as Int
-//│ @ctml-search calls=1392 cuts=0
+//│ @ctml-search calls=1227 cuts=0
 //│ bar: Int → Int → Int
 
 // Function overloads
@@ -25,20 +25,20 @@ foo as (Int -> Int -> Int) & (Str -> Str -> Str)
 // Function applications
 
 foo(1, 1)
-//│ @ctml-search calls=464 cuts=0
+//│ @ctml-search calls=461 cuts=0
 //│ Int
 
 // Times out if right unions are split before right intersections (see `subtypeImpl`).
 foo(1, 1) as Int
-//│ @ctml-search calls=477 cuts=0
+//│ @ctml-search calls=474 cuts=0
 //│ Int
 
 foo("Hello", "World")
-//│ @ctml-search calls=479 cuts=0
+//│ @ctml-search calls=467 cuts=0
 //│ Str
 
 foo(true, "")
-//│ @ctml-search calls=480 cuts=0
+//│ @ctml-search calls=468 cuts=0
 //│ Str
 
 foo(bot, bot)
@@ -66,7 +66,7 @@ foo as (Bool -> Bool -> Bool)
 
 :te
 foo(true, 1)
-//│ @ctml-search calls=332 cuts=0
+//│ @ctml-search calls=320 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
 //│ Typing error tree:
 //│   α ≤ Int → β
@@ -83,7 +83,7 @@ foo(true, 1)
 
 :te
 foo(true, true)
-//│ @ctml-search calls=333 cuts=0
+//│ @ctml-search calls=321 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool → β.
 //│ Typing error tree:
 //│   α ≤ Bool → β
@@ -100,7 +100,7 @@ foo(true, true)
 
 :te
 foo(1, "World")
-//│ @ctml-search calls=313 cuts=0
+//│ @ctml-search calls=310 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β

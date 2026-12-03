@@ -54,7 +54,7 @@ extension (type_ : Type)
    *  over the operands of a union `τ`, and it is `τ` itself if `τ` and `σ` are disjoint
    *  constructors. */
   def subtractStep(other: Type)(using ctx: SubContext): Option[Type] =
-    if checkSubtype(type_, other) then
+    if checkComplement(type_, other) then
       return Some(TBot)
 
     type_ match

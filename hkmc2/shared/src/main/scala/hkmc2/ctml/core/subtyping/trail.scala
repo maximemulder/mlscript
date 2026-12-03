@@ -14,8 +14,8 @@ import hkmc2.ctml.types.*
  *  `subtypeTrail`).
  *
  *  The trail is passed down the search and never returned, so that it describes the current path
- *  of the search rather than the whole search: a judgment that repeats one of another branch of the
- *  search is resolved again, in the context of that branch.
+ *  of the search. A sibling can reuse a completed complement check when its scope and trail
+ *  match the recorded ones (see `ComplementChecks`).
  *
  *  The trail compares literal judgments, including binder names, without their contexts. A match
  *  can discharge a pending flexible bound (see `subtypeTrail`). Checking opposite bounds before

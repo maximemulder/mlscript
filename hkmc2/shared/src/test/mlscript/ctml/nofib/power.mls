@@ -20,7 +20,7 @@ type Series = [X restricts (Delayed & {resume: () -> (Pz | (Pc & {f: Num} & {s: 
 //│ Series = ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X
 
 delay(() => Pc(1.0, delay(() => Pz()))) as Series
-//│ @ctml-search calls=795 cuts=0
+//│ @ctml-search calls=673 cuts=0
 //│ Series
 
 :te
@@ -66,30 +66,29 @@ fun extract(n, ps) = if
 //│ @ctml-search calls=20001 cuts=10
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:fixme // FIXME: Inference exhausts the solver budget.
 /** Scale every coefficient by c. */
 fun dotMult(c, ps) = delay(() => if force(ps) is
   Pz() then Pz()
   Pc(f, tail) then Pc(numMul(c, f), dotMult(c, tail))
 )
-//│ @ctml-search calls=20001 cuts=8
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=17683 cuts=36
+//│ dotMult: ∀α, β, γ, δ, ε, ζ. {α ≤ ¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({β ≤ Num, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬(β → ε → ζ)), β ≤ (¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}, ε ≤ Delayed ∧ {resume: Unit → γ}, ζ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬Num)) ∧ (¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({α ≤ β → ε → ζ, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬Num)), ε ≤ ¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({β ≤ Num, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}, ζ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(Delayed ∧ {resume: Unit → γ})), γ ≤ (¬({δ ≥ Pz} ⟹ ¬Pz) ∨ ¬({β ≤ Num, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}, ε ≤ Delayed ∧ {resume: Unit → γ}, ζ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(({f: Num} ∧ {s: ε}) ∧ Pc))) ∧ (¬({δ ≥ Pz} ⟹ ¬Pz) ∨ ¬({α ≤ β → ε → ζ, β ≤ Num, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬(({f: Num} ∧ {s: ε}) ∧ Pc))), ζ ≥ ({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∧ ({β ≤ Num, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}, ε ≤ Delayed ∧ {resume: Unit → γ}} ⟹ Delayed ∧ {resume: Unit → δ}), δ ≥ (({γ ≤ Pz} ⟹ Pz) ∧ ({β ≤ Num, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, ε ≤ Delayed ∧ {resume: Unit → γ}, ζ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ (Pc ∧ {f: Num}) ∧ {s: ζ})) ∨ (({γ ≤ Pz} ⟹ Pz) ∧ ({α ≤ β → ε → ζ, β ≤ Num, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: ζ})), α ≥ β → (Delayed ∧ {resume: Unit → γ}) → (Delayed ∧ {resume: Unit → δ})} ⟹ α
 
-:fixme // FIXME: dotMult has no inferred type.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Scale a series whose initial handle is itself delayed. */
 fun dotMultSndLz(c, ps) = delay(() => if force(force(ps)) is
   Pz() then Pz()
   Pc(f, tail) then Pc(numMul(c, f), dotMult(c, tail))
 )
-//│ @ctml-search calls=54 cuts=0
-//│ ═══[TYPE ERROR] Variable 'dotMult' has no type.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Negate every coefficient. */
 fun negatePs(ps) = delay(() => if force(ps) is
   Pz() then Pz()
   Pc(f, tail) then Pc(numMul(numSub(0.0, 1.0), f), negatePs(tail))
 )
-//│ @ctml-search calls=17154 cuts=43
+//│ @ctml-search calls=12658 cuts=43
 //│ negatePs: ∀α, β, γ, δ, ε. {α ≤ ¬({β ≤ Pz, γ ≥ Pz} ⟹ ⊥) ∨ ¬({β ≤ ({f: Num} ∧ {s: δ}) ∧ Pc, γ ≥ (Pc ∧ {f: Num}) ∧ {s: ε}} ⟹ ¬(δ → ε)), γ ≥ (({β ≤ Pz} ⟹ Pz) ∧ ({β ≤ ({f: Num} ∧ {s: δ}) ∧ Pc, δ ≤ Delayed ∧ {resume: Unit → β}, ε ≥ Delayed ∧ {resume: Unit → γ}} ⟹ (Pc ∧ {f: Num}) ∧ {s: ε})) ∨ (({β ≤ Pz} ⟹ Pz) ∧ ({α ≤ δ → ε, β ≤ ({f: Num} ∧ {s: δ}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: ε})), β ≤ (¬({γ ≥ Pz} ⟹ ¬Pz) ∨ ¬({γ ≥ (Pc ∧ {f: Num}) ∧ {s: ε}, δ ≤ Delayed ∧ {resume: Unit → β}, ε ≥ Delayed ∧ {resume: Unit → γ}} ⟹ ¬(({f: Num} ∧ {s: δ}) ∧ Pc))) ∧ (¬({γ ≥ Pz} ⟹ ¬Pz) ∨ ¬({α ≤ δ → ε, γ ≥ (Pc ∧ {f: Num}) ∧ {s: ε}} ⟹ ¬(({f: Num} ∧ {s: δ}) ∧ Pc))), δ ≤ ¬({β ≤ Pz, γ ≥ Pz} ⟹ ⊥) ∨ ¬({β ≤ ({f: Num} ∧ {s: δ}) ∧ Pc, γ ≥ (Pc ∧ {f: Num}) ∧ {s: ε}, ε ≥ Delayed ∧ {resume: Unit → γ}} ⟹ ¬(Delayed ∧ {resume: Unit → β})), ε ≥ ({β ≤ Pz, γ ≥ Pz} ⟹ ⊥) ∧ ({β ≤ ({f: Num} ∧ {s: δ}) ∧ Pc, γ ≥ (Pc ∧ {f: Num}) ∧ {s: ε}, δ ≤ Delayed ∧ {resume: Unit → β}} ⟹ Delayed ∧ {resume: Unit → γ}), α ≥ (Delayed ∧ {resume: Unit → β}) → (Delayed ∧ {resume: Unit → γ})} ⟹ α
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -155,7 +154,7 @@ fun divPs(fss, gss) = delay(() => if force(fss) is
       let q = numDiv(f, g)
       Pc(q, divPs(addPs(fs_, negatePs(dotMult(q, gs))), delay(() => Pc(g, gs))))
 )
-//│ @ctml-search calls=14012 cuts=5
+//│ @ctml-search calls=5935 cuts=5
 //│ ═══[TYPE ERROR] Variable 'addPs' has no type.
 
 :fixme // FIXME: multPs has no inferred type.

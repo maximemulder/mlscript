@@ -36,11 +36,11 @@ fun nested(x) = if x is
   Box(_) then 0
 nested(Box(Box("hello"))) as Str
 nested(Box(1)) as Int
-//│ @ctml-search calls=2484 cuts=0
+//│ @ctml-search calls=2445 cuts=0
 //│ nested: ∀α, β. {β ≥ ({α ≤ {value: {value: β} ∧ Box} ∧ Box} ⟹ ⊥) ∧ ({α ≤ (Box ∧ {value: ⊤}) ∧ ¬(Box ∧ {value: Box ∧ {value: ⊤}})} ⟹ Int), α ≤ ({value: {value: β} ∧ Box} ∧ Box) ∨ ¬({β ≥ Int} ⟹ ¬((Box ∧ {value: ⊤}) ∧ ¬(Box ∧ {value: Box ∧ {value: ⊤}})))} ⟹ α → β
-//│ @ctml-search calls=750 cuts=0
+//│ @ctml-search calls=719 cuts=0
 //│ Str
-//│ @ctml-search calls=1024 cuts=0
+//│ @ctml-search calls=893 cuts=0
 //│ Int
 
 fun select(x) = if x is
@@ -48,11 +48,11 @@ fun select(x) = if x is
   Box(value) then value
 select(Box(1)) as Int
 select(Box("hello")) as Str
-//│ @ctml-search calls=1911 cuts=0
+//│ @ctml-search calls=1723 cuts=0
 //│ select: ∀α, β. {β ≥ ({α ≤ Box ∧ {value: Int}} ⟹ Int) ∧ ({α ≤ ({value: β} ∧ Box) ∧ ¬(Box ∧ {value: Int})} ⟹ ⊥), α ≤ ¬({β ≥ Int} ⟹ ¬(Box ∧ {value: Int})) ∨ (({value: β} ∧ Box) ∧ ¬(Box ∧ {value: Int}))} ⟹ α → β
-//│ @ctml-search calls=462 cuts=0
+//│ @ctml-search calls=453 cuts=0
 //│ Int
-//│ @ctml-search calls=551 cuts=0
+//│ @ctml-search calls=539 cuts=0
 //│ Str
 
 val pair = Pair(Box(1), "hello")
@@ -158,16 +158,16 @@ fun choose(x) = if x is
   Pair(_, b) then [0, b]
 choose(Pair(Box(1), Box("hello"))) as [Int, Str]
 choose(Pair(1, "hello")) as [Int, Str]
-//│ @ctml-search calls=59470 cuts=175
+//│ @ctml-search calls=20090 cuts=175
 //│ choose: ∀α, β, γ, δ, ε. {β ≥ ({α ≤ ({first: {value: δ} ∧ Box} ∧ {second: {value: ε} ∧ Box}) ∧ Pair} ⟹ ⟨δ, ε⟩) ∧ ({α ≤ (({second: γ} ∧ Pair) ∧ {first: ⊤}) ∧ ¬((Pair ∧ {first: Box ∧ {value: ⊤}}) ∧ {second: Box ∧ {value: ⊤}})} ⟹ ⟨Int, γ⟩), α ≤ ¬({β ≥ ⟨δ, ε⟩} ⟹ ¬(({first: {value: δ} ∧ Box} ∧ {second: {value: ε} ∧ Box}) ∧ Pair)) ∨ ¬({β ≥ ⟨Int, γ⟩} ⟹ ¬((({second: γ} ∧ Pair) ∧ {first: ⊤}) ∧ ¬((Pair ∧ {first: Box ∧ {value: ⊤}}) ∧ {second: Box ∧ {value: ⊤}})))} ⟹ α → β
-//│ @ctml-search calls=1736 cuts=0
+//│ @ctml-search calls=1641 cuts=0
 //│ ⟨Int, Str⟩
-//│ @ctml-search calls=7727 cuts=5
+//│ @ctml-search calls=4574 cuts=5
 //│ ⟨Int, Str⟩
 
 :te
 choose(Pair(Box(1), Box("hello"))) as [Str, Int]
-//│ @ctml-search calls=622 cuts=0
+//│ @ctml-search calls=608 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ ⟨Str, Int⟩.
 //│ Typing error tree:
 //│   α ≤ ⟨Str, Int⟩
@@ -187,11 +187,11 @@ val value = "outer"
 fun shadow(x) = if x is Box(value) then value
 shadow(Box(1)) as Int
 value as Str
-//│ @ctml-search calls=1014 cuts=0
+//│ @ctml-search calls=994 cuts=0
 //│ fallback: ∀α, β. {β ≥ ({α ≤ {value: β} ∧ Box} ⟹ ⊥) ∧ ({α ≤ ¬(Box ∧ {value: ⊤})} ⟹ Str), α ≤ ({value: β} ∧ Box) ∨ ¬({β ≥ Str} ⟹ Box ∧ {value: ⊤})} ⟹ α → β
-//│ @ctml-search calls=378 cuts=0
+//│ @ctml-search calls=329 cuts=0
 //│ Str
-//│ @ctml-search calls=342 cuts=0
+//│ @ctml-search calls=333 cuts=0
 //│ Int
 //│ @ctml-search calls=0 cuts=0
 //│ value: Str
@@ -284,9 +284,9 @@ local() as Int
 // An argument may contain either nested case; the full annotated domain must be accepted.
 select as ((Box & {value: Int | Str}) -> (Int | Str))
 nested as ((Box & {value: Int | (Box & {value: Str})}) -> (Int | Str))
-//│ @ctml-search calls=482 cuts=0
+//│ @ctml-search calls=476 cuts=0
 //│ (Box ∧ {value: Int ∨ Str}) → (Int ∨ Str)
-//│ @ctml-search calls=870 cuts=0
+//│ @ctml-search calls=789 cuts=0
 //│ (Box ∧ {value: Int ∨ (Box ∧ {value: Str})}) → (Int ∨ Str)
 
 :te
@@ -319,11 +319,11 @@ fun emptyCase(x) = if x is
   _ then "other"
 emptyCase(Empty()) as Int
 emptyCase(Box(1)) as Str
-//│ @ctml-search calls=658 cuts=0
+//│ @ctml-search calls=603 cuts=0
 //│ emptyCase: ∀α, β. {β ≥ ({α ≤ Empty} ⟹ Int) ∧ ({α ≤ ¬Empty} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Empty) ∨ ¬({β ≥ Str} ⟹ Empty)} ⟹ α → β
 //│ @ctml-search calls=201 cuts=0
 //│ Int
-//│ @ctml-search calls=305 cuts=0
+//│ @ctml-search calls=267 cuts=0
 //│ Str
 
 fun bindAny(x) = if x is result then result

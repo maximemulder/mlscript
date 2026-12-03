@@ -58,7 +58,7 @@ fun compareIntInt(ab, cd) = if ab is [a, b] and cd is [c, d] then
     d < b then GT()
     b < d then LT()
     else EQ()
-//│ @ctml-search calls=1056 cuts=0
+//│ @ctml-search calls=954 cuts=0
 //│ compareIntInt: ⟨Int, Int⟩ → ⟨Int, Int⟩ → ((EQ ∨ LT) ∨ GT)
 
 /** An empty board map. */
@@ -85,13 +85,13 @@ fun mapLookup(k, m) = if m is
 fun size(p) = if p is
   Tip() then 0
   Bin(sz, _, _, _, _) then sz
-//│ @ctml-search calls=1981 cuts=0
+//│ @ctml-search calls=1970 cuts=0
 //│ size: ∀α, β. {β ≥ ({α ≤ Tip} ⟹ Int) ∧ ({α ≤ (((({i: β} ∧ Bin) ∧ {k: ⊤}) ∧ {v: ⊤}) ∧ {l: ⊤}) ∧ {r: ⊤}} ⟹ ⊥), α ≤ ¬({β ≥ Int} ⟹ ¬Tip) ∨ ((((({i: β} ∧ Bin) ∧ {k: ⊤}) ∧ {v: ⊤}) ∧ {l: ⊤}) ∧ {r: ⊤})} ⟹ α → β
 
 :fixme // FIXME: Inference exhausts the solver budget.
 /** Construct a node and count its children. */
 fun bin(k, x, l, r) = Bin(size(l) + size(r) + 1, k, x, l, r)
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=20
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: bin has no inferred type.
@@ -184,7 +184,7 @@ data class Female()
 fun flip(s) = if s is
   Male() then Female()
   Female() then Male()
-//│ @ctml-search calls=882 cuts=0
+//│ @ctml-search calls=819 cuts=0
 //│ flip: ∀α, β. {β ≥ ({α ≤ Male} ⟹ Female) ∧ ({α ≤ Female} ⟹ Male), α ≤ ¬({β ≥ Female} ⟹ ¬Male) ∨ ¬({β ≥ Male} ⟹ ¬Female)} ⟹ α → β
 
 /** A piece marker and its two orientation-specific placement lists. */
@@ -259,7 +259,7 @@ fun pickOne(xs) =
     LNil() then LNil()
     LCons(x, rest) then LCons([x, f(rest)], go(p => LCons(x, f(p)), rest))
   go(x => x, xs)
-//│ @ctml-search calls=10426 cuts=1
+//│ @ctml-search calls=7389 cuts=1
 //│ pickOne: LNil → LNil
 
 :fixme // FIXME: extend has no inferred type.
@@ -305,7 +305,7 @@ fun search(task) = if task is
         let choices = lscomp1(pickOne(ps))
         let results = mapMaybe(x => search(TryPlacement(row_col, sey, bd, x)), choices)
         if results is LNil() then Fail(bd, row_col) else Choose(results)
-//│ @ctml-search calls=1028 cuts=0
+//│ @ctml-search calls=1016 cuts=0
 //│ ═══[TYPE ERROR] Variable 'mapMaybe' has no type.
 
 compareIntInt([1, 2], [2, 1]) as (LT | GT | EQ)
@@ -677,7 +677,7 @@ val nlText = NoAnnot(Chr("\n"), 1)
 fun annotSize(p) = if p is
   NoAnnot(_, l) then l
   else 0
-//│ @ctml-search calls=2407 cuts=0
+//│ @ctml-search calls=2151 cuts=0
 //│ annotSize: ∀α, β. {β ≥ ({α ≤ ({i: β} ∧ NoAnnot) ∧ {t: ⊤}} ⟹ ⊥) ∧ ({α ≤ ¬((NoAnnot ∧ {t: ⊤}) ∧ {i: ⊤})} ⟹ Int), α ≤ (({i: β} ∧ NoAnnot) ∧ {t: ⊤}) ∨ ¬({β ≥ Int} ⟹ (NoAnnot ∧ {t: ⊤}) ∧ {i: ⊤})} ⟹ α → β
 
 /** Keep the reduced right document when the left document is empty. */
@@ -688,7 +688,7 @@ fun eliminateEmpty(cons, p, g, q) = if p is
       [NotEmpty(), q1] then cons(p, g, q1)
       [IsEmpty(), _] then p
   ]
-//│ @ctml-search calls=19502 cuts=0
+//│ @ctml-search calls=18386 cuts=0
 //│ eliminateEmpty: ∀α, β, γ, δ, ε, ζ, η. {δ ≤ ¬({β ≤ Empty, ε ≥ δ} ⟹ ⊥) ∨ ¬({α ≤ ¬({δ ≤ ⟨NotEmpty, η⟩} ⟹ ¬(β → γ → η → ζ)) ∨ ¬({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩, ζ ≥ β} ⟹ ⊥), β ≤ ¬Empty, ε ≥ ⟨NotEmpty, ζ ∨ (({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β))⟩, ζ ≥ ({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β)} ⟹ ¬(¬({α ≤ β → γ → η → ζ} ⟹ ¬⟨NotEmpty, η⟩) ∨ ¬({ζ ≥ β} ⟹ ¬(⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩)))), α ≤ ¬({β ≤ Empty, ε ≥ δ} ⟹ ⊥) ∨ ¬({δ ≤ ¬({α ≤ β → γ → η → ζ} ⟹ ¬⟨NotEmpty, η⟩) ∨ ¬({ζ ≥ β} ⟹ ¬(⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩)), β ≤ ¬Empty, ε ≥ ⟨NotEmpty, ζ ∨ (({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β))⟩, ζ ≥ ({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β)} ⟹ ¬(¬({δ ≤ ⟨NotEmpty, η⟩} ⟹ ¬(β → γ → η → ζ)) ∨ ¬({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩, ζ ≥ β} ⟹ ⊥))), β ≤ ¬({ε ≥ δ} ⟹ ¬Empty) ∨ ¬({α ≤ ¬({δ ≤ ⟨NotEmpty, η⟩} ⟹ ¬(β → γ → η → ζ)) ∨ ¬({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩, ζ ≥ β} ⟹ ⊥), δ ≤ ¬({α ≤ β → γ → η → ζ} ⟹ ¬⟨NotEmpty, η⟩) ∨ ¬({ζ ≥ β} ⟹ ¬(⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩)), ε ≥ ⟨NotEmpty, ζ ∨ (({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β))⟩, ζ ≥ ({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β)} ⟹ Empty), ζ ≥ ({β ≤ Empty, ε ≥ δ} ⟹ ⊥) ∧ ({α ≤ ¬({δ ≤ ⟨NotEmpty, η⟩} ⟹ ¬(β → γ → η → ζ)) ∨ ¬({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩, ζ ≥ β} ⟹ ⊥), δ ≤ ¬({α ≤ β → γ → η → ζ} ⟹ ¬⟨NotEmpty, η⟩) ∨ ¬({ζ ≥ β} ⟹ ¬(⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩)), β ≤ ¬Empty, ε ≥ ⟨NotEmpty, ζ ∨ (({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β))⟩} ⟹ ({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β)), ε ≥ ({β ≤ Empty} ⟹ δ) ∧ ({α ≤ ¬({δ ≤ ⟨NotEmpty, η⟩} ⟹ ¬(β → γ → η → ζ)) ∨ ¬({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩, ζ ≥ β} ⟹ ⊥), δ ≤ ¬({α ≤ β → γ → η → ζ} ⟹ ¬⟨NotEmpty, η⟩) ∨ ¬({ζ ≥ β} ⟹ ¬(⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩)), β ≤ ¬Empty, ζ ≥ ({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β)} ⟹ ⟨NotEmpty, ζ⟩)} ⟹ α → β → γ → δ → ε
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -736,7 +736,7 @@ fun above_(p, g, q) = if
   q is Empty() then p
   g is Empty() then q
   else Above(p, g, q)
-//│ @ctml-search calls=10941 cuts=17
+//│ @ctml-search calls=9531 cuts=17
 //│ above_: ∀α, β, γ, δ. {δ ≥ ({γ ≤ Empty} ⟹ α) ∧ ({β ≤ ¬({δ ≥ γ} ⟹ ¬Empty) ∨ ¬({δ ≥ ((Above ∧ {d1: α}) ∧ {b: β}) ∧ {d2: γ}} ⟹ ¬Bool), γ ≤ ¬Empty} ⟹ ({β ≤ Empty} ⟹ γ) ∧ ({β ≤ Bool} ⟹ ((Above ∧ {d1: α}) ∧ {b: β}) ∧ {d2: γ})), γ ≤ ¬({δ ≥ α} ⟹ ¬Empty) ∨ ¬({β ≤ ¬({δ ≥ γ} ⟹ ¬Empty) ∨ ¬({δ ≥ ((Above ∧ {d1: α}) ∧ {b: β}) ∧ {d2: γ}} ⟹ ¬Bool), δ ≥ ({β ≤ Empty} ⟹ γ) ∧ ({β ≤ Bool} ⟹ ((Above ∧ {d1: α}) ∧ {b: β}) ∧ {d2: γ})} ⟹ Empty), β ≤ ¬({γ ≤ Empty, δ ≥ α} ⟹ ⊥) ∨ ¬({γ ≤ ¬Empty, δ ≥ ({β ≤ Empty} ⟹ γ) ∧ ({β ≤ Bool} ⟹ ((Above ∧ {d1: α}) ∧ {b: β}) ∧ {d2: γ})} ⟹ ¬(¬({δ ≥ γ} ⟹ ¬Empty) ∨ ¬({δ ≥ ((Above ∧ {d1: α}) ∧ {b: β}) ∧ {d2: γ}} ⟹ ¬Bool)))} ⟹ α → β → γ → δ
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -762,7 +762,7 @@ fun nilBeside(g, p) = if
 
 /** Construct a list of n spaces. */
 fun indent(n) = if n <= 0 then LNil() else LCons(" ", indent(n - 1))
-//│ @ctml-search calls=556 cuts=0
+//│ @ctml-search calls=510 cuts=0
 //│ indent: ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: α}) ∨ LNil} ⟹ Int → (((LCons ∧ {head: Str}) ∧ {tail: α}) ∨ LNil)
 
 :fixme // FIXME: mkNest has no inferred type.
@@ -834,7 +834,7 @@ fun arrange(task) = if task is
       TextBeside(s, rest)
     Above(_, _, _) then raiseError("aboveNest Above")
     Beside(_, _, _) then raiseError("aboveNest Beside")
-//│ @ctml-search calls=20001 cuts=65
+//│ @ctml-search calls=20001 cuts=133
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: mkNest has no inferred type.
@@ -880,7 +880,7 @@ fun easyDisplay(nlSpaceText, choose, txt, done, x) =
     Above(_, _, _) then raiseError("easyDisplay Above")
     Beside(_, _, _) then raiseError("easyDisplay Beside")
   lay(x)
-//│ @ctml-search calls=20001 cuts=32
+//│ @ctml-search calls=20001 cuts=58
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** A document fragment at the beginning of a line. */
@@ -924,7 +924,7 @@ fun displayDoc(m, pageWidth, ribbonWidth, txt, done, doc) =
             else lay1(k)
         else lay1(k)
   lay(0, AtLineStart(doc))
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=12
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -938,7 +938,7 @@ fun nonEmptySet(doc) = if doc is
   Nest(_, p) then nonEmptySet(p)
   Above(_, _, _) then raiseError("nonEmptySet Above")
   Beside(_, _, _) then raiseError("nonEmptySet Beside")
-//│ @ctml-search calls=20001 cuts=10
+//│ @ctml-search calls=20001 cuts=20
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -954,7 +954,7 @@ fun fits(n, param) = if
     Beside(_, _, _) then raiseError("fits Beside")
     Union(_, _) then raiseError("fits Union")
     Nest(_, _) then raiseError("fits Nest")
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=22
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: nonEmptySet has no inferred type.
@@ -1054,7 +1054,7 @@ if text(LCons("a", LNil())) is TextBeside(NoAnnot(DocStr(cs), width), Empty()) t
   [cs as Chars, width as Int]
 //│ @ctml-search calls=1243 cuts=0
 //│ ⟨Str, Int⟩
-//│ @ctml-search calls=2131 cuts=0
+//│ @ctml-search calls=1772 cuts=0
 //│ Int
 //│ @ctml-search calls=2316 cuts=0
 //│ ⟨Chars, Int⟩

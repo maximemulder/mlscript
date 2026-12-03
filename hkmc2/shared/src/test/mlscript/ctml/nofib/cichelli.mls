@@ -84,7 +84,7 @@ type Bound = None | (Some & {value: Int})
 
 /** The minimum, maximum, and set of hashes already assigned. */
 data class H(f: Bound, s: Bound, ls: Hashes)
-//│ @ctml-search calls=863 cuts=0
+//│ @ctml-search calls=809 cuts=0
 //│ H: ∀α, β, γ. {β ≤ Bound, γ ≤ Hashes, α ≤ Bound} ⟹ α → β → γ → (((H ∧ {f: α}) ∧ {s: β}) ∧ {ls: γ})
 
 /** Produce the first and last characters in order, including duplicates. */
@@ -114,7 +114,7 @@ fun histins(x, yns) = if yns is
   LCons([y, n], rest) then
     if x === y then LCons([y, n + 1], rest) else LCons([y, n], histins(x, rest))
   else LCons([x, 1], LNil())
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=20
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: histins has no inferred type.
@@ -166,14 +166,14 @@ val numberofkeys = listLen(keys)
 fun minm(x, y) = if x is
   None() then y
   Some(value) then if value < y then value else y
-//│ @ctml-search calls=5596 cuts=0
+//│ @ctml-search calls=4010 cuts=0
 //│ minm: ∀α, β, γ. {β ≤ ¬({α ≤ None} ⟹ ⊥) ∨ ¬({α ≤ {value: γ ∧ Int} ∧ Some} ⟹ ¬Int), α ≤ None ∨ ¬({β ≤ Int} ⟹ ¬({value: γ ∧ Int} ∧ Some)), γ ≥ ({α ≤ None} ⟹ β) ∧ ({β ≤ Int, α ≤ {value: γ ∧ Int} ∧ Some} ⟹ β)} ⟹ α → β → γ
 
 /** Take the larger value, treating a missing bound as y. */
 fun maxm(x, y) = if x is
   None() then y
   Some(value) then intMax(value, y)
-//│ @ctml-search calls=5575 cuts=0
+//│ @ctml-search calls=3989 cuts=0
 //│ maxm: ∀α, β, γ. {β ≤ ¬({α ≤ None} ⟹ ⊥) ∨ ¬({α ≤ {value: γ ∧ Int} ∧ Some} ⟹ ¬Int), α ≤ None ∨ ¬({β ≤ Int} ⟹ ¬({value: γ ∧ Int} ∧ Some)), γ ≥ ({α ≤ None} ⟹ β) ∧ ({β ≤ Int, α ≤ {value: γ ∧ Int} ∧ Some} ⟹ β)} ⟹ α → β → γ
 
 :fixme // FIXME: assoc has no inferred type.
@@ -206,7 +206,7 @@ fun blocked_(ds, ls) = if ls is
     let ds_ = union(ds, ends(k))
     if partition_(x => subset(ends(x), ds_), ks) is [det, rest] then
       LCons(k, append(det, blocked_(ds_, rest)))
-//│ @ctml-search calls=3089 cuts=18
+//│ @ctml-search calls=2894 cuts=18
 //│ ═══[TYPE ERROR] Variable 'union' has no type.
 
 :fixme // FIXME: blocked_ has no inferred type.
@@ -244,7 +244,7 @@ fun hinsert(h, hh) = if hh is H(lo, hi, hs) then
   if inList(h, hs) || numberofkeys < 1 + hi_ - lo_
   then None()
   else Some(H(Some(lo_), Some(hi_), LCons(h, hs)))
-//│ @ctml-search calls=2796 cuts=0
+//│ @ctml-search calls=2695 cuts=0
 //│ ═══[TYPE ERROR] Variable 'numberofkeys' has no type.
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -410,5 +410,5 @@ maxm(Some(2), 0) as Int
 //│ Bool
 //│ @ctml-search calls=253 cuts=0
 //│ Int
-//│ @ctml-search calls=755 cuts=0
+//│ @ctml-search calls=736 cuts=0
 //│ Int

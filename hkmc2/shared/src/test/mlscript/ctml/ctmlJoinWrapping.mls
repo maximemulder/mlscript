@@ -5,13 +5,13 @@
 // A direct split lets its joined bounds reach the enclosing source lambda.
 
 fun direct(a) = if a is Int then 1 else "s"
-//│ @ctml-search calls=394 cuts=0
+//│ @ctml-search calls=354 cuts=0
 //│ direct: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ α → β
 
 // An unused-parameter wrapper packages the same bounds at a local lambda application.
 
 fun dummy(a) = (u => (if a is Int then 1 else "s"))(unit)
-//│ @ctml-search calls=456 cuts=0
+//│ @ctml-search calls=416 cuts=0
 //│ dummy: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ α → β
 
 direct(1) as Int
@@ -23,15 +23,15 @@ dummy(1) as Int
 //│ Int
 
 direct("s") as Str
-//│ @ctml-search calls=189 cuts=0
+//│ @ctml-search calls=170 cuts=0
 //│ Str
 
 dummy("s") as Str
-//│ @ctml-search calls=189 cuts=0
+//│ @ctml-search calls=170 cuts=0
 //│ Str
 
 dummy as (Int -> Int) & (Str -> Str)
-//│ @ctml-search calls=267 cuts=0
+//│ @ctml-search calls=245 cuts=0
 //│ (Int → Int) ∧ (Str → Str)
 
 :te
@@ -53,20 +53,20 @@ dummy as (Int -> Str)
 // Wrapping retains the correlation between a tested argument and a different argument.
 
 fun correlated(a, b) = (u => (if a is Int then (b as Int) else (b as Str)))(unit)
-//│ @ctml-search calls=1154 cuts=0
+//│ @ctml-search calls=1044 cuts=0
 //│ correlated: ∀α, β, γ. {β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ ¬Str), α ≤ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≤ Str, γ ≥ Str} ⟹ Int), γ ≥ ({α ≤ Int, β ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int, β ≤ Str} ⟹ Str)} ⟹ α → β → γ
 
 correlated(1, 1) as Int
-//│ @ctml-search calls=436 cuts=0
+//│ @ctml-search calls=417 cuts=0
 //│ Int
 
 correlated("s", "s") as Str
-//│ @ctml-search calls=473 cuts=0
+//│ @ctml-search calls=445 cuts=0
 //│ Str
 
 :te
 correlated(1, "s")
-//│ @ctml-search calls=184 cuts=0
+//│ @ctml-search calls=168 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -80,7 +80,7 @@ val intOrStr: Int | Str
 
 :te
 correlated((1 as Int | Str), ("s" as Int | Str))
-//│ @ctml-search calls=490 cuts=0
+//│ @ctml-search calls=452 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ (Int ∨ Str) → β.
 //│ Typing error tree:
 //│   α ≤ (Int ∨ Str) → β
@@ -96,7 +96,7 @@ correlated((1 as Int | Str), ("s" as Int | Str))
 fun both(x) =
   let f = a => (u => (if a is Int then (a as Int) else (a as Str)))(unit)
   [f(1), f("s")]
-//│ @ctml-search calls=1074 cuts=0
+//│ @ctml-search calls=1029 cuts=0
 //│ both: ⊤ → ⟨Int, Str⟩
 
 both(unit)
@@ -116,18 +116,18 @@ both(unit)
 // Rebinding the scrutinee supplies that variable and refines its branch occurrences.
 
 (a => (if a is Int then (a as Int) else (a as Str)))(intOrStr)
-//│ @ctml-search calls=2476 cuts=6
+//│ @ctml-search calls=2115 cuts=6
 //│ Int ∨ Str
 
 // A nested wrapped split rejects a caller that enters its explicit absurd branch.
 
 fun nested(a, b) =
   (u => (if a is Int then (v => (if b is Int then 1 else (b as Bot)))(unit) else 1))(unit)
-//│ @ctml-search calls=1483 cuts=2
+//│ @ctml-search calls=1333 cuts=2
 //│ nested: ∀α, β, γ. {β ≤ ¬({α ≤ Int, γ ≥ Int ∨ (({β ≤ Int} ⟹ Int) ∧ ({β ≤ ⊥} ⟹ ⊥))} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int} ⟹ ⊥), α ≤ ¬({β ≤ Int} ⟹ ¬Int) ∨ ¬Int, γ ≥ ({α ≤ Int, β ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int)} ⟹ α → β → γ
 
 nested(1, 1) as Int
-//│ @ctml-search calls=296 cuts=0
+//│ @ctml-search calls=285 cuts=0
 //│ Int
 
 nested("s", true) as Int
@@ -136,7 +136,7 @@ nested("s", true) as Int
 
 :te
 nested(1, true)
-//│ @ctml-search calls=93 cuts=0
+//│ @ctml-search calls=82 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool → β.
 //│ Typing error tree:
 //│   α ≤ Bool → β

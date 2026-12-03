@@ -22,8 +22,8 @@ case class SearchInconclusive(reason: String, global: Boolean = false)
 
 /** A budget shared by nested optional proof queries. It is local to a checking invocation. */
 class CheckingBudget(val limit: Option[Int] = config.checkSteps):
-  /** The number of subtyping calls made within this optional query. */
-  var steps = 0
+  /** Solver calls charged to this optional query, including the cost of replayed checks. */
+  var steps = 0L
 
 /** Measurements and resource accounting for one operation, never stored globally or in types.
  *  Descendant branches share counters, but their assumptions and revisit trails remain local. */
@@ -48,6 +48,12 @@ class SearchSession:
   var maxGoalNodes = 0
   /** Allocation multiplicities grouped by provenance, rather than concrete identity. */
   private val allocations = mutable.Map.empty[VarProvenance, Int]
+
+  /** Completed complement queries shared only within this operation. */
+  private[core] lazy val complements = ComplementChecks(this)
+
+  /** Detect incomplete branches even when a caller recovers and returns a Boolean answer. */
+  private[subtyping] var inconclusiveEvents = 0
 
   /** Record a new instance without retaining the concrete variable or its bounds. */
   def fresh(provenance: VarProvenance): Unit =
@@ -84,13 +90,15 @@ class SearchSession:
       s"origins=${allocations.keysIterator.map(_.root).toSet.size} " +
       s"groups=${allocations.size} max-per-group=${allocations.values.maxOption.getOrElse(0)} " +
       s"exact=$exactRepeats abstract=$abstractRepeats cuts=$cuts " +
-      s"max-clauses=$maxClauses max-goal-nodes=$maxGoalNodes"
+      s"max-clauses=$maxClauses max-goal-nodes=$maxGoalNodes" +
+      (if config.shareComplementChecks && complements.hits > 0 then
+        s" complement-hits=${complements.hits} stored=${complements.size}" else "")
 
-/** Give an operation a local search session when provenance or profiling is enabled. */
+/** Give an operation a session when sharing, provenance, budgets or profiling require it. */
 def withSearchSession[T](f: SubContext => T)(using ctx: SubContext): T =
   if ctx.trail.search.isDefined ||
-      (config.provenancePolicy == ProvenancePolicy.Off && !config.profileSearch &&
-        !config.reportSearchCost &&
+      (!config.shareComplementChecks && config.provenancePolicy == ProvenancePolicy.Off &&
+        !config.profileSearch && !config.reportSearchCost &&
         config.searchSteps.isEmpty && config.checkSteps.isEmpty &&
         !ctx.trail.checking.exists(_.limit.nonEmpty)) then f(ctx)
   else

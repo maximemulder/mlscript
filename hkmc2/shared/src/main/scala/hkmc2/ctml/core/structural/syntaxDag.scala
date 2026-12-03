@@ -14,6 +14,10 @@ private enum SyntaxHead:
   case Joint(mode: JointMode)
   case Universal(name: String)
   case Guard(direction: Direction)
+  /** An occurrence whose provenance can affect a search cut. */
+  case SearchVariable(name: String, provenance: VarProvenance)
+  /** A quantified binder whose origin is read when an instance is opened. */
+  case SearchUniversal(name: String, provenance: VarProvenance)
   case Binder
   case Bound(index: Int)
 
@@ -36,6 +40,12 @@ private object SyntaxHead:
       case TUniv(variable, _) => SyntaxHead.Universal(variable.name)
       case TConstrained(_, constraint) => SyntaxHead.Guard(constraint.dir)
 
+  /** Preserve source and allocation provenance as well as literal variable names. */
+  def forSearch(type_ : Type): SyntaxHead = type_ match
+    case TVar(v) => SearchVariable(v.name, v.provenance)
+    case TUniv(v, _) => SearchUniversal(v.name, v.provenance)
+    case _ => literal(type_)
+
   /** Resolve variables against the nearest enclosing binder. */
   def scoped(type_ : Type, binders: List[TypeVar]): SyntaxHead = type_ match
     case TUniv(_, _) => Binder
@@ -52,6 +62,9 @@ private[core] object SyntaxDag:
   /** Retain binder names even when comparing a type to an open subterm. */
   def literal(): SyntaxDag = new SyntaxDag(None)
 
+  /** Retain literal binder names and every variable's provenance for search replay. */
+  def forSearch(): SyntaxDag = new SyntaxDag(None, SyntaxHead.forSearch)
+
   /** In a single-root DAG, postorder assigns each distinct node its index on first occurrence.
    *  The resulting sequence is independent of physical sharing and uses no recursive hashing. */
   private[structural] def alphaKey(root: Type): Vector[SyntaxNode] =
@@ -60,7 +73,8 @@ private[core] object SyntaxDag:
     dag.nodes.iterator.map(_._1).toVector
 
 /** Intern shallow signatures iteratively, sharing physical subtrees within their lexical scope. */
-private[core] final class SyntaxDag private (binders: Option[List[TypeVar]]):
+private[core] final class SyntaxDag private (binders: Option[List[TypeVar]],
+    unscopedHead: Type => SyntaxHead = SyntaxHead.literal):
   /** Physical sharing is meaningful within a scope. The same node may be open in another one. */
   private class Scope(val binders: Option[List[TypeVar]]):
     /** Source nodes already indexed under these bindings. */
@@ -94,7 +108,7 @@ private[core] final class SyntaxDag private (binders: Option[List[TypeVar]]):
             pending = (child, inner, None) :: pending
         case Some(inner) =>
           val head = scope.binders match
-            case None => SyntaxHead.literal(type_)
+            case None => unscopedHead(type_)
             case Some(bound) => SyntaxHead.scoped(type_, bound)
           val children = type_.components.map(inner.visited.get)
           val node = SyntaxNode(head, children)

@@ -119,6 +119,7 @@ def subtypeTrail(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
 private def assertRepeatedBound(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
   val goal = (sub, sup)
   if ctx.trail.checking.isDefined || ctx.trail.retryBounds.contains(goal) then
+    if config.shareComplementChecks then ctx.trail.search.foreach(_.inconclusiveEvents += 1)
     throw SearchInconclusive("a repeated flexible goal has no matching bound")
   val scoped = ctx.mapTrail(t => t.copy(retryBounds = t.retryBounds + goal))
   val (lhs, rhs) = if sub.isFlexVar || sup.isFlexVar then goal else (sup.negate(), sub.negate())
@@ -841,13 +842,16 @@ enum SubtypeCheck:
 def checkSubtypeResult(sub: Type, sup: Type)(using ctx: SubContext): SubtypeCheck =
   val checking = ctx.rigidify().mapTrail(trail =>
     trail.copy(checking = Some(trail.checking.getOrElse(CheckingBudget()))))
-  try
+  val result = try
     val residual = withCheckingMode(subtype(sub, sup)(using checking))
     if hasCheckingWitnesses(residual, checking) then SubtypeCheck.Proven
     else SubtypeCheck.Inconclusive
   catch
     case _: TypeError => SubtypeCheck.NotProved
     case error: SearchInconclusive if !error.global => SubtypeCheck.Inconclusive
+  if config.shareComplementChecks && result == SubtypeCheck.Inconclusive then
+    ctx.trail.search.foreach(_.inconclusiveEvents += 1)
+  result
 
 /** A rigid caller may still leave bounds on fresh instances. A one-sided instance admits
  *  bottom or top regardless of the other assignments. Equal, caller-scoped endpoints supply

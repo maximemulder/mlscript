@@ -201,7 +201,7 @@ fun pushVar(v, t, m) = myBind(myGet, env => withEnv(LCons([v, t], env), m))
 
 myEvalState(pushVar(LCons("x", LNil()), Con(1), myGet), LNil()) as
   (LCons & {head: [LCons, Con]} & {tail: LNil})
-//│ @ctml-search calls=15979 cuts=106
+//│ @ctml-search calls=15839 cuts=106
 //│ ∀α. {α ≤ {r: LNil → ⟨⊤, (LCons ∧ {head: ⟨LCons, Con⟩}) ∧ {tail: LNil}⟩} ∧ MyState, α ≥ MyState ∧ {r: ∀β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ν ≤ ζ, ε ≤ ⟨η, ι⟩, κ ≥ ι, ∀ο, π, ρ, σ, τ, υ. {MyState ∧ {r: ∀ξ. ξ → ⟨ξ, ξ⟩} ≤ {r: τ → ⟨⊤, υ⟩} ∧ MyState, τ ≥ σ, σ ≥ (LCons ∧ {head: π}) ∧ {tail: ρ}, ρ ≥ ο, π ≥ ⟨(LCons ∧ {head: Str}) ∧ {tail: LNil}, Con ∧ {i: Int}⟩} ⟹ ο → (MyState ∧ {r: ∀φ. φ → ⟨φ, υ⟩}) ≤ κ → λ, λ ≤ {r: μ → ν} ∧ MyState, μ ≥ θ, θ ≥ η, δ ≤ ε, γ ≥ β, MyState ∧ {r: ∀ξ. ξ → ⟨ξ, ξ⟩} ≤ {r: γ → δ} ∧ MyState} ⟹ β → ζ}} ⟹ (LCons ∧ {head: ⟨LCons, Con⟩}) ∧ {tail: LNil}
 
 /** Compare two terms. */
@@ -244,7 +244,7 @@ fun equal(task) = if task is
   CompareTerm(a, _) and a is Thunk(t, env) and env is Thunk(u, other) then
     equal(CompareTerm(t, u)) && equal(CompareEnv(env, other))
   else false
-//│ @ctml-search calls=20001 cuts=137
+//│ @ctml-search calls=20001 cuts=220
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: lookup has no inferred type.
@@ -269,7 +269,7 @@ data class Apply(t, a)
 //│ @ctml-search calls=94 cuts=0
 //│ Apply: ∀γ, δ. γ → δ → ((Apply ∧ {t: γ}) ∧ {a: δ})
 
-:fixme // FIXME: Inference exhausts the solver budget.
+:fixme // FIXME: lookupVar has no inferred type.
 /** Evaluate with the environment threaded through the source state combinators. */
 fun eval(task) = if task is
   EvalCon(t) then myBind(eval(Eval(t)),
@@ -288,8 +288,8 @@ fun eval(task) = if task is
         value => if equal(CompareTerm(value, Con(0))) then eval(Eval(a)) else eval(Eval(b)))
     Con(i) then myReturn(Con(i))
     Incr() then myBind(incr, _ => myReturn(Con(0)))
-//│ @ctml-search calls=20001 cuts=98
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=19290 cuts=98
+//│ ═══[TYPE ERROR] Variable 'lookupVar' has no type.
 
 /** Evaluate a term in a supplied environment. */
 data class SimpleEval(env, t)
@@ -332,7 +332,7 @@ fun simpleEval(task) = if task is
       else simpleEval(SimpleEval(env, b))
     Thunk(t, e) then simpleEval(SimpleEval(e, t))
     else raiseError(errorMessage(t))
-//│ @ctml-search calls=10234 cuts=102
+//│ @ctml-search calls=8958 cuts=102
 //│ ═══[TYPE ERROR] Variable 'lookup' has no type.
 
 raiseError(errorMessage(42)) as Bot

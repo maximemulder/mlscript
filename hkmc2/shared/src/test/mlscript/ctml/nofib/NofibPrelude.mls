@@ -154,7 +154,7 @@ fun null_(ls) = if ls is
 /** Inclusive source range, empty when a > b. */
 fun enumFromTo(a, b) =
   if a <= b then LCons(a, enumFromTo(a + 1, b)) else LNil()
-//│ @ctml-search calls=797 cuts=0
+//│ @ctml-search calls=761 cuts=0
 //│ enumFromTo: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α})} ⟹ Int → Int → (LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α}))
 
 /**
@@ -198,7 +198,7 @@ fun intMax(a, b) = if a < b then b else a
 /** Inclusive source progression with first two terms a and t. */
 fun enumFromThenTo(a, t, b) =
   if a <= b then LCons(a, enumFromThenTo(t, 2 * t - a, b)) else LNil()
-//│ @ctml-search calls=1011 cuts=0
+//│ @ctml-search calls=975 cuts=0
 //│ enumFromThenTo: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α})} ⟹ Int → Int → Int → (LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α}))
 
 /**
@@ -211,7 +211,7 @@ declare fun listLen: ([X restricts (LNil | (LCons & {head: Top} & {tail: X}))] -
 
 /** Repeat x n times in a strict list. */
 fun replicate(n, x) = if n == 0 then LNil() else LCons(x, replicate(n - 1, x))
-//│ @ctml-search calls=690 cuts=0
+//│ @ctml-search calls=644 cuts=0
 //│ replicate: ∀α, β. {β ≥ ((LCons ∧ {head: α}) ∧ {tail: β}) ∨ LNil} ⟹ Int → α → (((LCons ∧ {head: α}) ∧ {tail: β}) ∨ LNil)
 
 /** Delay the stream of successive applications of f starting from x. */
@@ -260,7 +260,7 @@ fun nofibStringToList(s) =
   fun go(i) =
     if i < nofibStringLength(s) then LCons(nofibCharAt(s, i), go(i + 1)) else LNil()
   go(0)
-//│ @ctml-search calls=1001 cuts=0
+//│ @ctml-search calls=956 cuts=0
 //│ nofibStringToList: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ Str → (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α}))
 
 /**
@@ -404,7 +404,7 @@ fun eqTup2(ab, cd) = if ab is [a, b] and cd is [c, d] then (a == c) && (b == d)
 /** Produce n delayed copies of a value. */
 fun replicateLz(n, x) = if n == 0 then delay(() => LzNil())
   else delay(() => LzCons(x, replicateLz(n - 1, x)))
-//│ @ctml-search calls=973 cuts=0
+//│ @ctml-search calls=961 cuts=0
 //│ replicateLz: ∀α, β. {β ≥ (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: α}) ∧ {tail: β})}) ∨ (Delayed ∧ {resume: Unit → LzNil})} ⟹ Int → α → ((Delayed ∧ {resume: Unit → ((LzCons ∧ {head: α}) ∧ {tail: β})}) ∨ (Delayed ∧ {resume: Unit → LzNil}))
 
 /** Trusted zip contract. Pair elements until either proper list ends. See preludeDeferred.mls. */

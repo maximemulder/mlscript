@@ -29,7 +29,7 @@ fun intChessSetComp(ab, cd) = if ab is [a, b] and cd is [c, d] then a < c
 fun myInit(xs) = if xs is
   LCons(a, LNil()) then LNil()
   LCons(a, t) then LCons(a, myInit(t))
-//│ @ctml-search calls=20001 cuts=12
+//│ @ctml-search calls=20001 cuts=53
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -101,7 +101,7 @@ fun emptyQueue(x) = listEq(x, LNil())
 fun removeBack(xs) = if xs is
   LCons(x, LNil()) then LNil()
   LCons(x, rest) then LCons(x, removeBack(rest))
-//│ @ctml-search calls=20001 cuts=12
+//│ @ctml-search calls=20001 cuts=53
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Remove the first entry of a nonempty strict queue. */
@@ -135,7 +135,7 @@ fun addAllFront(list, q) = append(list, q)
 :fixme // FIXME: The append contract rejects the inferred queue and singleton.
 /** Add an entry at the back of a strict queue. */
 fun addBack(x, q) = append(q, LCons(x, LNil()))
-//│ @ctml-search calls=15092 cuts=0
+//│ @ctml-search calls=10456 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment LNil ≤ α.
 //│ Typing error tree:
 //│   LNil ≤ α
@@ -175,7 +175,7 @@ data class Board(a: Int, b: Int, c: Delayed & {resume: () -> [Int, Int]}, d: Tra
 
 /** Start the trail at the given square. */
 fun createBoard(x, t) = Board(x, 1, delay(() => t), LCons(t, LNil()))
-//│ @ctml-search calls=4882 cuts=22
+//│ @ctml-search calls=4629 cuts=22
 //│ createBoard: ∀α, β. {β ≤ ⟨Int, Int⟩} ⟹ α → ({α ≤ Int} ⟹ β → ((((Board ∧ {a: α}) ∧ {b: Int}) ∧ {c: Delayed ∧ {resume: Unit → β}}) ∧ {d: (LCons ∧ {head: β}) ∧ {tail: LNil}}))
 
 /** Read the board size. */
@@ -191,7 +191,7 @@ fun noPieces(b) = if b is Board(size, n, first, trail) then n
 :ctml-budget 600000
 /** Extend the trail with one square. */
 fun addPiece(t, b) = if b is Board(s, n, f, ts) then Board(s, n + 1, f, LCons(t, ts))
-//│ @ctml-search calls=45739 cuts=0
+//│ @ctml-search calls=35026 cuts=0
 //│ addPiece: ∀α, β, γ, δ. {α ≤ ⟨Int, Int⟩, γ ≤ Delayed ∧ {resume: Unit → ⟨Int, Int⟩}, β ≤ Int} ⟹ α → (((({b: Int} ∧ {d: δ}) ∧ {c: γ}) ∧ {a: β}) ∧ Board) → ((((Board ∧ {a: β}) ∧ {b: Int}) ∧ {c: γ}) ∧ {d: (LCons ∧ {head: α}) ∧ {tail: δ}})
 
 :fixme // FIXME: myLast has no inferred type.

@@ -9,13 +9,13 @@ fun foo(a) =
   if a is
     Int then (a as Int)
     Str then (a as Str)
-//│ @ctml-search calls=874 cuts=0
+//│ @ctml-search calls=811 cuts=0
 //│ foo: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ Str} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ ¬Str)} ⟹ α → β
 
 // Flow functions as arguments
 
 fun twoCalls(x, y) = [foo(x), foo(y)]
-//│ @ctml-search calls=1288 cuts=0
+//│ @ctml-search calls=1206 cuts=0
 //│ twoCalls: ∀α, β, γ, δ. {δ ≥ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ Str} ⟹ Str), β ≤ ¬({δ ≥ Int} ⟹ ¬Int) ∨ ¬({δ ≥ Str} ⟹ ¬Str), γ ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ Str} ⟹ Str), α ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ Str} ⟹ ¬Str)} ⟹ α → β → ⟨γ, δ⟩
 
 twoCalls(1, "Hello")
@@ -36,7 +36,7 @@ apply(foo, "Hello")
 
 :fixme // FIXME: The union argument is not split, so that the guards of the result do not hold.
 apply(foo, int_or_string) as (Int | Str)
-//│ @ctml-search calls=318 cuts=0
+//│ @ctml-search calls=315 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int ∨ Str.
 //│ Typing error tree:
 //│   α ≤ Int ∨ Str
@@ -71,18 +71,18 @@ fun twice(f, x) = f(f(x))
 //│ twice: ∀α, β, γ. ((α → β) ∧ (β → γ)) → α → γ
 
 twice(foo, 1)
-//│ @ctml-search calls=8323 cuts=0
+//│ @ctml-search calls=7381 cuts=0
 //│ Int
 
 twice(foo, "Hello")
-//│ @ctml-search calls=12715 cuts=25
+//│ @ctml-search calls=9743 cuts=25
 //│ Str
 
 declare fun takesOverload: ((Int -> Int) & (Str -> Str)) -> Int
 //│ takesOverload: ((Int → Int) ∧ (Str → Str)) → Int
 
 takesOverload(foo)
-//│ @ctml-search calls=261 cuts=0
+//│ @ctml-search calls=238 cuts=0
 //│ Int
 
 fun bothTypes(f) = [f(1), f("Hello")]
@@ -90,17 +90,17 @@ fun bothTypes(f) = [f(1), f("Hello")]
 //│ bothTypes: ∀α, β. ((Int → α) ∧ (Str → β)) → ⟨α, β⟩
 
 bothTypes(foo)
-//│ @ctml-search calls=895 cuts=0
+//│ @ctml-search calls=808 cuts=0
 //│ ⟨Int, Str⟩
 
 // Flow lambdas
 
 ((a) => if a is Int then a + 1 else a)(1)
-//│ @ctml-search calls=485 cuts=0
+//│ @ctml-search calls=443 cuts=0
 //│ Int
 
 ((a) => if a is Int then a + 1 else a)("Hello")
-//│ @ctml-search calls=468 cuts=0
+//│ @ctml-search calls=426 cuts=0
 //│ Str
 
 // A flow lambda bound by a let is used at two types, although it is not generalized.
@@ -108,11 +108,11 @@ bothTypes(foo)
 fun local(u) =
   let g = (a) => if a is Int then a + 1 else a
   [g(1), g("Hello")]
-//│ @ctml-search calls=585 cuts=0
+//│ @ctml-search calls=543 cuts=0
 //│ local: ⊤ → ⟨Int, Str⟩
 
 fun make(u) = (a) => if a is Int then a + 1 else a
-//│ @ctml-search calls=935 cuts=0
+//│ @ctml-search calls=831 cuts=0
 //│ make: ∀α, β. {α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬Int, β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ α)} ⟹ ⊤ → α → β
 
 make(unit)(1)
@@ -126,20 +126,20 @@ make(unit)("Hello")
 // Functions applied in some branches only
 
 fun h1(f, a) = if a is Int then f(a) else a
-//│ @ctml-search calls=977 cuts=0
+//│ @ctml-search calls=916 cuts=0
 //│ h1: ∀α, β, γ. {β ≤ ¬({α ≤ β → γ} ⟹ ¬Int) ∨ ¬({γ ≥ β} ⟹ Int), α ≤ ¬({β ≤ Int} ⟹ ¬(β → γ)) ∨ ¬({β ≤ ¬Int} ⟹ ⊥), γ ≥ ({α ≤ β → γ, β ≤ Int} ⟹ ⊥) ∧ ({β ≤ ¬Int} ⟹ β)} ⟹ α → β → γ
 
 h1((x) => x + 1, 1)
-//│ @ctml-search calls=1832 cuts=0
+//│ @ctml-search calls=1677 cuts=0
 //│ Int
 
 h1((x) => x + 1, "Hello")
-//│ @ctml-search calls=1058 cuts=0
+//│ @ctml-search calls=961 cuts=0
 //│ Str
 
 :te
 h1((x) => x ++ "!", 1)
-//│ @ctml-search calls=156 cuts=0
+//│ @ctml-search calls=155 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
 //│ Typing error tree:
 //│   α ≤ Int → β
@@ -148,7 +148,7 @@ h1((x) => x ++ "!", 1)
 //│         Int ≤ ¬Int
 
 fun h2(f, a) = if a is Int then f(a) else f(a)
-//│ @ctml-search calls=302 cuts=0
+//│ @ctml-search calls=298 cuts=0
 //│ h2: ∀α, β. (¬({α ≤ Int} ⟹ ¬(α → β)) ∨ ¬({α ≤ ¬Int} ⟹ ¬(α → β))) → α → β
 
 h2((x) => x, 1)
@@ -161,7 +161,7 @@ h2((x) => x, "Hello")
 
 :fixme // FIXME: The union argument is not split, so that the guards of the result do not hold.
 h2((x) => x, int_or_string) as (Int | Str)
-//│ @ctml-search calls=1246 cuts=0
+//│ @ctml-search calls=734 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int ∨ Str.
 //│ Typing error tree:
 //│   α ≤ Int ∨ Str
@@ -204,7 +204,7 @@ h2((x) => x + 1, int_or_string)
 // A function is an instance of the negation of every class.
 
 fun h3(a) = if a is Int then a + 1 else a
-//│ @ctml-search calls=654 cuts=0
+//│ @ctml-search calls=582 cuts=0
 //│ h3: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ α), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬Int} ⟹ α → β
 
 h3((x) => x)

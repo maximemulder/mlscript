@@ -31,7 +31,7 @@ fun noLemmas(id, args) = Fun(id, args, delay(() => LNil()))
 
 /** Recognize a function application with the given symbol. */
 fun isApplicationOf(id, term) = if term is Fun(f, _, _) then f === id else false
-//│ @ctml-search calls=8704 cuts=20
+//│ @ctml-search calls=5271 cuts=20
 //│ isApplicationOf: ∀α. ⊤ → α → (({α ≤ ((Fun ∧ {i: ⊤}) ∧ {args: ⊤}) ∧ {lemmas: ⊤}} ⟹ Bool) ∧ ({α ≤ ¬(((Fun ∧ {i: ⊤}) ∧ {args: ⊤}) ∧ {lemmas: ⊤})} ⟹ Bool))
 
 /** Compare two terms. */
@@ -64,7 +64,7 @@ fun equal(task) = if task is
     if xs is LCons(x, xt) and ys is LCons(y, yt) then
       if equal(EqualTerms(x, y)) then equal(EqualArguments(xt, yt)) else false
     else true
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=4
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: equal has no inferred type.
@@ -125,7 +125,7 @@ data class RewriteWithLemmas(term, lemmas)
 //│ @ctml-search calls=94 cuts=0
 //│ RewriteWithLemmas: ∀β, γ. β → γ → ((RewriteWithLemmas ∧ {term: β}) ∧ {lemmas: γ})
 
-:fixme // FIXME: Inference exhausts the solver budget.
+:fixme // FIXME: applySubst has no inferred type.
 /** Rewrite arguments, then repeat from the first lemma that applies. */
 fun rewrite(task) = if task is
   RewriteTerm(term) then
@@ -141,8 +141,8 @@ fun rewrite(task) = if task is
         if unify(UnifyTerm(term, lhs, LNil())) is [unified, subst] then
           if unified then rewrite(RewriteTerm(applySubst(subst, rhs)))
           else rewrite(RewriteWithLemmas(term, rest))
-//│ @ctml-search calls=20001 cuts=235
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=17498 cuts=235
+//│ ═══[TYPE ERROR] Variable 'applySubst' has no type.
 
 /** The source symbol A. */
 val aId = Symbol("A")
@@ -347,7 +347,7 @@ val zeropId = Symbol("ZEROP")
 
 isApplicationOf(trueId, noLemmas(trueId, LNil())) as Bool
 isApplicationOf(trueId, Var(trueId)) as Bool
-//│ @ctml-search calls=525 cuts=0
+//│ @ctml-search calls=475 cuts=0
 //│ Bool
 //│ @ctml-search calls=77 cuts=0
 //│ Bool
@@ -396,7 +396,7 @@ fun tautologyp(term, trueTerms, falseTerms) = if
           tautologyp(e, trueTerms, LCons(cond, falseTerms))
         else false
   else false
-//│ @ctml-search calls=565 cuts=0
+//│ @ctml-search calls=557 cuts=0
 //│ ═══[TYPE ERROR] Variable 'falsep' has no type.
 
 :fixme // FIXME: tautologyp has no inferred type.

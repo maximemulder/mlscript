@@ -37,25 +37,25 @@ fun endInput(_) = nofibStringToList("")
 fun readChar(eof, consume, cs) = if cs is
   LNil() then eof(LNil())
   LCons(c, rest) then consume(c, rest)
-//│ @ctml-search calls=6944 cuts=12
+//│ @ctml-search calls=4674 cuts=12
 //│ readChar: ∀α, β, γ, δ, ε, ζ. {α ≤ ¬({γ ≤ LNil} ⟹ ¬(LNil → δ)) ∨ ¬({β ≤ ε → ζ → δ, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ⊥), γ ≤ ¬({α ≤ LNil → δ} ⟹ ¬LNil) ∨ ¬({β ≤ ε → ζ → δ} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LCons)), β ≤ ¬({α ≤ LNil → δ, γ ≤ LNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ¬(ε → ζ → δ))} ⟹ α → β → γ → δ
 
 /** Read one character without consuming it. */
 fun peekChar(eof, consume, cs) = if cs is
   LNil() then eof(LNil())
   LCons(c, rest) then consume(c, LCons(c, rest))
-//│ @ctml-search calls=7377 cuts=13
+//│ @ctml-search calls=5107 cuts=13
 //│ peekChar: ∀α, β, γ, δ, ε, ζ. {α ≤ ¬({γ ≤ LNil} ⟹ ¬(LNil → δ)) ∨ ¬({β ≤ ε → ((LCons ∧ {head: ε}) ∧ {tail: ζ}) → δ, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ⊥), γ ≤ ¬({α ≤ LNil → δ} ⟹ ¬LNil) ∨ ¬({β ≤ ε → ((LCons ∧ {head: ε}) ∧ {tail: ζ}) → δ} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LCons)), β ≤ ¬({α ≤ LNil → δ, γ ≤ LNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ¬(ε → ((LCons ∧ {head: ε}) ∧ {tail: ζ}) → δ))} ⟹ α → β → γ → δ
 
 :ctml-budget 600000 20000
 readChar(_ => "EOF", (c, _) => c, LNil()) as Str
-//│ @ctml-search calls=52588 cuts=21
+//│ @ctml-search calls=22105 cuts=21
 //│ Str
 
 :ctml-budget 600000
 :te
 readChar(_ => "EOF", (c, _) => c, LNil()) as Int
-//│ @ctml-search calls=31375 cuts=0
+//│ @ctml-search calls=11294 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
 //│ Typing error tree:
 //│   α ≤ Int
@@ -84,7 +84,7 @@ peekChar(_ => "EOF", (_, input) => head(input), LCons("x", LNil())) as Str
 :fixme // FIXME: Inference exhausts the solver budget.
 /** Advance past one character when there is any input. */
 fun pressAnyKey(prog, input) = readChar(prog, (_, rest) => prog(rest), input)
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=6
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Prepend a character before calling the input continuation. */
@@ -117,7 +117,7 @@ writeString(LCons("x", LNil()), _ => LNil(), LNil()) as StrList
 writeString(LNil(), x => LCons(x, LNil()), "y") as StrList
 //│ @ctml-search calls=302 cuts=0
 //│ StrList
-//│ @ctml-search calls=423 cuts=0
+//│ @ctml-search calls=421 cuts=0
 //│ StrList
 
 // The declared append result includes the empty list for every input.

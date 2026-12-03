@@ -24,12 +24,12 @@ def joinImpl(left: Type, right: Type)(using ctx: SubContext): Type =
  *  `negation.scala`). */
 def joinMerge(left: Type, right: Type)(using ctx: SubContext): Option[Type] =
   left match
-    case TNeg(left) if checkSubtype(left, right) =>
+    case TNeg(left) if checkComplement(left, right) =>
       return Some(TTop)
     case _ =>
 
   right match
-    case TNeg(right) if checkSubtype(right, left) =>
+    case TNeg(right) if checkComplement(right, left) =>
       return Some(TTop)
     case _ =>
 

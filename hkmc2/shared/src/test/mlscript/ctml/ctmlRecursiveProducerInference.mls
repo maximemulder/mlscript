@@ -14,7 +14,7 @@ val (<=): Int -> Int -> Bool
 // Its definition has no type annotations or explicit instantiations.
 fun enumFromTo(a, b) =
   if a <= b then LCons(a, enumFromTo(a + 1, b)) else LNil()
-//│ @ctml-search calls=797 cuts=0
+//│ @ctml-search calls=761 cuts=0
 //│ enumFromTo: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α})} ⟹ Int → Int → (LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α}))
 
 type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
@@ -66,11 +66,11 @@ enumFromTo(1, "bad")
 fun firstOrZero(xs) = if xs is
   LNil() then 0
   LCons(head, _) then head
-//│ @ctml-search calls=970 cuts=0
+//│ @ctml-search calls=962 cuts=0
 //│ firstOrZero: ∀α, β. {β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ ({head: β} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥), α ≤ ¬({β ≥ Int} ⟹ ¬LNil) ∨ (({head: β} ∧ LCons) ∧ {tail: ⊤})} ⟹ α → β
 
 firstOrZero(enumFromTo(1, 5)) as Int
-//│ @ctml-search calls=1703 cuts=0
+//│ @ctml-search calls=1513 cuts=0
 //│ Int
 
 firstOrZero(LNil()) as Int

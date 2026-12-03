@@ -65,7 +65,7 @@ fun tails(xs) = scan1((a, s) => LCons(a, s), a => LCons(a, LNil()), xs)
 
 /** Test whether a list has exactly one element. */
 fun single(xs) = if xs is LCons(a, LNil()) then true else false
-//│ @ctml-search calls=3219 cuts=18
+//│ @ctml-search calls=2418 cuts=18
 //│ single: ∀α. α → (({α ≤ (LCons ∧ {head: ⊤}) ∧ {tail: LNil}} ⟹ Bool) ∧ ({α ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})} ⟹ Bool))
 
 :fixme // FIXME: fold1 has no inferred type.
@@ -208,25 +208,25 @@ val nil_ = [LNil(), LNil()]
 /** Read the front of the deque. */
 fun head_(q) = if q is [x, y] then
   if null_(x) then head(y) else head(x)
-//│ @ctml-search calls=1254 cuts=0
+//│ @ctml-search calls=1074 cuts=0
 //│ head_: ∀α, β. ⟨{tail: ⊤} ∧ {head: β} ∧ LCons, ({tail: ⊤} ∧ {head: α}) ∧ LCons⟩ → (β ∨ α)
 
 /** Read the back of the deque. */
 fun last_(q) = if q is [y, x] then
   if null_(x) then head(y) else head(x)
-//│ @ctml-search calls=845 cuts=0
+//│ @ctml-search calls=756 cuts=0
 //│ last_: ∀α, β. ⟨({tail: ⊤} ∧ {head: α}) ∧ LCons, {tail: ⊤} ∧ {head: β} ∧ LCons⟩ → (β ∨ α)
 
 /** Add to the front, keeping the old front as the back when needed. */
 fun cons_(a, q) = if q is [x, y] then
   if null_(y) then [LCons(a, LNil()), x] else [LCons(a, x), y]
-//│ @ctml-search calls=1468 cuts=0
+//│ @ctml-search calls=1448 cuts=0
 //│ cons_: ∀α, β, γ. {γ ≤ ¬({γ ≤ LNil} ⟹ ¬LNil) ∨ ¬({γ ≤ ¬LNil} ⟹ LNil)} ⟹ α → ⟨β, γ⟩ → (⟨(LCons ∧ {head: α}) ∧ {tail: LNil}, β⟩ ∨ ⟨(LCons ∧ {head: α}) ∧ {tail: β}, γ⟩)
 
 /** Add to the back, keeping the old back as the front when needed. */
 fun snoc_(a, q) = if q is [y, x] then
   if null_(y) then [x, LCons(a, LNil())] else [y, LCons(a, x)]
-//│ @ctml-search calls=1665 cuts=0
+//│ @ctml-search calls=1526 cuts=0
 //│ snoc_: ∀α, β, γ. {β ≤ ¬({β ≤ LNil} ⟹ ¬LNil) ∨ ¬({β ≤ ¬LNil} ⟹ LNil)} ⟹ α → ⟨β, γ⟩ → (⟨γ, (LCons ∧ {head: α}) ∧ {tail: LNil}⟩ ∨ ⟨β, (LCons ∧ {head: α}) ∧ {tail: γ}⟩)
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -419,7 +419,7 @@ ceildiv(64, 2) as Int
 null__(nil_) as Bool
 //│ @ctml-search calls=8 cuts=0
 //│ Bool
-//│ @ctml-search calls=193 cuts=0
+//│ @ctml-search calls=190 cuts=0
 //│ Bool
 //│ @ctml-search calls=15 cuts=0
 //│ Int

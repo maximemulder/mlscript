@@ -38,6 +38,9 @@ class Config:
   /** Whether to print the solver calls and cuts at the end of each search operation. */
   var reportSearchCost = false
 
+  /** Reuse completed union and intersection complement checks within one operation. */
+  var shareComplementChecks = true
+
   /** The provenance revisit policy, independent of concrete variable equality. */
   var provenancePolicy = ProvenancePolicy.Cut
 

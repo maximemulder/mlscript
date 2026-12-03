@@ -53,6 +53,9 @@ result and none of its free variables are caller declarations.
 After packaging a lambda, inference calls `widenCurriedDomain` for an unannotated parameter
 when the body is another lambda. In `∀P. P → ((P ≤ D) ⇒ R)`, choosing `P = D` discharges
 the guard and gives `D → R` if the bound and remaining result are independent of `P`.
+Several direct upper bounds at the same lambda give their intersection as the domain.
+Level solving usually combines them first. If another guard still mentions `P`, Scala keeps
+the quantified scheme. Lean can also widen when it proves that guard from the direct bounds.
 The guard can occur on a later lambda in the same definition. Other binders and guards stay
 in scope. A parameter shared with the result retains its polymorphic relationship.
 Inference returns the chosen scheme to every caller, including partial applications.

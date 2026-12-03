@@ -352,6 +352,40 @@ val strPartial = requiredCall("s")
 //│   Int → ⊤ → Str ≤ Str → α
 //│     Str ≤ Int
 
+// Both field checks apply to the first argument, even when the partial result is discarded.
+declare fun guardedFields[P]: P -> ([P <:< {left: Int}] => [P <:< {right: Str}] => Str)
+fun requireFields(x, u) = guardedFields(x) as Str
+//│ guardedFields: ∀P. P → ({P ≤ {left: Int}, P ≤ {right: Str}} ⟹ Str)
+//│ requireFields: ({left: Int} ∧ {right: Str}) → ⊤ → Str
+
+val bothFields: {left: Int, right: Str}
+val leftOnly: {left: Int}
+val rightOnly: {right: Str}
+//│ bothFields: {left: Int} ∧ {right: Str}
+//│ leftOnly: {left: Int}
+//│ rightOnly: {right: Str}
+
+requireFields(bothFields, unit) as Str
+//│ Str
+
+:te
+requireFields(leftOnly) as Top
+//│ ═══[TYPE ERROR] Cannot solve judgment ({left: Int} ∧ {right: Str}) → ⊤ → Str ≤ {left: Int} → α.
+//│ Typing error tree:
+//│   ({left: Int} ∧ {right: Str}) → ⊤ → Str ≤ {left: Int} → α
+//│     {left: Int} ≤ {left: Int} ∧ {right: Str}
+//│       {left: Int} ≤ {right: Str}
+//│         Int ≤ ⊥
+
+:te
+requireFields(rightOnly) as Top
+//│ ═══[TYPE ERROR] Cannot solve judgment ({left: Int} ∧ {right: Str}) → ⊤ → Str ≤ {right: Str} → α.
+//│ Typing error tree:
+//│   ({left: Int} ∧ {right: Str}) → ⊤ → Str ≤ {right: Str} → α
+//│     {right: Str} ≤ {left: Int} ∧ {right: Str}
+//│       {right: Str} ≤ {left: Int}
+//│         Str ≤ ⊥
+
 // Keeping x in the result preserves the relationship between the argument and the returned pair.
 fun keepChecked(x, u) = [conditionalResult(x) as Str, x]
 //│ keepChecked: ∀α. α → ({α ≤ Int} ⟹ ⊤ → ⟨Str, α⟩)

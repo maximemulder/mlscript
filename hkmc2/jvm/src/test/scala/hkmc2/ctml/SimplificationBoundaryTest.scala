@@ -120,6 +120,31 @@ class SimplificationBoundaryTest extends AnyFunSuite:
       assert(widenCurriedDomain(precise, nested) == short)
       assert(widenCurriedDomain(guarded, nested) == guarded) // A belongs to the caller.
 
+  test("split and combined upper bounds export the same curried domain"):
+    val left = TField("left", int)
+    val right = TField("right", str)
+    val leftBound = Constraint(TVar(a), Direction.Sub, left)
+    val rightBound = Constraint(right, Direction.Super, TVar(a))
+    val unrelated = Constraint(TVar(b), Direction.Sub, str)
+    val arrow = TLam(TTop, str)
+    val nested = ELam(None, EUnit)
+    /** Place the guards on the inner lambda of the inferred scheme. */
+    def scheme(guards: Constraint*): Type =
+      TUniv(a, TLam(TVar(a), arrow.wrapCtx(Nil, guards.toList)))
+    for (first, second, meet) <- List(
+        (leftBound, rightBound, TJointType(JointMode.Inter, left, right)),
+        (rightBound, leftBound, TJointType(JointMode.Inter, right, left))) do
+      val split = scheme(first, unrelated, second)
+      val combined = scheme(unrelated, Constraint(TVar(a), Direction.Sub, meet))
+      val expected = TLam(meet, TConstrained(arrow, unrelated))
+      assert(widenCurriedDomain(split, nested) == expected)
+      assert(widenCurriedDomain(combined, nested) == expected)
+
+    for dependent <- List(Constraint(int, Direction.Sub, TVar(a)),
+                          Constraint(TVar(a), Direction.Sub, TField("next", TVar(a)))) do
+      val precise = scheme(leftBound, dependent, rightBound)
+      assert(widenCurriedDomain(precise, nested) == precise)
+
   test("two opened sibling binders of the same name have independent witnesses"):
     val right = TUniv(x, TConstrained(TVar(x), Constraint(str, Direction.Sub, TVar(x))))
     val left = TUniv(x, TConstrained(TVar(x), Constraint(int, Direction.Sub, TVar(x))))

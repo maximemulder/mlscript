@@ -22,7 +22,10 @@ extension (type_ : Type)
     def reserve(v: TypeVar): TypeVar =
       if names.add(v) then v
       else Iterator.continually(new TypeVar(newFreshVarName(), v.provenance)).find(names.add).get
-    hoistTypeCtx(type_, identity)(using reserve)
+    val flexible = ctx.typeVarDecls.distinctBy(_.var_).collect:
+      case d if d.kind == TypeVarKind.Flex => d.var_
+
+    hoistTypeCtx(type_, None)(identity)(using reserve, flexible.toSet)
 
   /** Unwrap the contextual information (quantified variables and constraints) in the top level of
    *  a type. */
@@ -50,18 +53,22 @@ extension (type_ : Type)
   def quantifyCtx(clauses: SubClauses): Type =
     type_.wrapCtx(clauses)
 
-/** Move leading context through function results and unions, preserving the scopes of binders. */
-private def hoistTypeCtx(type_ : Type, parent: Type => Type)(using reserve: TypeVar => TypeVar)
-    : Type =
+/** Move leading context through results and unions. Below an arrow, the witness set contains the
+ *  flexible context variables and any binders opened since that arrow. */
+private def hoistTypeCtx(type_ : Type, witnesses: Option[Set[TypeVar]])(parent: Type => Type)
+    (using reserve: TypeVar => TypeVar, flexible: Set[TypeVar]): Type =
   type_ match
     case TUniv(var_, body) =>
       val fresh = reserve(var_)
       val scoped = if fresh == var_ then body else body.substitute(var_, TVar(fresh))
-      TUniv(fresh, hoistTypeCtx(scoped, parent))
-    case TConstrained(body, constraint) =>
-      TConstrained(hoistTypeCtx(body, parent), constraint)
+      TUniv(fresh, hoistTypeCtx(scoped, witnesses.map(_ + fresh))(parent))
+    // A result guard on outer parameters belongs at the result. Solving it here would
+    // specialize the function's input. Hoist guards that can supply a level witness or
+    // constrain a quantifier opened from this result.
+    case TConstrained(body, guard) if witnesses.forall(vars => guard.getVars.exists(vars)) =>
+      TConstrained(hoistTypeCtx(body, witnesses)(parent), guard)
     case TLam(param, ret) =>
-      hoistTypeCtx(ret, (ret) => parent(TLam(param, ret)))
+      hoistTypeCtx(ret, Some(flexible))(ret => parent(TLam(param, ret)))
     // Hoisting a constrained type out of a type gives a supertype of that type, which is equal to it
     // when the guard holds. Out of an intersection, this loses the other operand when the guard does
     // not hold: `τ ∧ ({c} ⟹ σ)` is then `τ`, while `{c} ⟹ τ ∧ σ` is `⊤`. Constrained types are thus
@@ -69,10 +76,7 @@ private def hoistTypeCtx(type_ : Type, parent: Type => Type)(using reserve: Type
     // of a joined lower bound to hold at once (see `joinVarBounds`): the result of `bop` in
     // `ctmlLet.mls` would be `⊥`.
     case TJointType(JointMode.Union, left, right) =>
-      hoistTypeCtx(left, (left) =>
-        hoistTypeCtx(right, (right) =>
-          parent(TJointType(JointMode.Union, left, right))
-        )
-      )
+      hoistTypeCtx(left, witnesses): l =>
+        hoistTypeCtx(right, witnesses)(r => parent(TJointType(JointMode.Union, l, r)))
     case _ =>
       parent(type_)

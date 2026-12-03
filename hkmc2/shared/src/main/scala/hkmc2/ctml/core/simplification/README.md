@@ -41,8 +41,11 @@ witness for subsequent solver instantiation, including the recursive producer in
 Opening the returned type gives every hoisted binder a name distinct from free variables of
 the input, caller declarations and other opened binders. This preserves, for example, the free
 parameter in `A → (∀A. A → A)`. Hoisting then solving guards is a separate inference step.
-For a false guard `C`, moving `C` out of `Int → (C ⇒ Str)` changes a function type into top.
-The level solver enforces guards exposed as obligations. The equivalence of private interval
+A result guard on a rigid caller or on a parameter bound outside the arrow stays in the result.
+For example, the alias of `∀P. P → ((P ≤ Int) ⇒ Str)` accepts a string at expected result
+`⊤`. Solving the guard at level exit would specialize its domain to `Int`. Guards mentioning
+a flexible context variable or a binder opened from the result can still supply bounds to the
+level solver. The equivalence of private interval
 projection does not justify applying this inference step as a type equivalence.
 
 ## Variable transformations

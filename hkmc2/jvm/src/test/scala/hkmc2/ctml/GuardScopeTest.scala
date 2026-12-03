@@ -158,6 +158,37 @@ class GuardScopeTest extends AnyFunSuite:
     assert(discharges(bothPaid, both, TLam(int, int)))
     assert(!discharges(paid, both, TLam(int, int)))
 
+  test("a private function instance pays its field and result bounds at the same witness"):
+    val x = TypeVar("X")
+    val p = TypeVar("P")
+    val q = TypeVar("Q")
+    val int = TClass(ClassVar("Int"))
+    val str = TClass(ClassVar("Str"))
+    given SubContext = SubContext.empty.declClass("Int", None).declClass("Str", None)
+      .declTypeVar(p, TypeVarKind.Rigid).declTypeVar(q, TypeVarKind.Rigid)
+    /** Read a payload through a single field. */
+    def getter(t: Type): Type = TLam(TField("f", t), t)
+    /** Store the identity at its given payload type. */
+    def fieldId(t: Type): Type = TField("f", TLam(t, t))
+    /** Compare the quantified type to its target through the public guard simplifier. */
+    def paid(source: Type, target: Type): Boolean =
+      TConstrained(str, Constraint(TUniv(x, source), Direction.Sub, target)).simplify() == str
+    assert(paid(getter(TVar(x)), getter(int)))
+    assert(paid(getter(TVar(x)), getter(TVar(p))))
+    assert(!paid(getter(TVar(x)), TLam(TField("f", int), str)))
+    assert(!paid(getter(TVar(x)), TLam(TField("f", TVar(p)), TVar(q))))
+    assert(paid(fieldId(TVar(x)), fieldId(TVar(p))))
+    assert(!paid(fieldId(TVar(x)), TField("f", TLam(int, str))))
+
+    val y = TypeVar("Y")
+    /** Each input field fixes its own result payload. */
+    def twoFields(a: Type, b: Type, left: Type, right: Type): Type =
+      TLam(TField("f", a), TLam(TField("f", b),
+        TJointType(JointMode.Inter, TField("l", left), TField("r", right))))
+    val both = TUniv(y, twoFields(TVar(x), TVar(y), TVar(x), TVar(y)))
+    assert(paid(both, twoFields(TVar(p), TVar(q), TVar(p), TVar(q))))
+    assert(!paid(both, twoFields(TVar(p), TVar(q), TVar(q), TVar(p))))
+
   test("an enclosing universal can choose an extremum across a nested guard"):
     val a = TypeVar("A")
     val b = TypeVar("B")

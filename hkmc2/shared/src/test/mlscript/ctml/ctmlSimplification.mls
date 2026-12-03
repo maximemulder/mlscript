@@ -242,3 +242,48 @@ inferredIdentity[Int]("s")
 //│ Typing error tree:
 //│   Int → Int ≤ Str → α
 //│     Str ≤ Int
+
+// A function with a guarded result can be passed around and called at a broad result type.
+declare fun guardedResult: Int -> ([Str <:< Int] => Str)
+//│ guardedResult: Int → ({Str ≤ Int} ⟹ Str)
+
+val delayed = guardedResult
+//│ delayed: Int → ({Str ≤ Int} ⟹ Str)
+
+delayed(1) as Top
+//│ ⊤
+
+:te
+delayed(1) as Str
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
+//│ Typing error tree:
+//│   α ≤ Str
+//│     {Str ≤ Int} ⟹ Str ≤ Str
+//│       Str ≤ Int
+
+// A result guard can also depend on the parameter of the declared function.
+declare fun conditionalResult[P]: P -> ([P <:< Int] => Str)
+//│ conditionalResult: ∀P. P → ({P ≤ Int} ⟹ Str)
+
+val conditionalAlias = conditionalResult
+//│ conditionalAlias: ∀P. P → ({P ≤ Int} ⟹ Str)
+
+conditionalResult(1) as Str
+conditionalAlias(1) as Str
+//│ Str
+//│ Str
+
+conditionalResult("s") as Top
+//│ ⊤
+
+conditionalAlias("s") as Top
+//│ ⊤
+
+:te
+conditionalAlias("s") as Str
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
+//│ Typing error tree:
+//│   α ≤ Str
+//│     {β ≤ Int} ⟹ Str ≤ Str
+//│       β ≤ Int
+//│         Str ≤ Int

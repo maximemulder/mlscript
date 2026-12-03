@@ -77,6 +77,15 @@ class SimplificationBoundaryTest extends AnyFunSuite:
       assert(accepts(exported, arg, TTop, expected))
       assert(!accepts(exported, if arg == int then str else int, TTop, expected))
 
+  test("a result guard on a rigid caller survives level exit at both assignments"):
+    val guard = Constraint(TVar(a), Direction.Sub, int)
+    val fn = TLam(TVar(a), TConstrained(str, guard))
+    val caller = classes.declTypeVar(a, TypeVarKind.Rigid).mapLevel(_ + 1)
+    val exported = caller.processLevel(caller.level, fn, SubClauses.empty)
+    assert(accepts(exported, int, TTop, TLam(int, str)))
+    assert(accepts(exported, str, TTop, TLam(str, TTop)))
+    assert(!accepts(exported, str, TTop, TLam(str, str)))
+
   test("two opened sibling binders of the same name have independent witnesses"):
     val right = TUniv(x, TConstrained(TVar(x), Constraint(str, Direction.Sub, TVar(x))))
     val left = TUniv(x, TConstrained(TVar(x), Constraint(int, Direction.Sub, TVar(x))))

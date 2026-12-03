@@ -5,6 +5,7 @@ import org.scalatest.funsuite.AnyFunSuite
 
 import hkmc2.ctml.config.*
 import hkmc2.ctml.core.context.*
+import hkmc2.ctml.core.subtyping.checkSubtype
 import hkmc2.ctml.core.var_.*
 import hkmc2.ctml.core.structural.{getDeps, getTransDeps, getVars, isAcyclicLookup, PolarVar}
 import hkmc2.ctml.core.type_.impls.getVarPolarities.getVarPolarities
@@ -102,6 +103,21 @@ class StructuralInliningTest extends AnyFunSuite with BeforeAndAfterEach:
       assert(original.getDeps(Polarity.Positive).all.filter(_.var_ == alias) ==
         Set(PolarVar(alias, polarity)))
       assert(original.inline(alias) == guarded(if polarity == Polarity.Positive then lower else upper))
+
+  test("tuples and type applications select bounds at their declared covariance"):
+    val int = TClass(ClassVar("Int"))
+    val nat = TClass(ClassVar("Nat"))
+    given SubContext = SubContext.empty.declClass("Int", None).declClass("Nat", Some(ClassVar("Int")))
+      .declTypeVar(alias, TypeVarKind.Flex)
+      .extend(Bound(alias, Direction.Super, nat, BoundKind.Asserted))
+      .extend(Bound(alias, Direction.Sub, int, BoundKind.Asserted))
+    val shapes: List[Type => Type] = List(
+      t => TApp(t, int), t => TApp(int, t), t => TTuple(t, int), t => TTuple(int, t))
+    for shape <- shapes do
+      assert(checkSubtype(shape(nat), shape(int)))
+      assert(!checkSubtype(shape(int), shape(nat)))
+      assert(shape(TVar(alias)).inline(alias) == shape(nat))
+      assert(TLam(shape(TVar(alias)), int).inline(alias) == TLam(shape(int), int))
 
   test("inlining a bound under a universal preserves its free variables"):
     given SubContext = context

@@ -77,21 +77,32 @@ class SimplificationBoundaryTest extends AnyFunSuite:
       assert(accepts(exported, arg, TTop, expected))
       assert(!accepts(exported, if arg == int then str else int, TTop, expected))
 
-  test("a result guard on a rigid caller survives level exit at both assignments"):
+  test("a result guard on a caller survives level exit at both assignments"):
     val guard = Constraint(TVar(a), Direction.Sub, int)
     val fn = TLam(TVar(a), TConstrained(str, guard))
-    val caller = classes.declTypeVar(a, TypeVarKind.Rigid).mapLevel(_ + 1)
-    val exported = caller.processLevel(caller.level, fn, SubClauses.empty)
-    assert(accepts(exported, int, TTop, TLam(int, str)))
-    assert(accepts(exported, str, TTop, TLam(str, TTop)))
-    assert(!accepts(exported, str, TTop, TLam(str, str)))
+    for kind <- List(TypeVarKind.Rigid, TypeVarKind.Flex) do
+      val caller = classes.declTypeVar(a, kind).mapLevel(_ + 1)
+      val exported = caller.processLevel(caller.level, fn, SubClauses.empty)
+      assert(accepts(exported, int, TTop, TLam(int, str)))
+      assert(accepts(exported, str, TTop, TLam(str, TTop)))
+      assert(!accepts(exported, str, TTop, TLam(str, str)))
+
+  test("a fresh result binder cannot discharge a condition on a caller declaration"):
+    val guard = Constraint(TJointType(JointMode.Union, TVar(a), TVar(x)), Direction.Sub, int)
+    val fn = TLam(TVar(a), TUniv(x, TConstrained(TLam(TVar(x), TVar(x)), guard)))
+    for kind <- List(TypeVarKind.Rigid, TypeVarKind.Flex) do
+      val caller = classes.declTypeVar(a, kind).mapLevel(_ + 1)
+      val exported = caller.processLevel(caller.level, fn, SubClauses.empty)
+      assert(accepts(exported, int, TTop, TLam(int, TLam(int, int))))
+      assert(accepts(exported, str, TTop, TLam(str, TTop)))
+      assert(!accepts(exported, str, TTop, TLam(str, TLam(int, int))))
 
   test("two opened sibling binders of the same name have independent witnesses"):
     val right = TUniv(x, TConstrained(TVar(x), Constraint(str, Direction.Sub, TVar(x))))
     val left = TUniv(x, TConstrained(TVar(x), Constraint(int, Direction.Sub, TVar(x))))
     val union = TJointType(JointMode.Union, left, right)
     // Opening through a guard can interleave the two binders and their guards.
-    val declarations = union.hoistCtx(using inner).unwrapCtx._2.elems.collect:
+    val declarations = union.hoistCtx()(using inner).unwrapCtx._2.elems.collect:
       case UnsolvedClause.Var(v) => v
     assert(declarations.size == 2 && declarations.distinct == declarations)
     val exported = inner.processLevel(inner.level, union, SubClauses.empty)

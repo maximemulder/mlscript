@@ -287,3 +287,45 @@ conditionalAlias("s") as Str
 //│     {β ≤ Int} ⟹ Str ≤ Str
 //│       β ≤ Int
 //│         Str ≤ Int
+
+// The outer parameter is inferred while the inner function is checked.
+fun delayedCall(x, u) = conditionalResult(x)
+//│ delayedCall: ∀α. α → ⊤ → ({α ≤ Int} ⟹ Str)
+
+delayedCall(1, unit) as Str
+//│ Str
+
+delayedCall("s") as (Top -> Top)
+delayedCall("s", unit) as Top
+//│ ⊤ → ⊤
+//│ ⊤
+
+:te
+delayedCall("s", unit) as Str
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
+//│ Typing error tree:
+//│   α ≤ Str
+//│     {β ≤ Int} ⟹ Str ≤ Str
+//│       β ≤ Int
+//│         Str ≤ Int
+
+// Demanding Str inside the body makes the integer check an obligation of the function.
+fun requiredCall(x, u) = conditionalResult(x) as Str
+//│ requiredCall: Int → ⊤ → Str
+
+requiredCall(1, unit) as Str
+//│ Str
+
+:te
+requiredCall("s", unit) as Top
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → ⊤ → Str ≤ Str → α.
+//│ Typing error tree:
+//│   Int → ⊤ → Str ≤ Str → α
+//│     Str ≤ Int
+
+:fixme // FIXME: The inner lambda can be discarded before its body demands Str.
+requiredCall("s") as Top
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → ⊤ → Str ≤ Str → α.
+//│ Typing error tree:
+//│   Int → ⊤ → Str ≤ Str → α
+//│     Str ≤ Int

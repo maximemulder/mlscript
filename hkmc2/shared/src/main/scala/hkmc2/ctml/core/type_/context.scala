@@ -15,17 +15,19 @@ import hkmc2.ctml.utils.*
 
 extension (type_ : Type)
   /** Give every binder opened at this level its own name. A binder hoisted across a parameter
-   *  or sibling must also preserve that position's free names and the caller declarations. */
-  def hoistCtx(using ctx: SubContext): Type =
-    lazy val names = mutable.Set.from(ctx.clauses.typeVars ++ type_.getVars)
+   *  or sibling must also preserve that position's free names and the caller declarations.
+   *  For a nested lambda, its leading context was packaged by the inner inference level. */
+  def hoistCtx(returnsInferredLambda: Boolean = false)(using ctx: SubContext): Type =
+    given callerVars: Set[TypeVar] = ctx.clauses.typeVars.toSet
+    lazy val names = mutable.Set.from(callerVars ++ type_.getVars)
     /** Reserve a name in the common scope where all hoisted variables will be solved. */
-    def reserve(v: TypeVar): TypeVar =
+    given reserve: (TypeVar => TypeVar) = v =>
       if names.add(v) then v
       else Iterator.continually(new TypeVar(newFreshVarName(), v.provenance)).find(names.add).get
-    val flexible = ctx.typeVarDecls.distinctBy(_.var_).collect:
-      case d if d.kind == TypeVarKind.Flex => d.var_
-
-    hoistTypeCtx(type_, None)(identity)(using reserve, flexible.toSet)
+    type_ match
+      case TLam(param, ret) if returnsInferredLambda =>
+        hoistTypeCtx(ret, None)(TLam(param, _))
+      case _ => hoistTypeCtx(type_, None)(identity)
 
   /** Unwrap the contextual information (quantified variables and constraints) in the top level of
    *  a type. */
@@ -53,22 +55,21 @@ extension (type_ : Type)
   def quantifyCtx(clauses: SubClauses): Type =
     type_.wrapCtx(clauses)
 
-/** Move leading context through results and unions. Below an arrow, the witness set contains the
- *  flexible context variables and any binders opened since that arrow. */
+/** Open leading guards unconditionally. Below an arrow, only binders opened in that result
+ *  are available as witnesses. A guard mentioning a caller declaration stays conditional. */
 private def hoistTypeCtx(type_ : Type, witnesses: Option[Set[TypeVar]])(parent: Type => Type)
-    (using reserve: TypeVar => TypeVar, flexible: Set[TypeVar]): Type =
+    (using reserve: TypeVar => TypeVar, callerVars: Set[TypeVar]): Type =
   type_ match
     case TUniv(var_, body) =>
       val fresh = reserve(var_)
       val scoped = if fresh == var_ then body else body.substitute(var_, TVar(fresh))
       TUniv(fresh, hoistTypeCtx(scoped, witnesses.map(_ + fresh))(parent))
-    // A result guard on outer parameters belongs at the result. Solving it here would
-    // specialize the function's input. Hoist guards that can supply a level witness or
-    // constrain a quantifier opened from this result.
-    case TConstrained(body, guard) if witnesses.forall(vars => guard.getVars.exists(vars)) =>
+    case TConstrained(body, guard) if witnesses.forall(binders =>
+        val vars = guard.getVars
+        vars.exists(binders) && !vars.exists(callerVars)) =>
       TConstrained(hoistTypeCtx(body, witnesses)(parent), guard)
     case TLam(param, ret) =>
-      hoistTypeCtx(ret, Some(flexible))(ret => parent(TLam(param, ret)))
+      hoistTypeCtx(ret, Some(Set.empty))(ret => parent(TLam(param, ret)))
     // Hoisting a constrained type out of a type gives a supertype of that type, which is equal to it
     // when the guard holds. Out of an intersection, this loses the other operand when the guard does
     // not hold: `τ ∧ ({c} ⟹ σ)` is then `τ`, while `{c} ⟹ τ ∧ σ` is `⊤`. Constrained types are thus

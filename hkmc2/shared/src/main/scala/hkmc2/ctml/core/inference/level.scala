@@ -11,7 +11,8 @@ import hkmc2.ctml.types.*
 extension (ctx: SubContext)
   /** Solve and simplify the type and clauses generated in a level, then quantify the remaining
    *  variables and constraints. */
-  def processLevel(level: Int, type_ : Type, levelOuts: SubClauses): Type =
+  def processLevel(level: Int, type_ : Type, levelOuts: SubClauses,
+      returnsInferredLambda: Boolean = false): Type =
     // The clauses of the level are simplified and quantified with a single bound per variable and
     // direction, which summarizes its asserted and effective bounds. Effective bounds hold in the
     // scope of the level, since those computed under further assumptions have already been removed
@@ -21,7 +22,7 @@ extension (ctx: SubContext)
     debug(s"LEVEL CLAUSES (${level}) ${type_} OUT ${outs}")
 
     val typeCtx = ctx.extend(outs)
-    val (type1, typeOuts0) = type_.hoistCtx(using typeCtx).unwrapCtx
+    val (type1, typeOuts0) = type_.hoistCtx(returnsInferredLambda)(using typeCtx).unwrapCtx
 
     val typeOuts1 = solve(typeOuts0)(using typeCtx).summarizeBounds()
 
@@ -59,12 +60,13 @@ extension (ctx: SubContext)
 
 extension (ctx: TypeContext)
   /** Evaluate a type inference function in a new subtyping level and solve that level. */
-  def withInferLevel(f: (TypeContext) => (Type, SubClauses)): Type =
+  def withInferLevel(returnsInferredLambda: Boolean)
+      (f: TypeContext => (Type, SubClauses)): Type =
     ctx.sub.withLevel((subCtx) =>
       val level = subCtx.level
       val innerCtx = ctx.copy(sub = subCtx)
       val (type_, outs) = f(innerCtx)
-      subCtx.processLevel(level, type_, outs)
+      subCtx.processLevel(level, type_, outs, returnsInferredLambda)
     )
 
 /** Check whether a type contains outer unsolvable constrained types. */

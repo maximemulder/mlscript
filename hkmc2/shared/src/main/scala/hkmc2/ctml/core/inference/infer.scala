@@ -16,7 +16,9 @@ def inferSeq(expr: Expr, ins: SubClauses)(using ctx: TypeContext): (Type, SubCla
 /** Infer and close a top-level expression, sharing resource accounting across its solver calls. */
 def inferTopLevel(expr: Expr)(using ctx: TypeContext): (Type, SubClauses) =
   withSearchSession(active =>
-    (ctx.copy(sub = active).withInferLevel((ctx) => infer(expr)(using ctx)), SubClauses.empty)
+    val type_ = ctx.copy(sub = active).withInferLevel(returnsInferredLambda = false): innerCtx =>
+      infer(expr)(using innerCtx)
+    (type_, SubClauses.empty)
   )(using ctx.sub)
 
 /** Infer the type of an expression. */
@@ -82,7 +84,10 @@ def inferImpl(expr: Expr)(using ctx: TypeContext): (Type, SubClauses) =
 
     // Lambda abstraction.
     case lam: ELam =>
-      val type_ = ctx.withInferLevel: innerCtx =>
+      // A directly nested lambda packages its body obligations around its own arrow. A name,
+      // application or ascription can instead supply a type with a conditional result.
+      val returnsInferredLambda = lam.body.isInstanceOf[ELam]
+      val type_ = ctx.withInferLevel(returnsInferredLambda): innerCtx =>
         val (paramType, paramClauses, bodyCtx) = lam.param match
           case Some(param) =>
             val paramDecl = innerCtx.sub.declInferVar()

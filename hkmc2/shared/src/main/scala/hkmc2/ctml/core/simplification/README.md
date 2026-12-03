@@ -41,12 +41,14 @@ witness for subsequent solver instantiation, including the recursive producer in
 Opening the returned type gives every hoisted binder a name distinct from free variables of
 the input, caller declarations and other opened binders. This preserves, for example, the free
 parameter in `A → (∀A. A → A)`. Hoisting then solving guards is a separate inference step.
-A result guard on a rigid caller or on a parameter bound outside the arrow stays in the result.
-For example, the alias of `∀P. P → ((P ≤ Int) ⇒ Str)` accepts a string at expected result
-`⊤`. Solving the guard at level exit would specialize its domain to `Int`. Guards mentioning
-a flexible context variable or a binder opened from the result can still supply bounds to the
-level solver. The equivalence of private interval
-projection does not justify applying this inference step as a type equivalence.
+When a lambda returns a directly nested lambda, inference opens the leading context packaged by
+the inner level. At each ordinary result arrow, a guard can move only if it mentions a binder
+opened from that result and none of its free variables are declared in the level context. In
+particular, solving a guard on a flexible caller would specialize the function's domain.
+For `conditionalResult : ∀P. P → ((P ≤ Int) ⇒ Str)`, the inferred
+`(x, u) => conditionalResult(x)` accepts a string at expected result `⊤`. Demanding `Str` in
+the body generates an obligation on `x`, and the inferred domain is `Int`. The worksheet
+`ctmlSimplification.mls` checks these callers, including partial application.
 
 ## Variable transformations
 

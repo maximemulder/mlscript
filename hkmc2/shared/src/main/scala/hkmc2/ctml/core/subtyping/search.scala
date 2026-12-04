@@ -52,6 +52,9 @@ class SearchSession:
   /** Completed optional proof queries shared only within this operation. */
   private[subtyping] lazy val optionalChecks = OptionalChecks(this)
 
+  /** The innermost optional check collecting dependencies for validated replay. */
+  private[ctml] var activeReads: Option[CheckReads] = None
+
   /** Detect incomplete branches even when a caller recovers and returns a Boolean answer. */
   private[subtyping] var inconclusiveEvents = 0
 

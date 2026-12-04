@@ -13,19 +13,19 @@ val int_or_string: Int | Str
 // when `x` is an `Int` (`t_bad`).
 
 fun tbad(x, b) = if x is Int then b + 1 else 0
-//│ @ctml-search calls=727 cuts=0
+//│ @ctml-search calls=660 cuts=0
 //│ tbad: ∀α, β. {α ≤ ¬({β ≤ Int} ⟹ ¬Int) ∨ ¬Int, β ≤ ¬({α ≤ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int} ⟹ ⊥)} ⟹ α → β → (({β ≤ Int, α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int))
 
 tbad(1, 1)
-//│ @ctml-search calls=140 cuts=0
+//│ @ctml-search calls=138 cuts=0
 //│ Int
 
 tbad("Hello", "World")
-//│ @ctml-search calls=61 cuts=0
+//│ @ctml-search calls=59 cuts=0
 //│ Int
 
 tbad(int_or_string, 1)
-//│ @ctml-search calls=306 cuts=0
+//│ @ctml-search calls=303 cuts=0
 //│ Int
 
 :te
@@ -64,15 +64,15 @@ tbad(int_or_string, "World")
 // A scrutinee passed to a function: the function must accept it in the branch that applies it.
 
 fun tpass(x, f) = if x is Int then f(x) else 0
-//│ @ctml-search calls=810 cuts=0
+//│ @ctml-search calls=756 cuts=0
 //│ tpass: ∀α, β, γ. {α ≤ ¬({β ≤ α → γ} ⟹ ¬Int) ∨ ¬({γ ≥ Int} ⟹ Int), β ≤ ¬({α ≤ Int} ⟹ ¬(α → γ)) ∨ ¬({α ≤ ¬Int, γ ≥ Int} ⟹ ⊥), γ ≥ ({β ≤ α → γ, α ≤ Int} ⟹ ⊥) ∧ ({α ≤ ¬Int} ⟹ Int)} ⟹ α → β → γ
 
 tpass(1, (y) => y + 1)
-//│ @ctml-search calls=209 cuts=0
+//│ @ctml-search calls=207 cuts=0
 //│ Int
 
 tpass("Hello", (y) => y ++ "!")
-//│ @ctml-search calls=255 cuts=0
+//│ @ctml-search calls=246 cuts=0
 //│ Int
 
 :te
@@ -115,20 +115,20 @@ tpass(int_or_string, (y) => y ++ "!")
 // A nested match decided by the bound of the enclosing branch (`t_sel`).
 
 fun tsel(a, b) = if a is Int then (if b is Int then 1 else (a as Str)) else 1
-//│ @ctml-search calls=6616 cuts=15
+//│ @ctml-search calls=4920 cuts=15
 //│ tsel: ∀α, β, γ. {α ≤ ¬({β ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ Str, γ ≥ Str} ⟹ Int), γ ≥ ({β ≤ Int} ⟹ Int) ∧ ({α ≤ Str, β ≤ ¬Int} ⟹ Str)} ⟹ ¬((¬({β ≤ Int, γ ≥ Int} ⟹ ⊥) ∨ ¬({β ≤ ¬Int, γ ≥ Str} ⟹ ¬Str)) ∧ Int)) ∨ ¬({γ ≥ Int} ⟹ Int), β ≤ ¬({α ≤ (¬({β ≤ Int, γ ≥ Int} ⟹ ⊥) ∨ ¬({β ≤ ¬Int, γ ≥ Str} ⟹ ¬Str)) ∧ Int, γ ≥ ({β ≤ Int} ⟹ Int) ∧ ({α ≤ Str, β ≤ ¬Int} ⟹ Str)} ⟹ ¬(¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ Str, γ ≥ Str} ⟹ Int))) ∨ ¬({α ≤ ¬Int, γ ≥ Int} ⟹ ⊥), γ ≥ ({β ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ Str, γ ≥ Str} ⟹ Int), α ≤ (¬({β ≤ Int, γ ≥ Int} ⟹ ⊥) ∨ ¬({β ≤ ¬Int, γ ≥ Str} ⟹ ¬Str)) ∧ Int} ⟹ ({β ≤ Int} ⟹ Int) ∧ ({α ≤ Str, β ≤ ¬Int} ⟹ Str)) ∧ ({α ≤ ¬Int} ⟹ Int)} ⟹ α → β → γ
 
 tsel(1, 1)
-//│ @ctml-search calls=2534 cuts=0
+//│ @ctml-search calls=2038 cuts=0
 //│ ∀α. {α ≥ {Int ≤ ¬({α ≥ Int} ⟹ ¬Int) ∨ ¬({Int ≤ Str, α ≥ Str} ⟹ Int), Int ≤ ¬({α ≥ Int} ⟹ ⊥) ∧ Int} ⟹ Int} ⟹ α
 
 tsel("Hello", "World")
-//│ @ctml-search calls=3546 cuts=0
+//│ @ctml-search calls=3086 cuts=0
 //│ Int
 
 :te
 tsel(1, "World")
-//│ @ctml-search calls=1206 cuts=0
+//│ @ctml-search calls=996 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β

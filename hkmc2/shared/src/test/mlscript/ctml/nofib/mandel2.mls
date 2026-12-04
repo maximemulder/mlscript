@@ -124,12 +124,12 @@ fun check_radius(p, q, k, x, y) =
     kp == num_cols then 0
     numGt(r, numFromInt(m)) then kp
     else check_radius(p, q, kp, xn, yn)
-//│ @ctml-search calls=1204 cuts=0
+//│ @ctml-search calls=1169 cuts=0
 //│ check_radius: Num → Num → Int → Num → Num → Int
 
 /** Compute the colour at a particular raster index. */
 fun point_colour(xy) = if xy is [x, y] then check_radius(np(x), nq(y), 0, 0.0, 0.0)
-//│ @ctml-search calls=115 cuts=0
+//│ @ctml-search calls=113 cuts=0
 //│ point_colour: ⟨Int, Int⟩ → Int
 
 /** Return the shared perimeter colour or -1 for a nonuniform perimeter. */
@@ -159,7 +159,7 @@ fun check_perim(x1y1, x2y2) =
               check_line([x2 - 1, y2], left) and check_line([x1, y2 - 1], up) then col1
           else 0 - 1
         else 0 - 1
-//│ @ctml-search calls=4507 cuts=0
+//│ @ctml-search calls=4031 cuts=0
 //│ check_perim: ⟨Int, Int⟩ → ⟨Int, Int⟩ → Int
 
 /** Split a nonuniform rectangle on its longer axis. */
@@ -174,7 +174,7 @@ fun build_tree(x1y1, x2y2) =
         NS(build_tree(x1y1, [split_x, y2]), build_tree([split_x + 1, y1], x2y2))
       else EW(build_tree(x1y1, [x2, split_y]), build_tree([x1, split_y + 1], x2y2))
     else Leaf(rec_col)
-//│ @ctml-search calls=8723 cuts=5
+//│ @ctml-search calls=7580 cuts=5
 //│ build_tree: ∀α, β, γ, δ. {δ ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β}), γ ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β}), β ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β}), α ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β})} ⟹ ⟨Int, Int⟩ → ⟨Int, Int⟩ → ((Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β}))
 
 point_colour([0, 0]) as Int
@@ -185,7 +185,7 @@ check_perim([0, 0], [1, 1]) as Int
 //│ Int
 
 NS(Leaf(1), EW(Leaf(2), Leaf(3))) as MandTree
-//│ @ctml-search calls=479 cuts=0
+//│ @ctml-search calls=472 cuts=0
 //│ MandTree
 
 build_tree([0, 0], [1, 1]) as (Leaf | NS | EW)
@@ -193,7 +193,7 @@ build_tree([0, 0], [1, 1]) as (Leaf | NS | EW)
 //│ (Leaf ∨ NS) ∨ EW
 
 build_tree([0, 0], [1, 1]) as MandTree
-//│ @ctml-search calls=1498 cuts=5
+//│ @ctml-search calls=1478 cuts=5
 //│ {MandTree ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: ∀α. {α ≥ Leaf ∧ {colour: Int}, α ≥ (EW ∧ {l: α}) ∧ {r: α}, α ≥ (NS ∧ {l: α}) ∧ {r: α}} ⟹ α}) ∧ {r: ∀α. {α ≥ Leaf ∧ {colour: Int}, α ≥ (EW ∧ {l: α}) ∧ {r: α}, α ≥ (NS ∧ {l: α}) ∧ {r: α}} ⟹ α}) ∨ ((NS ∧ {l: ∀α. {α ≥ Leaf ∧ {colour: Int}, α ≥ (EW ∧ {l: α}) ∧ {r: α}, α ≥ (NS ∧ {l: α}) ∧ {r: α}} ⟹ α}) ∧ {r: ∀α. {α ≥ Leaf ∧ {colour: Int}, α ≥ (EW ∧ {l: α}) ∧ {r: α}, α ≥ (NS ∧ {l: α}) ∧ {r: α}} ⟹ α})} ⟹ MandTree
 
 :fixme // FIXME: finite has no inferred type.

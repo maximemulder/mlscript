@@ -6,7 +6,7 @@ val source: Unit -> (Int | Str)
 
 /** Encode the integer test as zero or one. */
 fun tag(x) = if x is Int then 0 else 1
-//│ @ctml-search calls=190 cuts=0
+//│ @ctml-search calls=175 cuts=0
 //│ tag: ∀α. α → (({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int))
 
 // Both branches of the consumer return an integer for a computed union.
@@ -16,11 +16,11 @@ tag(source(()))
 
 /** Preserve the branch-specific result types on a computed union. */
 fun label(x) = if x is Int then 0 else "other"
-//│ @ctml-search calls=558 cuts=0
+//│ @ctml-search calls=519 cuts=0
 //│ label: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ α → β
 
 label(source(()))
-//│ @ctml-search calls=1748 cuts=13
+//│ @ctml-search calls=1516 cuts=13
 //│ Int ∨ Str
 
 /** Produce one of three disjoint inputs. */
@@ -32,11 +32,11 @@ fun code(x) = if x is
   Int then 1
   Str then 2
   Bool then 3
-//│ @ctml-search calls=2304 cuts=12
+//│ @ctml-search calls=2046 cuts=12
 //│ code: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬({β ≥ Int} ⟹ ¬Str) ∨ ¬({β ≥ Int} ⟹ ¬Bool)} ⟹ ({α ≤ Str} ⟹ Int) ∧ ({α ≤ Bool} ⟹ Int)), α ≤ Int ∨ ¬({β ≥ ({α ≤ Str} ⟹ Int) ∧ ({α ≤ Bool} ⟹ Int)} ⟹ ¬(Str ∨ Bool))} ⟹ α → β
 
 code(threeCases(())) as Int
-//│ @ctml-search calls=4219 cuts=18
+//│ @ctml-search calls=3434 cuts=18
 //│ Int
 
 /** The callback must accept every member of X. A later argument may also require Bool in X. */
@@ -52,7 +52,7 @@ type AllCases = [A] -> A -> (([A <:< Int] => Int) & ([A <:< ~Int] => Int))
 //│ AllCases = ∀A. A → (({A ≤ Int} ⟹ Int) ∧ ({A ≤ ¬Int} ⟹ Int))
 
 Use <:< (TwoCases -> Int -> Int)
-//│ @ctml-search calls=613 cuts=0
+//│ @ctml-search calls=427 cuts=0
 //│ OK
 
 Use <:< (AllCases -> Bool -> Int)
@@ -61,7 +61,7 @@ Use <:< (AllCases -> Bool -> Int)
 
 :te
 Use <:< (TwoCases -> Bool -> Int)
-//│ @ctml-search calls=462 cuts=0
+//│ @ctml-search calls=316 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Use ≤ TwoCases → Bool → Int.
 //│ Typing error tree:
 //│   Use ≤ TwoCases → Bool → Int

@@ -11,16 +11,16 @@ type NumList = [X restricts (LNil | (LCons & {head: Num} & {tail: X}))] -> X
 
 /** One simulation state with its position and velocity vectors. */
 data class State(position: NumList, velocity: NumList)
-//│ @ctml-search calls=456 cuts=0
+//│ @ctml-search calls=454 cuts=0
 //│ State: ∀α, β. {β ≤ NumList, α ≤ NumList} ⟹ α → β → ((State ∧ {position: α}) ∧ {velocity: β})
 
 State(LCons(1.0, LNil()), LCons(0.0, LNil())).position.head as Num
-//│ @ctml-search calls=520 cuts=0
+//│ @ctml-search calls=517 cuts=0
 //│ Num
 
 :te
 State(LCons("bad", LNil()), LNil())
-//│ @ctml-search calls=63 cuts=0
+//│ @ctml-search calls=62 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {β ≤ NumList, α ≤ NumList} ⟹ α → β → ((State ∧ {position: α}) ∧ {velocity: β}) ≤ γ → δ.
 //│ Typing error tree:
 //│   ∀α, β. {β ≤ NumList, α ≤ NumList} ⟹ α → β → ((State ∧ {position: α}) ∧ {velocity: β}) ≤ γ → δ
@@ -62,7 +62,7 @@ fun dotPlus(fs, gs) = if
   fs is LNil() then gs
   gs is LNil() then fs
   fs is LCons(f, ft) and gs is LCons(g, gt) then LCons(numAdd(f, g), dotPlus(ft, gt))
-//│ @ctml-search calls=20001 cuts=16
+//│ @ctml-search calls=20001 cuts=29
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.

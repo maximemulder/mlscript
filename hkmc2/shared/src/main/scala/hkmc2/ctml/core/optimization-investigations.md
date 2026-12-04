@@ -295,3 +295,38 @@ Each solver call was attributed to its closest enclosing optional check. Knowing
 declarations, bounds, hypotheses and trail entries a search consulted would help distinguish
 irrelevant state differences from those that change the answer. The guard regression in
 `ctmlComplementSharing.mls` demonstrates how a change of scope can reverse the answer.
+
+## 2026-12-04 — Replaying optional answers after validating their reads
+
+After an exact miss, the checker considers the latest eligible execution of the same optional
+query. It can reuse either completed answer if the sibling agrees on the bounds and trail entries
+that the execution consulted. This includes absent entries and dependencies inherited from nested
+cache hits. Declarations, classes, hypotheses, level, goal syntax and budget mode still match.
+An arbitrary scan of the incoming clauses requires the full scope to match. The optional budget
+is charged the original logical cost. Use `:ctml-cfg no-replay-validated-checks` to keep only
+exact hits. Use `:ctml-cfg replay-validated-checks` to re-enable validation. The existing
+`share-complement-checks` and `no-share-optional-checks` options control which queries participate.
+
+| Original 3,419 operations at their committed budgets | Exact cache | Validated replay |
+| --- | ---: | ---: |
+| Solver calls | 8,062,502 | 7,530,274 |
+| Nofib solver calls | 7,087,299 | 6,761,845 |
+| Operation-budget exhaustions | 228 | 226 |
+| Search cuts | 30,269 | 32,166 |
+| Warm suite time, median | 46.40 s | 45.87 s |
+
+Each mode ran three timed passes of the original worksheets with four active JVM processors
+and precomputed goldens. The exact cache ranged from 43.33 to 55.79 seconds and validated replay
+from 44.94 to 45.99 seconds. The difference between the medians is within run-to-run variation.
+
+1,292 operations use fewer calls, including 96 that save at least 1,000. The largest individual
+saving is RSA's `and_` (149,001 to 70,670). The only increase is Puzzle's `stateEq`, which can
+use the inferred `bankEq` and proceeds from a missing binding to the 20,000-call budget.
+223 operations exhaust that budget in both modes. Their longer explored prefixes account for
+1,866 of the 1,897 additional cuts.
+
+Fish's `q_tile` and Puzzle's `bankEq` now infer at the default budget, using 18,295 and 16,946
+calls. At a 100,000-call definition budget, both modes produce identical printed types. The
+implicit calls `head(q_tile) as Segment` and `bankEq(LeftBank(), RightBank()) as Bool` succeed
+in both modes and both reject an `as Str` result. Sorting's `quickSort2` reaches the missing
+`geList` binding before its budget runs out. One Circsim error tree changes fresh variable names.

@@ -17,7 +17,7 @@ fun direct(a) = if a is Int then a + 1 else a
 :ctml-cfg wrap-ifs
 
 fun wrapped(a) = if a is Int then a + 1 else a
-//│ @ctml-search calls=546 cuts=0
+//│ @ctml-search calls=531 cuts=0
 //│ wrapped: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ α), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬Int} ⟹ α → β
 
 // Additional aliases compose without accumulating quantified parameters.
@@ -26,51 +26,51 @@ fun aliases(a) =
   let b = a
   let c = b
   if c is Int then c + 1 else c
-//│ @ctml-search calls=992 cuts=0
+//│ @ctml-search calls=907 cuts=0
 //│ aliases: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ α), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬Int} ⟹ α → β
 
 wrapped(1)
-//│ @ctml-search calls=99 cuts=0
+//│ @ctml-search calls=73 cuts=0
 //│ Int
 
 aliases(1)
-//│ @ctml-search calls=99 cuts=0
+//│ @ctml-search calls=73 cuts=0
 //│ Int
 
 wrapped("hello")
-//│ @ctml-search calls=43 cuts=0
+//│ @ctml-search calls=38 cuts=0
 //│ Str
 
 aliases("hello")
-//│ @ctml-search calls=43 cuts=0
+//│ @ctml-search calls=38 cuts=0
 //│ Str
 
 wrapped(int_or_string)
-//│ @ctml-search calls=509 cuts=0
+//│ @ctml-search calls=467 cuts=0
 //│ Int ∨ Str
 
 aliases(int_or_string)
-//│ @ctml-search calls=509 cuts=0
+//│ @ctml-search calls=467 cuts=0
 //│ Int ∨ Str
 
 // Bounds on both sides of the eliminated parameter must be retained. A result preserves the
 // subclass of the argument when its branch returns the argument unchanged.
 
 fun preserve(a) = if a is Int then a else "other"
-//│ @ctml-search calls=577 cuts=0
+//│ @ctml-search calls=562 cuts=0
 //│ preserve: ∀α, β. {β ≥ ({α ≤ Int} ⟹ α) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ α} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ α → β
 
 preserve(nat) as Nat
-//│ @ctml-search calls=481 cuts=0
+//│ @ctml-search calls=446 cuts=0
 //│ Nat
 
 preserve(true) as Str
-//│ @ctml-search calls=466 cuts=0
+//│ @ctml-search calls=407 cuts=0
 //│ Str
 
 :te
 preserve(true) as Int
-//│ @ctml-search calls=133 cuts=0
+//│ @ctml-search calls=103 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
 //│ Typing error tree:
 //│   α ≤ Int
@@ -85,25 +85,25 @@ fun classify(a) =
     Nat then "nat"
     Int then a + 1
     Str then a ++ "!"
-//│ @ctml-search calls=2937 cuts=0
+//│ @ctml-search calls=2482 cuts=0
 //│ classify: ∀α, β. {β ≥ ({α ≤ Nat} ⟹ Str) ∧ ({α ≤ (¬({β ≥ Int} ⟹ ¬Int) ∧ ¬Nat) ∨ ¬({β ≥ Str} ⟹ ¬Str)} ⟹ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ Str} ⟹ Str)), α ≤ ¬({β ≥ Str} ⟹ ¬Nat) ∨ ¬({β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ Str} ⟹ Str)} ⟹ ¬((¬({β ≥ Int} ⟹ ¬Int) ∧ ¬Nat) ∨ ¬({β ≥ Str} ⟹ ¬Str)))} ⟹ α → β
 
 classify(nat)
-//│ @ctml-search calls=633 cuts=0
+//│ @ctml-search calls=529 cuts=0
 //│ Str
 
 :ctml-budget 600000
 classify(1)
-//│ @ctml-search calls=6947 cuts=29
+//│ @ctml-search calls=5842 cuts=29
 //│ Str ∨ Int
 
 classify("hello")
-//│ @ctml-search calls=3793 cuts=6
+//│ @ctml-search calls=2264 cuts=6
 //│ Str
 
 :te
 classify(true)
-//│ @ctml-search calls=119 cuts=0
+//│ @ctml-search calls=117 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {β ≥ ({α ≤ Nat} ⟹ Str) ∧ ({α ≤ (¬({β ≥ Int} ⟹ ¬Int) ∧ ¬Nat) ∨ ¬({β ≥ Str} ⟹ ¬Str)} ⟹ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ Str} ⟹ Str)), α ≤ ¬({β ≥ Str} ⟹ ¬Nat) ∨ ¬({β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ Str} ⟹ Str)} ⟹ ¬((¬({β ≥ Int} ⟹ ¬Int) ∧ ¬Nat) ∨ ¬({β ≥ Str} ⟹ ¬Str)))} ⟹ α → β ≤ Bool → γ.
 //│ Typing error tree:
 //│   ∀α, β. {β ≥ ({α ≤ Nat} ⟹ Str) ∧ ({α ≤ (¬({β ≥ Int} ⟹ ¬Int) ∧ ¬Nat) ∨ ¬({β ≥ Str} ⟹ ¬Str)} ⟹ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ Str} ⟹ Str)), α ≤ ¬({β ≥ Str} ⟹ ¬Nat) ∨ ¬({β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ Str} ⟹ Str)} ⟹ ¬((¬({β ≥ Int} ⟹ ¬Int) ∧ ¬Nat) ∨ ¬({β ≥ Str} ⟹ ¬Str)))} ⟹ α → β ≤ Bool → γ
@@ -124,15 +124,15 @@ classify(true)
 // A variable used at both polarities must retain the connection to the function argument.
 
 fun apply(f, a) = if a is Int then f(a) else a
-//│ @ctml-search calls=894 cuts=0
+//│ @ctml-search calls=855 cuts=0
 //│ apply: ∀α, β, γ. {β ≤ ¬({α ≤ β → γ} ⟹ ¬Int) ∨ ¬({γ ≥ β} ⟹ Int), α ≤ ¬({β ≤ Int} ⟹ ¬(β → γ)) ∨ ¬({β ≤ ¬Int} ⟹ ⊥), γ ≥ ({α ≤ β → γ, β ≤ Int} ⟹ ⊥) ∧ ({β ≤ ¬Int} ⟹ β)} ⟹ α → β → γ
 
 apply((x) => x + 1, 1)
-//│ @ctml-search calls=1538 cuts=0
+//│ @ctml-search calls=1242 cuts=0
 //│ Int
 
 apply((x) => x + 1, "hello")
-//│ @ctml-search calls=868 cuts=0
+//│ @ctml-search calls=731 cuts=0
 //│ Str
 
 :te
@@ -171,19 +171,19 @@ declare fun wrappedId[A]: ([X restricts A] -> X) -> ([Y restricts A] -> Y)
 //│ wrappedId: ∀A. (∀X. {X ≥ A} ⟹ X) → (∀Y. {Y ≥ A} ⟹ Y)
 
 fun keep(x) = if x is Str then "stop" else wrappedId(x)
-//│ @ctml-search calls=567 cuts=0
+//│ @ctml-search calls=552 cuts=0
 //│ keep: ∀α, β. {β ≥ ({α ≤ Str} ⟹ Str) ∧ ({α ≤ ¬Str} ⟹ α), α ≤ ¬({β ≥ Str} ⟹ ¬Str) ∨ ¬Str} ⟹ α → β
 
 keep(1) as Int
 keep("x") as Str
-//│ @ctml-search calls=77 cuts=0
+//│ @ctml-search calls=76 cuts=0
 //│ Int
-//│ @ctml-search calls=103 cuts=0
+//│ @ctml-search calls=83 cuts=0
 //│ Str
 
 :te
 keep(1) as Str
-//│ @ctml-search calls=37 cuts=0
+//│ @ctml-search calls=36 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
 //│ Typing error tree:
 //│   α ≤ Str
@@ -200,7 +200,7 @@ keep(1) as Str
 fun makeIdentity(u) = x => x
 type Identity = [A] -> A -> A
 fun useIdentity(f: Identity) = [f(1) as Int, f("s") as Str]
-//│ @ctml-search calls=9 cuts=0
+//│ @ctml-search calls=7 cuts=0
 //│ makeIdentity: ∀α. ⊤ → α → α
 //│ Identity = ∀A. A → A
 //│ @ctml-search calls=109 cuts=0
@@ -230,19 +230,19 @@ returned[Int](1) as Str
 // Each branch instantiates the producer at its own payload. The shared result still tracks
 // which branch the scrutinee selected.
 fun selectPayload(x) = if x is Int then returned(returned(1)) else returned(returned("s"))
-//│ @ctml-search calls=626 cuts=0
+//│ @ctml-search calls=577 cuts=0
 //│ selectPayload: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ α → β
 
 selectPayload(1) as Int
 selectPayload("left") as Str
-//│ @ctml-search calls=142 cuts=0
+//│ @ctml-search calls=106 cuts=0
 //│ Int
-//│ @ctml-search calls=143 cuts=0
+//│ @ctml-search calls=121 cuts=0
 //│ Str
 
 :te
 selectPayload(1) as Str
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=58 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
 //│ Typing error tree:
 //│   α ≤ Str
@@ -251,7 +251,7 @@ selectPayload(1) as Str
 
 :te
 selectPayload("left") as Int
-//│ @ctml-search calls=73 cuts=0
+//│ @ctml-search calls=51 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
 //│ Typing error tree:
 //│   α ≤ Int
@@ -347,7 +347,7 @@ conditionalAlias("s") as Str
 
 // The outer parameter is inferred while the inner function is checked.
 fun delayedCall(x, u) = conditionalResult(x)
-//│ @ctml-search calls=24 cuts=0
+//│ @ctml-search calls=22 cuts=0
 //│ delayedCall: ∀α. α → ⊤ → ({α ≤ Int} ⟹ Str)
 
 delayedCall(1, unit) as Str
@@ -373,7 +373,7 @@ delayedCall("s", unit) as Str
 
 // Demanding Str inside the body makes the integer check an obligation of the function.
 fun requiredCall(x, u) = conditionalResult(x) as Str
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=21 cuts=0
 //│ requiredCall: Int → ⊤ → Str
 
 requiredCall(1, unit) as Str
@@ -426,7 +426,7 @@ val strPartial = requiredCall("s")
 declare fun guardedFields[P]: P -> ([P <:< {left: Int}] => [P <:< {right: Str}] => Str)
 fun requireFields(x, u) = guardedFields(x) as Str
 //│ guardedFields: ∀P. P → ({P ≤ {left: Int}, P ≤ {right: Str}} ⟹ Str)
-//│ @ctml-search calls=45 cuts=0
+//│ @ctml-search calls=38 cuts=0
 //│ requireFields: ({left: Int} ∧ {right: Str}) → ⊤ → Str
 
 val bothFields: {left: Int, right: Str}
@@ -462,7 +462,7 @@ requireFields(rightOnly) as Top
 
 // Keeping x in the result preserves the relationship between the argument and the returned pair.
 fun keepChecked(x, u) = [conditionalResult(x) as Str, x]
-//│ @ctml-search calls=29 cuts=0
+//│ @ctml-search calls=28 cuts=0
 //│ keepChecked: ∀α. α → ({α ≤ Int} ⟹ ⊤ → ⟨Str, α⟩)
 
 keepChecked(1, unit) as [Str, Int]
@@ -487,7 +487,7 @@ declare fun conditionalFunction[P]: P -> ([P <:< Int] => Unit -> Str)
 //│ conditionalFunction: ∀P. P → ({P ≤ Int} ⟹ Unit → Str)
 
 fun returnFunction(x, u) = conditionalFunction(x)
-//│ @ctml-search calls=24 cuts=0
+//│ @ctml-search calls=22 cuts=0
 //│ returnFunction: ∀α. α → ⊤ → ({α ≤ Int} ⟹ Unit → Str)
 
 returnFunction("s", unit) as Top
@@ -509,7 +509,7 @@ returnFunction("s", unit, unit) as Str
 
 // The explicit Top domain promises that the first application accepts any argument.
 fun annotatedCall(x: Top, u) = conditionalResult(x) as Str
-//│ @ctml-search calls=36 cuts=0
+//│ @ctml-search calls=35 cuts=0
 //│ annotatedCall: ∀α. α → ({α ≤ Int} ⟹ ⊤ → Str)
 
 annotatedCall("s") as Top

@@ -59,7 +59,7 @@ fun unwords(ws) =
 fun nullLz(ls) = if force(ls) is
   LzNil() then true
   LzCons(_, _) then false
-//│ @ctml-search calls=1105 cuts=3
+//│ @ctml-search calls=851 cuts=3
 //│ nullLz: ∀α. {α ≤ LzNil ∨ ((LzCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ (Delayed ∧ {resume: Unit → α}) → (({α ≤ LzNil} ⟹ Bool) ∧ ({α ≤ (LzCons ∧ {head: ⊤}) ∧ {tail: ⊤}} ⟹ Bool))
 
 /** Trim spaces and punctuation from both ends of the input. */
@@ -67,11 +67,11 @@ fun trim(ls) =
   /** Discard trailing punctuation until a retained character is seen. */
   fun cons(x, xs) = if inList(x, nofibStringToList(" .!?,")) and null_(xs) then LNil() else LCons(x, xs)
   foldr(cons, LNil(), leaveWhile(x => inList(x, nofibStringToList(" .!?,")), ls))
-//│ @ctml-search calls=2243 cuts=0
+//│ @ctml-search calls=1955 cuts=0
 //│ trim: LNil → LNil
 
 trim(LNil()) as LNil
-//│ @ctml-search calls=15 cuts=0
+//│ @ctml-search calls=14 cuts=0
 //│ LNil
 
 :fixme // FIXME: The inferred trim accepts only the empty list.
@@ -96,7 +96,7 @@ trim(LCons("a", LNil()))
 // A repeated input hits a match error in the source. Keep that pattern for the inference port.
 /** Take the next repeated-input response and advance its cursor. */
 fun repeated(kt_rp) = if kt_rp is [kt, LCons(r, rp)] then [r, [kt, rp]]
-//│ @ctml-search calls=475 cuts=0
+//│ @ctml-search calls=460 cuts=0
 //│ repeated: ∀α, β, γ. ⟨α, ({tail: γ} ∧ {head: β}) ∧ LCons⟩ → ⟨β, ⟨α, γ⟩⟩
 
 /** Replace the keyword table, keeping the repeated-input cursor. */
@@ -106,7 +106,7 @@ fun newKeyTab(kt_, kt_rp) = if kt_rp is [kt, rp] then [kt_, rp]
 
 /** Extract the keyword table from the session state. */
 fun keyTabOf(kt_rp) = if kt_rp is [kt, rp] then kt
-//│ @ctml-search calls=85 cuts=0
+//│ @ctml-search calls=82 cuts=0
 //│ keyTabOf: ∀α. ⟨α, ⊤⟩ → α
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -115,7 +115,7 @@ fun makeResponse(cs, us) = if cs is
   LCons(c, t) and (c === "?" || c === ".") then
     append(t, LCons(" ", append(us, LCons(c, LNil()))))
   else cs
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=6
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Right-associative strict list construction for the source tables. */
@@ -353,7 +353,7 @@ fun tails(xs) = delay(() =>
 
 /** Convert a whole word to uppercase. */
 fun ucase(ls) = map(toUpper, ls)
-//│ @ctml-search calls=314 cuts=0
+//│ @ctml-search calls=312 cuts=0
 //│ ucase: ∀α, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y}), α ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -433,7 +433,7 @@ fun session(rs, prev, ls) = if ls is
   LCons(l, t) and
     (if listEqBy(listEq, prev, l) then repeated(rs) else answer(rs, l)) is [response, next] then
       append(response, append(nofibStringToList("\n\n"), session(next, l, t)))
-//│ @ctml-search calls=681 cuts=0
+//│ @ctml-search calls=677 cuts=0
 //│ ═══[TYPE ERROR] Variable 'answer' has no type.
 
 :fixme // FIXME: session has no inferred type.
@@ -472,7 +472,7 @@ fun main() = map(nofibListToString, testEliza_nofib(20)).toString()
 
 :ctml-budget 600000
 if ucase(LCons("a", LCons("b", LNil()))) is LCons(h, _) then h as Str else ""
-//│ @ctml-search calls=23909 cuts=31
+//│ @ctml-search calls=23378 cuts=31
 //│ ({∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ({head: Str} ∧ LCons) ∧ {tail: ⊤}} ⟹ Str) ∧ ({∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ Str)
 
 :te
@@ -514,20 +514,20 @@ ucase(LCons(42, LNil()))
 
 nullLz(delay(() => LzNil())) as Bool
 nullLz(delay(() => LzCons("response", delay(() => LzNil())))) as Bool
-//│ @ctml-search calls=88 cuts=0
+//│ @ctml-search calls=77 cuts=0
 //│ Bool
-//│ @ctml-search calls=322 cuts=0
+//│ @ctml-search calls=316 cuts=0
 //│ Bool
 
 // A strict cursor returns a response and leaves the keyword table unchanged.
 repeated([1, LCons("response", LNil())]) as [Str, [Int, LNil]]
 newKeyTab(2, ["old table", true]) as [Int, Bool]
 keyTabOf([1, true]) as Int
-//│ @ctml-search calls=125 cuts=0
+//│ @ctml-search calls=122 cuts=0
 //│ ⟨Str, ⟨Int, LNil⟩⟩
 //│ @ctml-search calls=28 cuts=0
 //│ ⟨Int, Bool⟩
-//│ @ctml-search calls=17 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Int
 
 // The delayed cursor used by initial cannot satisfy the source repeated pattern.

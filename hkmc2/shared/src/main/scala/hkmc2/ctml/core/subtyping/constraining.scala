@@ -101,7 +101,7 @@ def subtypeTrail(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
       throw IllegalStateException("Provenance search requires input-variable anchors")))
     // Truncated syntax can collide during finite descent. Retaining the latest smaller pair
     // prevents alternating indefinitely among different subterms of an earlier ancestor.
-    trail.provenanceKeys.get(key).foreach: previous =>
+    trail.previousAt(key).foreach: previous =>
       session.abstractRepeats += 1
       if config.provenancePolicy == ProvenancePolicy.Cut &&
           !syntaxDescends((sub, sup), previous) then
@@ -118,7 +118,7 @@ def subtypeTrail(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
  *  A read-only query can decline at the first unsupported repeat. */
 private def assertRepeatedBound(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
   val goal = (sub, sup)
-  if ctx.trail.checking.isDefined || ctx.trail.retryBounds.contains(goal) then
+  if ctx.trail.checking.isDefined || ctx.trail.containsRetry(goal) then
     if config.checkSharing != CheckSharing.Off then ctx.trail.search.foreach(_.inconclusiveEvents += 1)
     throw SearchInconclusive("a repeated flexible goal has no matching bound")
   val scoped = ctx.mapTrail(t => t.copy(retryBounds = t.retryBounds + goal))
@@ -703,9 +703,11 @@ private def distributeForall(variables: List[TypeVar], source: Type, target: Typ
       outer.foldRight(guarded)(TUniv.apply)
 
   /** A bound between two variables may be recorded on either endpoint. */
-  def unbounded(v: TypeVar): Boolean = !ctx.clauses.exists:
-    case Bound(`v`, _, _, _) | Bound(_, _, TVar(`v`), _) => true
-    case _ => false
+  def unbounded(v: TypeVar): Boolean =
+    ctx.trail.search.flatMap(_.activeReads).foreach(_.requireExactScope())
+    !ctx.clauses.exists:
+      case Bound(`v`, _, _, _) | Bound(_, _, TVar(`v`), _) => true
+      case _ => false
 
   (body, target) match
     // The rewritten arrow comparison checks the argument against the original parameter
@@ -724,7 +726,7 @@ private def distributeForall(variables: List[TypeVar], source: Type, target: Typ
  *  already available, so it suffices to show R[D/X] ≤ S. Pay every guard at the same witness.
  *  A repeated instance leaves other proof paths available. */
 private def subtypeTargetInstance(sub: TUniv, sup: Type)(using ctx: SubContext): Option[SubClauses] =
-  if ctx.trail.instances.contains((sub, sup)) then return None
+  if ctx.trail.containsInstance((sub, sup)) then return None
   val (body, guards) = sub.body.getConstrainedComponents
   val (witness, result) = (body, sup) match
     case (TVar(x), _) if x == sub.var_ => (sup, None)

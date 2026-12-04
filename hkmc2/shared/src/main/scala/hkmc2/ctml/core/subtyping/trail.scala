@@ -15,7 +15,7 @@ import hkmc2.ctml.types.*
  *
  *  The trail is passed down the search and never returned, so that it describes the current path
  *  of the search. A sibling can reuse a completed optional check when its scope and trail
- *  match the recorded ones (see `OptionalChecks`).
+ *  agree on the entries consulted during the check (see `OptionalChecks`).
  *
  *  The trail compares literal judgments, including binder names, without their contexts. A match
  *  can discharge a pending flexible bound (see `subtypeTrail`). Checking opposite bounds before
@@ -57,7 +57,25 @@ case class SubtypingTrail(
 ):
   /** Check whether a judgment repeats a judgment in progress. */
   def contains(sub: Type, sup: Type): Boolean =
-    this.judgments.contains((sub, sup))
+    (sub.lookupVar.isDefined || sup.lookupVar.isDefined) && member(TrailTable.Judgments, (sub, sup))
+
+  /** Check whether a target-directed witness is already under consideration. */
+  def containsInstance(pair: (Type, Type)): Boolean = member(TrailTable.Instances, pair)
+
+  /** Check whether a flexible judgment is already being retried. */
+  def containsRetry(pair: (Type, Type)): Boolean = member(TrailTable.Retries, pair)
+
+  /** Observe both present and absent membership in a table that grows along the path. */
+  private def member(table: TrailTable, pair: (Type, Type)): Boolean =
+    val found = table.entries(this).contains(pair)
+    search.flatMap(_.activeReads).foreach(_.readMember(table, pair, found))
+    found
+
+  /** Look up the representative used to decide descent on a provenance collision. */
+  def previousAt(key: ProvenanceKey): Option[(Type, Type)] =
+    val previous = provenanceKeys.get(key)
+    search.flatMap(_.activeReads).foreach(_.readPrevious(key, previous))
+    previous
 
   /** Record a judgment as in progress if a variable rule may resolve it, that is, if one of its
    *  sides is a type variable or a negated type variable (see `lookupVar`). */

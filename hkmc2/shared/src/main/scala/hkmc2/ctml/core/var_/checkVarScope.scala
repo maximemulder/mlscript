@@ -44,6 +44,7 @@ extension (var_ : TypeVar)(using ctx: SubContext)
 extension (ctx: SubContext)
   /** Find escaped variables within a context. */
   def findEscapedVars(): Set[TypeVar] =
+    ctx.trail.search.flatMap(_.activeReads).foreach(_.requireExactScope())
     ctx.clauses match
       case (bound: Bound) :: clauses =>
         given SubContext = SubContext(clauses, SubtypingTrail(), Hypotheses(), 0)

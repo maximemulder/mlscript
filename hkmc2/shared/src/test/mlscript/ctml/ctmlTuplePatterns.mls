@@ -14,9 +14,9 @@ swap([true, 1]) as [Int, Bool]
 // Nested patterns require the full product shape, including unused components.
 fun middle(triple) = if triple is [_, [value, _]] then value
 middle([true, ["hello", 1]]) as Str
-//│ @ctml-search calls=66 cuts=0
+//│ @ctml-search calls=63 cuts=0
 //│ middle: ∀α. ⟨⊤, ⟨α, ⊤⟩⟩ → α
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=18 cuts=0
 //│ Str
 
 :te
@@ -53,9 +53,9 @@ fun choose(pair) = if pair is
   [Int, [value, _]] then value
   [_, value] then value
 choose([1, ["hello", true]]) as Str
-//│ @ctml-search calls=296 cuts=0
+//│ @ctml-search calls=264 cuts=0
 //│ choose: ∀α. (⟨Int, ⟨α, ⊤⟩⟩ ∨ (⟨⊤, α⟩ ∧ ⟨⊤, ⊤⟩ ∧ ¬⟨Int, ⟨⊤, ⊤⟩⟩)) → α
-//│ @ctml-search calls=31 cuts=0
+//│ @ctml-search calls=30 cuts=0
 //│ Str
 
 :fixme // FIXME: Subtyping cannot prove disjointness of these product types.
@@ -91,7 +91,7 @@ choose([1, "hello"]) as Str
 fun correlated(pair: [Int, Str] | [Str, Int]) = if pair is
   [Int, value] then value as Str
   [Str, value] then value as Int
-//│ @ctml-search calls=1841 cuts=6
+//│ @ctml-search calls=1336 cuts=6
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {α ≤ (⟨Int, Str⟩ ∨ ⟨Str, Int⟩) ∧ (¬({β ≥ Str} ⟹ ¬(⟨⊤, Str⟩ ∧ ⟨Int, ⊤⟩)) ∨ ¬({β ≥ Int} ⟹ ¬(⟨⊤, Int⟩ ∧ ⟨Str, ⊤⟩ ∧ ¬⟨Int, ⊤⟩))), β ≥ ({α ≤ ⟨⊤, Str⟩ ∧ ⟨Int, ⊤⟩} ⟹ Str) ∧ ({α ≤ ⟨⊤, Int⟩ ∧ ⟨Str, ⊤⟩ ∧ ¬⟨Int, ⊤⟩} ⟹ Int)} ⟹ α → β ≤ (⟨Int, Str⟩ ∨ ⟨Str, Int⟩) → ⊤.
 //│ Typing error tree:
 //│   ∀α, β. {α ≤ (⟨Int, Str⟩ ∨ ⟨Str, Int⟩) ∧ (¬({β ≥ Str} ⟹ ¬(⟨⊤, Str⟩ ∧ ⟨Int, ⊤⟩)) ∨ ¬({β ≥ Int} ⟹ ¬(⟨⊤, Int⟩ ∧ ⟨Str, ⊤⟩ ∧ ¬⟨Int, ⊤⟩))), β ≥ ({α ≤ ⟨⊤, Str⟩ ∧ ⟨Int, ⊤⟩} ⟹ Str) ∧ ({α ≤ ⟨⊤, Int⟩ ∧ ⟨Str, ⊤⟩ ∧ ¬⟨Int, ⊤⟩} ⟹ Int)} ⟹ α → β ≤ (⟨Int, Str⟩ ∨ ⟨Str, Int⟩) → ⊤
@@ -115,7 +115,7 @@ fun unpack(box) = if box is Packed([left, right]) then [right, left]
 unpack(Packed([1, "hello"])) as [Str, Int]
 //│ @ctml-search calls=16 cuts=0
 //│ Packed: ∀α. α → (Packed ∧ {value: α})
-//│ @ctml-search calls=219 cuts=0
+//│ @ctml-search calls=216 cuts=0
 //│ unpack: ∀β, γ. ({value: ⟨β, γ⟩} ∧ Packed) → ⟨γ, β⟩
 //│ @ctml-search calls=45 cuts=0
 //│ ⟨Str, Int⟩

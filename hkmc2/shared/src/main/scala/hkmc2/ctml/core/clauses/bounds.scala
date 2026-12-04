@@ -22,7 +22,15 @@ extension (clauses: AsSubClauses)
    *  direction, which subsumes the bounds that precede it, and of the asserted bounds that follow
    *  it, or of all the asserted bounds if there is no effective bound (see `BoundKind`). */
   def varBound(var_ : TypeVar, dir: Direction): Option[Type] =
-    // The bounds of the variable in that direction, from the most recent to the oldest.
+    clauses match
+      case ctx: SubContext =>
+        ctx.trail.search.flatMap(_.activeReads).foreach(_.readBound(var_, dir, asserted = false))
+      case _ => ()
+    clauses.effectiveBoundParts(var_, dir).map(_.type_)
+      .reduceRightOption(makeJointType(dir.jointMode, _, _))
+
+  /** Ordered contributions to an effective lookup, through the first overriding bound. */
+  private[core] def effectiveBoundParts(var_ : TypeVar, dir: Direction): Iterator[Bound] =
     val bounds = clauses.iterator.flatMap(_ match
       case bound: Bound if bound.var_ == var_ && bound.dir == dir =>
         Some(bound)
@@ -30,9 +38,7 @@ extension (clauses: AsSubClauses)
         None
     )
     val (assertedBounds, otherBounds) = bounds.span(_.kind == BoundKind.Asserted)
-    val assertedTypes = assertedBounds.map(_.type_).toList
-    val effectiveTypes = otherBounds.take(1).map(_.type_).toList
-    (assertedTypes ::: effectiveTypes).reduceRightOption(makeJointType(dir.jointMode, _, _))
+    assertedBounds ++ otherBounds.take(1)
 
   /** Get the asserted bounds defined in the clauses. */
   def assertedBounds: List[Bound] =

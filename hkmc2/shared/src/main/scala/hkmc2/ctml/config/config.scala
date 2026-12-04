@@ -50,6 +50,9 @@ class Config:
   /** Which completed optional proof queries may be reused within one operation. */
   var checkSharing = CheckSharing.All
 
+  /** Reuse an optional answer across scopes and trails that agree on its recorded reads. */
+  var replayValidatedChecks = true
+
   /** The provenance revisit policy, independent of concrete variable equality. */
   var provenancePolicy = ProvenancePolicy.Cut
 

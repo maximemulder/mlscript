@@ -11,35 +11,35 @@ type Colours = [X restricts (LNil | (LCons & {head: [Int, [Int, Int]]} & {tail: 
 
 /** Image width, height, maximum colour and row-major colour list. */
 data class Pixmap(a: Int, b: Int, c: Int, d: Colours)
-//│ @ctml-search calls=823 cuts=0
+//│ @ctml-search calls=817 cuts=0
 //│ Pixmap: ∀α, β, γ, δ. {β ≤ Int, δ ≤ Colours, γ ≤ Int, α ≤ Int} ⟹ α → β → γ → δ → ((((Pixmap ∧ {a: α}) ∧ {b: β}) ∧ {c: γ}) ∧ {d: δ})
 
 /** Package the raster with its dimensions. */
 fun createPixmap(width, height, max, colours) = Pixmap(width, height, max, colours)
-//│ @ctml-search calls=1417 cuts=0
+//│ @ctml-search calls=1235 cuts=0
 //│ createPixmap: ∀α, β, γ, δ. {δ ≤ Colours} ⟹ α → β → γ → ({γ ≤ Int, β ≤ Int, α ≤ Int} ⟹ δ → ((((Pixmap ∧ {a: α}) ∧ {b: β}) ∧ {c: γ}) ∧ {d: δ}))
 
 /** Real and imaginary parts of a complex number. */
 data class Complex(r: Num, i: Num)
-//│ @ctml-search calls=123 cuts=0
+//│ @ctml-search calls=121 cuts=0
 //│ Complex: ∀α, β. {β ≤ Num, α ≤ Num} ⟹ α → β → ((Complex ∧ {r: α}) ∧ {i: β})
 
 /** Compute the Euclidean magnitude. */
 fun comp_magnitude(c) = if c is Complex(a, b) then numSqrt(numAdd(numMul(a, a), numMul(b, b)))
-//│ @ctml-search calls=295 cuts=0
+//│ @ctml-search calls=282 cuts=0
 //│ comp_magnitude: (({i: Num} ∧ {r: Num}) ∧ Complex) → Num
 
 /** Multiply two complex numbers. */
 fun comp_times(x, y) = if
   x is Complex(a, b) and y is Complex(c, d) then
     Complex(numSub(numMul(a, c), numMul(b, d)), numAdd(numMul(a, d), numMul(b, c)))
-//│ @ctml-search calls=766 cuts=0
+//│ @ctml-search calls=718 cuts=0
 //│ comp_times: (({i: Num} ∧ {r: Num}) ∧ Complex) → (({i: Num} ∧ {r: Num}) ∧ Complex) → ((Complex ∧ {r: Num}) ∧ {i: Num})
 
 /** Add two complex numbers. */
 fun comp_plus(x, y) = if
   x is Complex(a, b) and y is Complex(c, d) then Complex(numAdd(a, c), numAdd(b, d))
-//│ @ctml-search calls=682 cuts=0
+//│ @ctml-search calls=634 cuts=0
 //│ comp_plus: (({i: Num} ∧ {r: Num}) ∧ Complex) → (({i: Num} ∧ {r: Num}) ∧ Complex) → ((Complex ∧ {r: Num}) ∧ {i: Num})
 
 :fixme // FIXME: Closing the recursive orbit exhausts the solver budget.
@@ -64,15 +64,15 @@ comp_times(Complex(1.0, 2.0), Complex(3.0, 4.0)).r as Num
 comp_plus(Complex(1.0, 2.0), Complex(3.0, 4.0)).i as Num
 diverge(Complex(3.0, 4.0), 2.0) as Bool
 createPixmap(1, 1, 75, LCons([1, [74, 74]], LNil())) as Pixmap
-//│ @ctml-search calls=78 cuts=0
+//│ @ctml-search calls=76 cuts=0
 //│ Num
-//│ @ctml-search calls=172 cuts=0
+//│ @ctml-search calls=168 cuts=0
 //│ Num
-//│ @ctml-search calls=174 cuts=0
+//│ @ctml-search calls=170 cuts=0
 //│ Num
-//│ @ctml-search calls=85 cuts=0
+//│ @ctml-search calls=83 cuts=0
 //│ Bool
-//│ @ctml-search calls=719 cuts=0
+//│ @ctml-search calls=525 cuts=0
 //│ Pixmap
 
 :fixme // FIXME: mandel has no inferred type.
@@ -119,7 +119,7 @@ fun mandelset(x, y, x_, y_, screenX, screenY, lIMIT) =
   let radius = numDiv(numMax(numSub(x_, x), numSub(y_, y)), 2.0)
   let result = parallelMandel(points, lIMIT, radius)
   createPixmap(screenX, screenY, lIMIT, map(prettyRGB, result))
-//│ @ctml-search calls=1703 cuts=0
+//│ @ctml-search calls=1512 cuts=0
 //│ ═══[TYPE ERROR] Variable 'parallelMandel' has no type.
 
 :fixme // FIXME: mandelset has no inferred type.

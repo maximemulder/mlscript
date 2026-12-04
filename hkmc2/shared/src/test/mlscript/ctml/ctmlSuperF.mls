@@ -64,11 +64,11 @@ declare fun succ: ChurchInt -> ChurchInt
 val z = (f, x) => x
 val s = (n, f, x) => f(n(f, x))
 val n3 = s(s(s(z)))
-//│ @ctml-search calls=9 cuts=0
+//│ @ctml-search calls=7 cuts=0
 //│ z: ∀α. ⊤ → α → α
 //│ @ctml-search calls=98 cuts=0
 //│ s: ∀β, γ, δ, ε. {β ≤ δ → ε} ⟹ (β → γ → δ) → β → γ → ε
-//│ @ctml-search calls=438 cuts=0
+//│ @ctml-search calls=384 cuts=0
 //│ n3: ∀ζ, η, θ, ι. ((η → ι) ∧ (ζ → η) ∧ (θ → ζ)) → θ → ι
 
 // Terms
@@ -77,7 +77,7 @@ declare fun f: [A] -> ((A) -> A) -> List[A] -> A
 //│ f: ∀A. (A → A) → List[A] → A
 
 fun a1(x, y) = y
-//│ @ctml-search calls=9 cuts=0
+//│ @ctml-search calls=7 cuts=0
 //│ a1: ∀α. ⊤ → α → α
 // OK
 
@@ -97,12 +97,12 @@ fun a4(x) = x(x)
 // OK
 
 val a5 = id(auto)
-//│ @ctml-search calls=20 cuts=0
+//│ @ctml-search calls=19 cuts=0
 //│ a5: (∀A. A → A) → (∀A. A → A)
 // OK
 
 val a6 = id(auto2)
-//│ @ctml-search calls=23 cuts=0
+//│ @ctml-search calls=22 cuts=0
 //│ a6: ∀B. (∀A. A → A) → B → B
 // OK
 
@@ -118,7 +118,7 @@ val a8 = choose(id, auto2)
 
 val a9 = f(choose(id), ids)
 // OK
-//│ @ctml-search calls=74 cuts=0
+//│ @ctml-search calls=73 cuts=0
 //│ a9: ∀A. A → A
 
 val a10 = poly(id)
@@ -132,7 +132,7 @@ val a11 = poly((p) => p)
 // OK
 
 val a12 = id(poly((p) => p))
-//│ @ctml-search calls=27 cuts=0
+//│ @ctml-search calls=24 cuts=0
 //│ a12: ⟨Int, Bool⟩
 // OK
 
@@ -142,7 +142,7 @@ fun b1(f) = [f(1), f(true)]
 // OK
 
 fun b2(xs) = poly(head(xs))
-//│ @ctml-search calls=23 cuts=0
+//│ @ctml-search calls=21 cuts=0
 //│ b2: List[∀A. A → A] → ⟨Int, Bool⟩
 // OK
 
@@ -160,7 +160,7 @@ val c2 = tail(ids)
 // OK
 
 val c3 = head(ids)
-//│ @ctml-search calls=23 cuts=0
+//│ @ctml-search calls=22 cuts=0
 //│ c3: ∀A. A → A
 // OK
 
@@ -185,7 +185,7 @@ val c7 = append(single(inc), single(id))
 // OK
 
 val c8 = g(single(id), ids)
-//│ @ctml-search calls=57 cuts=0
+//│ @ctml-search calls=56 cuts=0
 //│ c8: ∀A. A → A
 // OK
 
@@ -195,7 +195,7 @@ val c9 = map(poly, single(id))
 // OK
 
 val c10 = map(head, single(ids))
-//│ @ctml-search calls=80 cuts=0
+//│ @ctml-search calls=79 cuts=0
 //│ c10: List[∀A. A → A]
 // OK
 
@@ -205,7 +205,7 @@ val d1 = app(poly, id)
 // OK
 
 val d2 = revapp(id, poly)
-//│ @ctml-search calls=25 cuts=0
+//│ @ctml-search calls=24 cuts=0
 //│ d2: ⟨Int, Bool⟩
 // OK
 
@@ -215,17 +215,17 @@ val d3 = runST(argST)
 // OK
 
 val d4 = app(runST, argST)
-//│ @ctml-search calls=50 cuts=0
+//│ @ctml-search calls=49 cuts=0
 //│ d4: Int
 // OK
 
 val d5 = revapp(argST, runST)
-//│ @ctml-search calls=287 cuts=0
+//│ @ctml-search calls=282 cuts=0
 //│ d5: ∀α, β, γ. {α ≤ (∀A. (∀S. ST[S][A]) → A) → γ, β ≤ γ, γ ≥ Int, β ≥ Int, α ≥ ((∀S. ST[S][Int]) → β) → β} ⟹ γ
 // OK
 
 d5 as Int
-//│ @ctml-search calls=95 cuts=0
+//│ @ctml-search calls=94 cuts=0
 //│ Int
 
 :te
@@ -267,7 +267,7 @@ val e2 = (k((x) => h(x)))(l)
 // OK
 
 val e3 = r((x, y) => y)
-//│ @ctml-search calls=15 cuts=0
+//│ @ctml-search calls=13 cuts=0
 //│ e3: Int
 // OK
 
@@ -277,34 +277,34 @@ val f5 = auto(id)
 // OK
 
 val f6 = cons(head(ids), ids)
-//│ @ctml-search calls=52 cuts=0
+//│ @ctml-search calls=51 cuts=0
 //│ f6: List[∀A. A → A]
 // OK
 
 val f7 = head(ids, 3)
-//│ @ctml-search calls=39 cuts=0
+//│ @ctml-search calls=37 cuts=0
 //│ f7: Int
 // OK
 
 val f8 = choose(head(ids))
-//│ @ctml-search calls=35 cuts=0
+//│ @ctml-search calls=34 cuts=0
 //│ f8: ∀α. {α ≥ ∀A. A → A} ⟹ α → α
 // OK
 
 val f9 =
   let f = revapp(id)
   f(poly)
-//│ @ctml-search calls=46 cuts=0
+//│ @ctml-search calls=42 cuts=0
 //│ f9: ⟨Int, Bool⟩
 // OK
 
 val f10 = choose(id, (x) => auto2(x))
-//│ @ctml-search calls=45 cuts=0
+//│ @ctml-search calls=43 cuts=0
 //│ f10: (∀A. A → A) → (∀B. B → B)
 // OK
 
 val toChurch = (n) => if n == 0 then z else s(toChurch(n - 1))
-//│ @ctml-search calls=392 cuts=0
+//│ @ctml-search calls=381 cuts=0
 //│ toChurch: ∀α, β. Int → ((((β ∨ α) → α) → β → α) ∨ (⊤ → β → β))
 // OK
 
@@ -319,27 +319,27 @@ val g2 = s
 // OK
 
 val g2a = s as ((ChurchInt) -> ChurchInt)
-//│ @ctml-search calls=107 cuts=0
+//│ @ctml-search calls=90 cuts=0
 //│ g2a: ChurchInt → ChurchInt
 // OK
 
 val g3a = n3 as ChurchInt
-//│ @ctml-search calls=50 cuts=0
+//│ @ctml-search calls=44 cuts=0
 //│ g3a: ChurchInt
 // OK
 
 val g4a = ((u: Unit) => n3(n3)) as ((Unit) -> ChurchInt)
-//│ @ctml-search calls=384 cuts=0
+//│ @ctml-search calls=318 cuts=0
 //│ g4a: Unit → ChurchInt
 // OK
 
 val g5 = fst(fst(fst(n3((x) => [x, 0], 1))))
-//│ @ctml-search calls=142 cuts=0
+//│ @ctml-search calls=132 cuts=0
 //│ g5: Int
 // OK
 
 val g7 = (s(s(z)))(s(s(z)))
-//│ @ctml-search calls=5703 cuts=0
+//│ @ctml-search calls=2086 cuts=0
 //│ g7: ∀α, β, γ. {β → γ ≤ (α → γ) ∧ (β → α), α ≥ γ} ⟹ ((α → γ) ∧ (β → α)) → β → γ
 
 val g8 = toChurch
@@ -347,16 +347,16 @@ val g8 = toChurch
 //│ g8: ∀α, β. Int → ((((β ∨ α) → α) → β → α) ∨ (⊤ → β → β))
 
 val g8a = toChurch as ((Int) -> ChurchInt)
-//│ @ctml-search calls=43 cuts=0
+//│ @ctml-search calls=39 cuts=0
 //│ g8a: Int → ChurchInt
 // OK
 
 fun g9(x) = if true then x else g9(g9)(x)
-//│ @ctml-search calls=208 cuts=0
+//│ @ctml-search calls=205 cuts=0
 //│ g9: ∀α. {α ≤ α → α, α ≥ α → α} ⟹ α → α
 
 val g10 = ((x) => x(x))((x) => x(x))
-//│ @ctml-search calls=2310 cuts=18
+//│ @ctml-search calls=2002 cuts=18
 //│ g10: ∀α, β. {β ≤ β → α, β ≥ ∀γ, δ. {γ ≤ γ → δ} ⟹ γ → δ} ⟹ α
 // OK
 
@@ -367,11 +367,11 @@ val g11 = auto(auto2(id))
 
 // Exercise the returned identity at two instances and as a first-class polymorphic value.
 g11(1) as Int
-//│ @ctml-search calls=15 cuts=0
+//│ @ctml-search calls=14 cuts=0
 //│ Int
 
 g11("a") as Str
-//│ @ctml-search calls=15 cuts=0
+//│ @ctml-search calls=14 cuts=0
 //│ Str
 
 g11 as ([A] -> A -> A)
@@ -382,12 +382,12 @@ val g12 = ((y) =>
     let tmp = y(id)
     y(const)
 ) ((x) => x(x))
-//│ @ctml-search calls=334 cuts=0
+//│ @ctml-search calls=328 cuts=0
 //│ g12: ⊤ → (∀A. A → ⊤ → A)
 // OK
 
 val g13 = ((k) => [k((x) => x), k ((x) => single(x))]) ((f) => [f(1), f(true)])
-//│ @ctml-search calls=235 cuts=0
+//│ @ctml-search calls=233 cuts=0
 //│ g13: ⟨⟨Int, Bool⟩, ⟨List[Int], List[Bool]⟩⟩
 // OK
 
@@ -395,6 +395,6 @@ val g14 = ((f) =>
     let a = ((u: Unit) => f(id))
     a(unit) as ((Int) -> ([B] -> (B) -> B))
 ) (const(const(id)))
-//│ @ctml-search calls=116 cuts=0
+//│ @ctml-search calls=115 cuts=0
 //│ g14: ∀B. Int → B → B
 // OK

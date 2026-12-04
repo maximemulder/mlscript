@@ -9,11 +9,11 @@ fun choose(condition, left, right) = if condition then left else right
 choose(true, 1, 2) as Int
 choose(false, "left", "right") as Str
 choose(true, 1, "right") as Int | Str
-//│ @ctml-search calls=32 cuts=0
+//│ @ctml-search calls=30 cuts=0
 //│ Int
-//│ @ctml-search calls=32 cuts=0
+//│ @ctml-search calls=30 cuts=0
 //│ Str
-//│ @ctml-search calls=48 cuts=0
+//│ @ctml-search calls=46 cuts=0
 //│ Int ∨ Str
 
 /** A computed condition introduces an elaborator binding before the Boolean test. */
@@ -88,7 +88,7 @@ fun invalidShadow(condition) =
 
 /** A Boolean guard nested under a tuple pattern keeps its projected variable bindings. */
 fun tupleGuard(pair) = if pair is [value, condition] and condition then value + 1 else 0
-//│ @ctml-search calls=728 cuts=0
+//│ @ctml-search calls=574 cuts=0
 //│ tupleGuard: ∀α. {α ≤ ⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ α → (({α ≤ ⟨Int, Bool⟩} ⟹ Int) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Int))
 
 tupleGuard([1, true]) as Int
@@ -129,11 +129,11 @@ tupleGuard(["bad", true])
 
 /** A computed Boolean guard retains the enclosing pattern's bindings in its result. */
 fun computedGuard(pair) = if pair is [x, y] and x == y then [x, y] else [0, 0]
-//│ @ctml-search calls=1614 cuts=0
+//│ @ctml-search calls=1236 cuts=0
 //│ computedGuard: ∀α, β, γ, δ. {β ≥ ({α ≤ ⟨γ, δ⟩} ⟹ ⟨γ, δ⟩ ∨ ⟨Int, Int⟩) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ ⟨Int, Int⟩), α ≤ ¬({β ≥ ⟨γ, δ⟩ ∨ ⟨Int, Int⟩} ⟹ ¬⟨γ, δ⟩) ∨ ¬⟨⊤, ⊤⟩} ⟹ α → β
 
 computedGuard([1, 2]) as [Int, Int]
-//│ @ctml-search calls=216 cuts=0
+//│ @ctml-search calls=170 cuts=0
 //│ ⟨Int, Int⟩
 
 /** The matched condition is independent of the preceding local binding. */
@@ -158,11 +158,11 @@ separateBinding(1)
 
 /** Pattern-bound conditions shadow unrelated outer variables without capturing them. */
 fun shadowedGuard(condition, pair) = if pair is [condition, value] and condition then value else 0
-//│ @ctml-search calls=971 cuts=0
+//│ @ctml-search calls=751 cuts=0
 //│ shadowedGuard: ∀α, β. {α ≤ ⟨Bool, β⟩ ∨ ¬⟨⊤, ⊤⟩, β ≥ ({α ≤ ⟨Bool, β⟩} ⟹ Int) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)} ⟹ ⊤ → α → β
 
 shadowedGuard("outer", [true, 1]) as Int
-//│ @ctml-search calls=172 cuts=0
+//│ @ctml-search calls=149 cuts=0
 //│ Int
 
 :te
@@ -180,11 +180,11 @@ shadowedGuard(true, [1, 1])
 
 /** A failed nested type guard reaches the enclosing decision tree's fallback. */
 fun typeGuard(pair) = if pair is [x, y] and y is Int then x else "fallback"
-//│ @ctml-search calls=4648 cuts=38
+//│ @ctml-search calls=3643 cuts=38
 //│ typeGuard: ∀α, β, γ, δ. {β ≥ ({α ≤ ⟨γ, δ ∧ (¬({β ≥ γ} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int))⟩, δ ≤ ¬({β ≥ γ} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ ({δ ≤ Int} ⟹ γ) ∧ ({δ ≤ ¬Int} ⟹ Str)) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Str), α ≤ ¬({β ≥ ({δ ≤ Int} ⟹ γ) ∧ ({δ ≤ ¬Int} ⟹ Str), δ ≤ ¬({β ≥ γ} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ ¬⟨γ, δ⟩) ∨ ¬({β ≥ Str} ⟹ ⟨⊤, ⊤⟩), δ ≤ ¬({α ≤ ⟨γ, δ ∧ (¬({β ≥ γ} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int))⟩, β ≥ ({δ ≤ Int} ⟹ γ) ∧ ({δ ≤ ¬Int} ⟹ Str)} ⟹ ¬(¬({β ≥ γ} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int))) ∨ ¬({α ≤ ¬⟨⊤, ⊤⟩, β ≥ Str} ⟹ ⊥)} ⟹ α → β
 
 typeGuard([true, "other"]) as Str
-//│ @ctml-search calls=1209 cuts=0
+//│ @ctml-search calls=918 cuts=0
 //│ Str
 
 /** An explicit condition binding remains in scope when the successful branch uses it. */
@@ -214,11 +214,11 @@ booleanFallback([1, false]) as Int
 // Fallback expressions use the outer name, not the successful pattern's same-named binding.
 /** Retain the outer value in the fallback and the inner value in the guarded result. */
 fun outerFallback(value, pair) = if pair is [value, condition] and condition then value else value
-//│ @ctml-search calls=1034 cuts=0
+//│ @ctml-search calls=846 cuts=0
 //│ outerFallback: ∀α, β, γ. {β ≤ ⟨γ, Bool⟩ ∨ ¬⟨⊤, ⊤⟩, γ ≥ ({β ≤ ⟨γ, Bool⟩} ⟹ α) ∧ ({β ≤ ¬⟨⊤, ⊤⟩} ⟹ α)} ⟹ α → β → γ
 
 outerFallback("outer", [1, bool]) as Str | Int
-//│ @ctml-search calls=153 cuts=0
+//│ @ctml-search calls=138 cuts=0
 //│ Str ∨ Int
 
 :te
@@ -240,7 +240,7 @@ outerFallback("outer", [1, bool]) as Int
 // A separately nested if expression has its own exhaustiveness obligation.
 /** The inner partial type match does not inherit the outer if expression's fallback. */
 fun separateIf(pair) = if pair is [x, y] then (if x is Int then x + 1) else 0
-//│ @ctml-search calls=504 cuts=0
+//│ @ctml-search calls=422 cuts=0
 //│ separateIf: ∀α. {α ≤ ⟨Int, ⊤⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ α → (({α ≤ ⟨Int, ⊤⟩} ⟹ Int) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Int))
 
 separateIf([1, 0]) as Int

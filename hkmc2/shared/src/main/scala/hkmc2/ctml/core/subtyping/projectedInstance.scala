@@ -20,7 +20,7 @@ private[subtyping] def subtypeProjectedInstance(scheme: TUniv, target: Type)
   val defined = guards.iterator.map(g => if g.dir == Direction.Sub then g.right else g.left)
     .collect { case TVar(x) => x }.toSet
   if !owners.subsetOf(defined) || !carrierSyntaxFits(List(guarded, target)) ||
-      ctx.trail.instances.contains((scheme, target)) then return None
+      ctx.trail.containsInstance((scheme, target)) then return None
   val arguments = mutable.Map.empty[TypeVar, Type]
 
   /** Follow positive projections that occur on both sides of the comparison. Record fields are

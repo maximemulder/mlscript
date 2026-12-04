@@ -6,7 +6,7 @@ fun id(x) =
 //│ id: ∀α. α → α
 
 id(1)
-//│ @ctml-search calls=16 cuts=0
+//│ @ctml-search calls=15 cuts=0
 //│ Int
 
 val idInt = id as (Int -> Int)
@@ -20,20 +20,20 @@ fun apply(f, x) =
 
 fun double(f, x) =
   f(f(x))
-//│ @ctml-search calls=186 cuts=0
+//│ @ctml-search calls=150 cuts=0
 //│ double: ∀α, β, γ. ((α → β) ∧ (β → γ)) → α → γ
 
 double(id, 1)
-//│ @ctml-search calls=74 cuts=0
+//│ @ctml-search calls=61 cuts=0
 //│ Int
 
 double(idInt, 1)
-//│ @ctml-search calls=33 cuts=0
+//│ @ctml-search calls=30 cuts=0
 //│ Int
 
 :te
 double(idInt, "Hello")
-//│ @ctml-search calls=24 cuts=0
+//│ @ctml-search calls=22 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -47,7 +47,7 @@ fun foo(a, b) =
 //│ foo: ∀α, β. (Int → α → β) → α → β
 
 foo((+), 1)
-//│ @ctml-search calls=27 cuts=0
+//│ @ctml-search calls=26 cuts=0
 //│ Int
 
 :te
@@ -71,16 +71,16 @@ declare fun head: [A] -> List[A] -> A
 //│ head: ∀A. List[A] → A
 
 val quadruple = double(double)
-//│ @ctml-search calls=155 cuts=0
+//│ @ctml-search calls=152 cuts=0
 //│ quadruple: ∀α, β, γ. (((β ∨ γ) → α) ∧ (α → β)) → γ → β
 
 quadruple(idInt, 1)
-//│ @ctml-search calls=42 cuts=0
+//│ @ctml-search calls=38 cuts=0
 //│ Int
 
 :te
 head(head(quadruple(single, 1))) + 1
-//│ @ctml-search calls=144 cuts=0
+//│ @ctml-search calls=139 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int → Int ≤ α → β.
 //│ Typing error tree:
 //│   Int → Int → Int ≤ α → β
@@ -93,22 +93,22 @@ head(head(quadruple(single, 1))) + 1
 
 val zero = (f, x) => x
 val succ = (n, f, x) => f(n(f, x))
-//│ @ctml-search calls=9 cuts=0
+//│ @ctml-search calls=7 cuts=0
 //│ zero: ∀α. ⊤ → α → α
 //│ @ctml-search calls=98 cuts=0
 //│ succ: ∀β, γ, δ, ε. {β ≤ δ → ε} ⟹ (β → γ → δ) → β → γ → ε
 
 val four = (succ(succ(zero)))(succ(succ(zero)))
-//│ @ctml-search calls=5703 cuts=0
+//│ @ctml-search calls=2086 cuts=0
 //│ four: ∀α, β, γ. {β → γ ≤ (α → γ) ∧ (β → α), α ≥ γ} ⟹ ((α → γ) ∧ (β → α)) → β → γ
 
 four(idInt, 1)
-//│ @ctml-search calls=69 cuts=0
+//│ @ctml-search calls=66 cuts=0
 //│ Int
 
 :te
 four(idInt, 1)(1)
-//│ @ctml-search calls=63 cuts=0
+//│ @ctml-search calls=60 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
 //│ Typing error tree:
 //│   α ≤ Int → β
@@ -118,11 +118,11 @@ declare fun toText: (Int | Str) -> Str
 //│ toText: (Int ∨ Str) → Str
 
 four(toText, 1) as Str
-//│ @ctml-search calls=157 cuts=0
+//│ @ctml-search calls=154 cuts=0
 //│ Str
 
 four as (((Int | Str) -> Str) -> Int -> Str)
-//│ @ctml-search calls=72 cuts=0
+//│ @ctml-search calls=69 cuts=0
 //│ ((Int ∨ Str) → Str) → Int → Str
 
 // The arguments are the intermediate, input and final result. Taking the input as Int and the
@@ -153,7 +153,7 @@ declare fun step: FourStep
 
 :fixme // FIXME: The inferred input witness must include Int alongside the intermediate results.
 four(step, 1) as Str
-//│ @ctml-search calls=98 cuts=0
+//│ @ctml-search calls=82 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
 //│ Typing error tree:
 //│   α ≤ Int → β
@@ -165,7 +165,7 @@ four(step, 1) as Str
 
 :fixme // FIXME: First-class use also needs the widened input witness.
 four as (FourStep -> Int -> Str)
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=78 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ. {β → γ ≤ (α → γ) ∧ (β → α), α ≥ γ} ⟹ ((α → γ) ∧ (β → α)) → β → γ ≤ FourStep → Int → Str.
 //│ Typing error tree:
 //│   ∀α, β, γ. {β → γ ≤ (α → γ) ∧ (β → α), α ≥ γ} ⟹ ((α → γ) ∧ (β → α)) → β → γ ≤ FourStep → Int → Str

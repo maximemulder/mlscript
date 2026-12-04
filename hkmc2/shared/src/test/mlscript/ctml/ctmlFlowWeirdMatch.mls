@@ -8,48 +8,48 @@ fun foo(a, b) =
   if a is
     Int then b as Int
     Top then b as Str
-//│ @ctml-search calls=1064 cuts=0
+//│ @ctml-search calls=983 cuts=0
 //│ foo: ∀α, β, γ. {α ≤ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≤ Str, γ ≥ Str} ⟹ Int), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ ¬Str), γ ≥ ({β ≤ Int, α ≤ Int} ⟹ Int) ∧ ({β ≤ Str, α ≤ ¬Int} ⟹ Str)} ⟹ α → β → γ
 
 fun bar(a, b) =
   foo(a, b) as Int
-//│ @ctml-search calls=1045 cuts=0
+//│ @ctml-search calls=619 cuts=0
 //│ bar: Int → Int → Int
 
 // Function overloads
 
 foo as (Int -> Int -> Int) & (Str -> Str -> Str)
-//│ @ctml-search calls=435 cuts=0
+//│ @ctml-search calls=421 cuts=0
 //│ (Int → Int → Int) ∧ (Str → Str → Str)
 
 // Function applications
 
 foo(1, 1)
-//│ @ctml-search calls=434 cuts=0
+//│ @ctml-search calls=373 cuts=0
 //│ Int
 
 // Times out if right unions are split before right intersections (see `subtypeImpl`).
 foo(1, 1) as Int
-//│ @ctml-search calls=447 cuts=0
+//│ @ctml-search calls=386 cuts=0
 //│ Int
 
 foo("Hello", "World")
-//│ @ctml-search calls=440 cuts=0
+//│ @ctml-search calls=381 cuts=0
 //│ Str
 
 foo(true, "")
-//│ @ctml-search calls=438 cuts=0
+//│ @ctml-search calls=382 cuts=0
 //│ Str
 
 foo(bot, bot)
-//│ @ctml-search calls=80 cuts=0
+//│ @ctml-search calls=60 cuts=0
 //│ ⊥
 
 // Errors
 
 :te
 foo as (Bool -> Bool -> Bool)
-//│ @ctml-search calls=30 cuts=0
+//│ @ctml-search calls=29 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ. {α ≤ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≤ Str, γ ≥ Str} ⟹ Int), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ ¬Str), γ ≥ ({β ≤ Int, α ≤ Int} ⟹ Int) ∧ ({β ≤ Str, α ≤ ¬Int} ⟹ Str)} ⟹ α → β → γ ≤ Bool → Bool → Bool.
 //│ Typing error tree:
 //│   ∀α, β, γ. {α ≤ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≤ Str, γ ≥ Str} ⟹ Int), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ ¬Str), γ ≥ ({β ≤ Int, α ≤ Int} ⟹ Int) ∧ ({β ≤ Str, α ≤ ¬Int} ⟹ Str)} ⟹ α → β → γ ≤ Bool → Bool → Bool
@@ -66,7 +66,7 @@ foo as (Bool -> Bool -> Bool)
 
 :te
 foo(true, 1)
-//│ @ctml-search calls=293 cuts=0
+//│ @ctml-search calls=277 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
 //│ Typing error tree:
 //│   α ≤ Int → β
@@ -83,7 +83,7 @@ foo(true, 1)
 
 :te
 foo(true, true)
-//│ @ctml-search calls=294 cuts=0
+//│ @ctml-search calls=278 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool → β.
 //│ Typing error tree:
 //│   α ≤ Bool → β
@@ -100,7 +100,7 @@ foo(true, true)
 
 :te
 foo(1, "World")
-//│ @ctml-search calls=283 cuts=0
+//│ @ctml-search calls=267 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β

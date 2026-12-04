@@ -22,6 +22,7 @@ case class SubContext(
 
   /** Map over the clauses of the context as a single iterator. */
   def map(f: Iterator[SubClause] => Iterator[SubClause]): SubContext =
+    this.trail.search.flatMap(_.activeReads).foreach(_.requireExactScope())
     SubContext(f(this.clauses.iterator).toList, this.trail, this.hypotheses, this.level)
 
   /** Iterate over the type variable declarations. */

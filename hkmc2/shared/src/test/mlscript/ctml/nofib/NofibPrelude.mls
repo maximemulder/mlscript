@@ -87,7 +87,7 @@ fun intDiv(a, b) =
   let q = intQuot(a, b)
   let r = a - (b * q)
   if r == 0 then q else if (a < 0) == (b < 0) then q else q - 1
-//│ @ctml-search calls=306 cuts=0
+//│ @ctml-search calls=301 cuts=0
 //│ intDiv: Int → Int → Int
 
 /** Source remainder uses the floor quotient, including when operands have opposite signs. */
@@ -141,20 +141,20 @@ declare fun takeLz[A]: Int -> ([X restricts (Delayed & {resume: () -> (LzNil | (
 
 /** Source head is partial on empty lists. */
 fun head(l) = if l is LCons(h, t) then h
-//│ @ctml-search calls=262 cuts=0
+//│ @ctml-search calls=233 cuts=0
 //│ head: ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α
 
 /** Source null_ returns false for every value other than the empty-list tag. */
 fun null_(ls) = if ls is
   LNil() then true
   else false
-//│ @ctml-search calls=190 cuts=0
+//│ @ctml-search calls=175 cuts=0
 //│ null_: ∀α. α → (({α ≤ LNil} ⟹ Bool) ∧ ({α ≤ ¬LNil} ⟹ Bool))
 
 /** Inclusive source range, empty when a > b. */
 fun enumFromTo(a, b) =
   if a <= b then LCons(a, enumFromTo(a + 1, b)) else LNil()
-//│ @ctml-search calls=714 cuts=0
+//│ @ctml-search calls=690 cuts=0
 //│ enumFromTo: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α})} ⟹ Int → Int → (LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α}))
 
 /**
@@ -198,7 +198,7 @@ fun intMax(a, b) = if a < b then b else a
 /** Inclusive source progression with first two terms a and t. */
 fun enumFromThenTo(a, t, b) =
   if a <= b then LCons(a, enumFromThenTo(t, 2 * t - a, b)) else LNil()
-//│ @ctml-search calls=921 cuts=0
+//│ @ctml-search calls=889 cuts=0
 //│ enumFromThenTo: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α})} ⟹ Int → Int → Int → (LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: α}))
 
 /**
@@ -211,17 +211,17 @@ declare fun listLen: ([X restricts (LNil | (LCons & {head: Top} & {tail: X}))] -
 
 /** Repeat x n times in a strict list. */
 fun replicate(n, x) = if n == 0 then LNil() else LCons(x, replicate(n - 1, x))
-//│ @ctml-search calls=592 cuts=0
+//│ @ctml-search calls=586 cuts=0
 //│ replicate: ∀α, β. {β ≥ ((LCons ∧ {head: α}) ∧ {tail: β}) ∨ LNil} ⟹ Int → α → (((LCons ∧ {head: α}) ∧ {tail: β}) ∨ LNil)
 
 /** Delay the stream of successive applications of f starting from x. */
 fun iterate(f, x) = delay(() => LzCons(x, iterate(f, f(x))))
-//│ @ctml-search calls=335 cuts=0
+//│ @ctml-search calls=329 cuts=0
 //│ iterate: ∀α, β. {β ≥ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: α}) ∧ {tail: β})}} ⟹ (α → α) → α → (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: α}) ∧ {tail: β})})
 
 /** Enumerate successive integers starting at a. */
 fun enumFrom(a) = delay(() => LzCons(a, enumFrom(a + 1)))
-//│ @ctml-search calls=291 cuts=0
+//│ @ctml-search calls=261 cuts=0
 //│ enumFrom: ∀α. {α ≥ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: α})}} ⟹ Int → (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: α})})
 
 /** Trusted integer-to-string conversion corresponding to the source x + "". */
@@ -260,7 +260,7 @@ fun nofibStringToList(s) =
   fun go(i) =
     if i < nofibStringLength(s) then LCons(nofibCharAt(s, i), go(i + 1)) else LNil()
   go(0)
-//│ @ctml-search calls=881 cuts=0
+//│ @ctml-search calls=805 cuts=0
 //│ nofibStringToList: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ Str → (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α}))
 
 /**
@@ -343,7 +343,7 @@ declare fun sum: ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X)
 
 /** Return the tail of a nonempty list, preserving its inferred type. */
 fun tail(ls) = if ls is LCons(h, t) then t
-//│ @ctml-search calls=275 cuts=0
+//│ @ctml-search calls=246 cuts=0
 //│ tail: ∀α. (({tail: α} ∧ {head: ⊤}) ∧ LCons) → α
 
 /**
@@ -404,7 +404,7 @@ fun eqTup2(ab, cd) = if ab is [a, b] and cd is [c, d] then (a == c) && (b == d)
 /** Produce n delayed copies of a value. */
 fun replicateLz(n, x) = if n == 0 then delay(() => LzNil())
   else delay(() => LzCons(x, replicateLz(n - 1, x)))
-//│ @ctml-search calls=878 cuts=0
+//│ @ctml-search calls=847 cuts=0
 //│ replicateLz: ∀α, β. {β ≥ (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: α}) ∧ {tail: β})}) ∨ (Delayed ∧ {resume: Unit → LzNil})} ⟹ Int → α → ((Delayed ∧ {resume: Unit → ((LzCons ∧ {head: α}) ∧ {tail: β})}) ∨ (Delayed ∧ {resume: Unit → LzNil}))
 
 /** Trusted zip contract. Pair elements until either proper list ends. See preludeDeferred.mls. */
@@ -442,7 +442,7 @@ fun renderStringList(ls) =
     let quoted = renderStringLiteral(s)
     if rest === "" then quoted else quoted ++ "," ++ rest
   "[" ++ foldr(step, "", ls) ++ "]"
-//│ @ctml-search calls=326 cuts=0
+//│ @ctml-search calls=322 cuts=0
 //│ renderStringList: ∀α. {α ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Str
 
 /** Trusted deletion of the first element matching the comparator. The implementation is in
@@ -524,7 +524,7 @@ fun nofibCodePointBigInt(c) =
   let code = nofibCodePoint(c)
   if code === (0 - 1) then raiseTypeError("Cannot convert undefined to a BigInt")
   else bigIntFrom(code)
-//│ @ctml-search calls=107 cuts=0
+//│ @ctml-search calls=104 cuts=0
 //│ nofibCodePointBigInt: Str → BigInt
 
 /** Trusted JavaScript String.fromCharCode conversion of a single UTF-16 code unit. */

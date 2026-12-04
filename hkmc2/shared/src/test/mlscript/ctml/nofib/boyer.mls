@@ -26,12 +26,12 @@ data class Missing()
 
 /** Construct an application whose delayed lemma table is empty. */
 fun noLemmas(id, args) = Fun(id, args, delay(() => LNil()))
-//│ @ctml-search calls=407 cuts=0
+//│ @ctml-search calls=354 cuts=0
 //│ noLemmas: ∀α, β. α → ({α ≤ Symbol} ⟹ β → (((Fun ∧ {i: α}) ∧ {args: β}) ∧ {lemmas: Delayed ∧ {resume: Unit → LNil}}))
 
 /** Recognize a function application with the given symbol. */
 fun isApplicationOf(id, term) = if term is Fun(f, _, _) then f === id else false
-//│ @ctml-search calls=3810 cuts=20
+//│ @ctml-search calls=2376 cuts=20
 //│ isApplicationOf: ∀α. ⊤ → α → (({α ≤ ((Fun ∧ {i: ⊤}) ∧ {args: ⊤}) ∧ {lemmas: ⊤}} ⟹ Bool) ∧ ({α ≤ ¬(((Fun ∧ {i: ⊤}) ∧ {args: ⊤}) ∧ {lemmas: ⊤})} ⟹ Bool))
 
 /** Compare two terms. */
@@ -64,7 +64,7 @@ fun equal(task) = if task is
     if xs is LCons(x, xt) and ys is LCons(y, yt) then
       if equal(EqualTerms(x, y)) then equal(EqualArguments(xt, yt)) else false
     else true
-//│ @ctml-search calls=20001 cuts=4
+//│ @ctml-search calls=20001 cuts=18
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: equal has no inferred type.
@@ -113,7 +113,7 @@ fun applySubst(subst, term) = if term is
     if find(id, subst) is [found, value] then
       if found then value else Var(id)
   Fun(f, args, lemmas) then Fun(f, map(x => applySubst(subst, x), args), lemmas)
-//│ @ctml-search calls=226 cuts=0
+//│ @ctml-search calls=215 cuts=0
 //│ ═══[TYPE ERROR] Variable 'find' has no type.
 
 /** Rewrite a term from the bottom up. */
@@ -141,7 +141,7 @@ fun rewrite(task) = if task is
         if unify(UnifyTerm(term, lhs, LNil())) is [unified, subst] then
           if unified then rewrite(RewriteTerm(applySubst(subst, rhs)))
           else rewrite(RewriteWithLemmas(term, rest))
-//│ @ctml-search calls=16348 cuts=235
+//│ @ctml-search calls=13297 cuts=235
 //│ ═══[TYPE ERROR] Variable 'applySubst' has no type.
 
 /** The source symbol A. */
@@ -244,117 +244,117 @@ val twoId = Symbol("TWO")
 val zeroId = Symbol("ZERO")
 /** The source symbol ZEROP. */
 val zeropId = Symbol("ZEROP")
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ aId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ bId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ cId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ dId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ xId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ yId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ zId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ uId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ wId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ add1Id: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ andId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ appendId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ consId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ conspId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ differenceId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ dividesId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ equalId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ evenId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ expId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ fId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ falseId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ fourId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ gcdId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ greaterEqId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ greaterId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ ifId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ iffId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ impliesId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ lengthId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ lessEqId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ lessId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ listpId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ memberId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ nilId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ nilpId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ nlistpId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ notId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ oddId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ oneId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ orId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ plusId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ quotientId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ remainderId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ reverseId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ sub1Id: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ timesId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ trueId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ twoId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ zeroId: Symbol ∧ {name: Str}
-//│ @ctml-search calls=19 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ zeropId: Symbol ∧ {name: Str}
 
 isApplicationOf(trueId, noLemmas(trueId, LNil())) as Bool
 isApplicationOf(trueId, Var(trueId)) as Bool
-//│ @ctml-search calls=452 cuts=0
+//│ @ctml-search calls=451 cuts=0
 //│ Bool
-//│ @ctml-search calls=77 cuts=0
+//│ @ctml-search calls=76 cuts=0
 //│ Bool
 
 if noLemmas(zeroId, LNil()) is Fun(id, args, rules) then
   [id as Symbol, [args as LNil, force(rules) as LNil]]
-//│ @ctml-search calls=803 cuts=0
+//│ @ctml-search calls=766 cuts=0
 //│ ⟨Symbol, ⟨LNil, LNil⟩⟩
 
 :te
@@ -396,7 +396,7 @@ fun tautologyp(term, trueTerms, falseTerms) = if
           tautologyp(e, trueTerms, LCons(cond, falseTerms))
         else false
   else false
-//│ @ctml-search calls=454 cuts=0
+//│ @ctml-search calls=450 cuts=0
 //│ ═══[TYPE ERROR] Variable 'falsep' has no type.
 
 :fixme // FIXME: tautologyp has no inferred type.
@@ -425,12 +425,12 @@ fun one(zero) = Fun(oneId, LNil(), delay(() => LCons(
   [one(zero), noLemmas(add1Id, args1(zero))],
   LNil()
 )))
-//│ @ctml-search calls=1205 cuts=0
+//│ @ctml-search calls=1115 cuts=0
 //│ one: ∀α, β. {β ≥ ((Fun ∧ {i: Symbol ∧ {name: Str}}) ∧ {args: LNil}) ∧ {lemmas: Delayed ∧ {resume: Unit → ((LCons ∧ {head: ⟨β, ((Fun ∧ {i: Symbol ∧ {name: Str}}) ∧ {args: (LCons ∧ {head: α}) ∧ {tail: LNil}}) ∧ {lemmas: Delayed ∧ {resume: Unit → LNil}}⟩}) ∧ {tail: LNil})}}} ⟹ α → (((Fun ∧ {i: Symbol ∧ {name: Str}}) ∧ {args: LNil}) ∧ {lemmas: Delayed ∧ {resume: Unit → ((LCons ∧ {head: ⟨β, ((Fun ∧ {i: Symbol ∧ {name: Str}}) ∧ {args: (LCons ∧ {head: α}) ∧ {tail: LNil}}) ∧ {lemmas: Delayed ∧ {resume: Unit → LNil}}⟩}) ∧ {tail: LNil})}})
 
 if one(noLemmas(zeroId, LNil())) is Fun(_, _, rules) then
   if force(rules) is LCons([lhs, rhs], rest) then [lhs as Fun, [rhs as Fun, rest as LNil]]
-//│ @ctml-search calls=1057 cuts=0
+//│ @ctml-search calls=1042 cuts=0
 //│ ⟨Fun, ⟨Fun, LNil⟩⟩
 
 :fixme // FIXME: tautp has no inferred type.

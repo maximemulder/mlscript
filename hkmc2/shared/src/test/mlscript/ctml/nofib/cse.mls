@@ -13,12 +13,12 @@ fun retURN(a) = s => [s, a]
 
 /** Run m, then pass its answer and resulting state to the next computation. */
 fun bind(m, f) = s => if m(s) is [s_, a] then f(a)(s_)
-//│ @ctml-search calls=232 cuts=0
+//│ @ctml-search calls=226 cuts=0
 //│ bind: ∀α, β, γ, δ. (α → ⟨β, γ⟩) → (γ → β → δ) → α → δ
 
 /** Run the state computation returned by m in its resulting state. */
 fun join(m) = s => if m(s) is [s_, ma] then ma(s_)
-//│ @ctml-search calls=143 cuts=0
+//│ @ctml-search calls=140 cuts=0
 //│ join: ∀α, β, γ. (α → ⟨β, β → γ⟩) → α → γ
 
 /** Transform the answer of a computation while preserving its resulting state. */
@@ -28,12 +28,12 @@ fun mmap(f, m) = s => if m(s) is [s_, a] then [s_, f(a)]
 
 /** Select a computation using the Boolean answer of c. */
 fun mif(c, t, f) = bind(c, cond => if cond then t else f)
-//│ @ctml-search calls=151 cuts=0
+//│ @ctml-search calls=150 cuts=0
 //│ mif: ∀α, β, γ. (α → ⟨β, Bool⟩) → (β → γ) → (β → γ) → α → γ
 
 /** Run a computation from the supplied state and return its answer. */
 fun startingWith(m, v) = if m(v) is [final, answer] then answer
-//│ @ctml-search calls=120 cuts=0
+//│ @ctml-search calls=117 cuts=0
 //│ startingWith: ∀α, β. (α → ⟨⊤, β⟩) → α → β
 
 /** Read the state without changing it. */
@@ -91,17 +91,17 @@ mmap(x => x + 1, set_("new"))(1) as [Str, Int]
 startingWith(set_("new"), 1) as Int
 startingWith(bind(incr, old => fetch), 1) as Int
 mif(retURN(true), retURN(1), retURN(2))("state") as [Str, Int]
-//│ @ctml-search calls=238 cuts=0
+//│ @ctml-search calls=234 cuts=0
 //│ ⟨Str, Int⟩
-//│ @ctml-search calls=82 cuts=0
+//│ @ctml-search calls=78 cuts=0
 //│ ⟨Str, Int⟩
-//│ @ctml-search calls=83 cuts=0
+//│ @ctml-search calls=81 cuts=0
 //│ ⟨Str, Int⟩
-//│ @ctml-search calls=52 cuts=0
+//│ @ctml-search calls=45 cuts=0
 //│ Int
-//│ @ctml-search calls=299 cuts=0
+//│ @ctml-search calls=286 cuts=0
 //│ Int
-//│ @ctml-search calls=171 cuts=0
+//│ @ctml-search calls=146 cuts=0
 //│ ⟨Str, Int⟩
 
 // Invalid inputs must retain the obligations of the supplied state computations.
@@ -118,7 +118,7 @@ incr("bad")
 
 :te
 bind(set_("new"), old => retURN(old + 1))("bad")
-//│ @ctml-search calls=85 cuts=0
+//│ @ctml-search calls=83 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -168,7 +168,7 @@ mif(retURN(1), retURN(1), retURN(2))(0)
 
 :te
 startingWith(set_("new"), 1) as Str
-//│ @ctml-search calls=51 cuts=0
+//│ @ctml-search calls=44 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
 //│ Typing error tree:
 //│   α ≤ Str
@@ -265,7 +265,7 @@ prod(LNil()).b as LNil
 //│ Node ∧ {a: Str}
 //│ @ctml-search calls=4 cuts=0
 //│ Node ∧ {a: Str}
-//│ @ctml-search calls=48 cuts=0
+//│ @ctml-search calls=47 cuts=0
 //│ LNil
 
 :te
@@ -323,9 +323,9 @@ fun newlyDefined(x, fx, f, y) = if x === y then fx else f(y)
 
 newlyDefined(1, "replacement", x => "default", 2) as Str
 newlyDefined(1, "replacement", x => x + 1, 2) as Str | Int
-//│ @ctml-search calls=43 cuts=0
+//│ @ctml-search calls=41 cuts=0
 //│ Str
-//│ @ctml-search calls=82 cuts=0
+//│ @ctml-search calls=73 cuts=0
 //│ Str ∨ Int
 
 :te
@@ -345,7 +345,7 @@ fun listEq(xs, ys) = if
   xs is LNil() and ys is LNil() then true
   xs is LCons(hx, tx) and ys is LCons(hy, ty) and (hx == hy) then listEq(tx, ty)
   else false
-//│ @ctml-search calls=20001 cuts=18
+//│ @ctml-search calls=20001 cuts=54
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -370,7 +370,7 @@ fun mmapl(f, aas) = if aas is
   LNil() then retURN(LNil())
   LCons(a, as_) then
     bind(f(a), b => bind(mmapl(f, as_), bs => retURN(LCons(b, bs))))
-//│ @ctml-search calls=20001 cuts=267
+//│ @ctml-search calls=20001 cuts=284
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -379,7 +379,7 @@ fun mmapr(f, xs) = if xs is
   LNil() then retURN(LNil())
   LCons(x, xs) then
     bind(mmapr(f, xs), ys => bind(f(x), y => retURN(LCons(y, ys))))
-//│ @ctml-search calls=20001 cuts=121
+//│ @ctml-search calls=20001 cuts=130
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -404,7 +404,7 @@ fun labelTree(t) =
   fun label(t) = if t is Node(x, xs) then
     bind(incr, n => bind(mmapl(label, xs), ts => retURN(Node([n, x], ts))))
   startingWith(label(t), 0)
-//│ @ctml-search calls=59 cuts=0
+//│ @ctml-search calls=55 cuts=0
 //│ ═══[TYPE ERROR] Variable 'mmapl' has no type.
 
 /** Emit graph entries in preorder, encoding each source triple as a nested pair. */
@@ -412,22 +412,22 @@ fun ltGraph(t) =
   fun labelOf(t) = if t is Node([n, x], xs) then n
   if t is Node([n, x], xs) then
     LCons([n, [x, map(labelOf, xs)]], concat(map(ltGraph, xs)))
-//│ @ctml-search calls=13579 cuts=0
+//│ @ctml-search calls=13550 cuts=0
 //│ ltGraph: ∀α, β, γ, δ, ε, ζ. {ζ ≥ ⟨α, ⟨β, ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y⟩⟩, ε ≤ ({b: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X)} ∧ {a: ⟨α, β⟩}) ∧ Node, γ ≤ ({b: ⊤} ∧ {a: ⟨δ, ⊤⟩}) ∧ Node} ⟹ (({b: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X)} ∧ {a: ⟨α, β⟩}) ∧ Node) → ((LCons ∧ {head: ⟨α, ⟨β, ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y⟩⟩}) ∧ {tail: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y})
 
 /** Report whether the label was visited, adding it to the state on the first visit. */
 fun visited(n) =
   bind(fetch, us => if inList(n, us) then retURN(true)
     else bind(set_(LCons(n, us)), _p => retURN(false)))
-//│ @ctml-search calls=3492 cuts=0
+//│ @ctml-search calls=3464 cuts=0
 //│ visited: ∀α, β, γ, δ, ε. {β ≥ (γ → γ → δ) → γ → δ, δ ≥ ⟨(LCons ∧ {head: α}) ∧ {tail: γ}, Bool⟩ ∨ ⟨γ, Bool⟩, γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, ε ≥ γ → δ, β ≤ (∀ζ. {ζ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X} ⟹ ζ → (∀η. (⊤ → ⟨(LCons ∧ {head: α}) ∧ {tail: ζ}, Bool⟩) ∨ (η → ⟨η, Bool⟩))) → ε} ⟹ α → ε
 
 // Check graph construction and visited-state tracking on concrete inputs.
 ltGraph(Node([1, "leaf"], LNil())) as LCons & {head: [Int, [Str, LNil | LCons]]}
 visited(1, LCons(2, LNil())) as [LNil | LCons, Bool]
-//│ @ctml-search calls=1789 cuts=0
+//│ @ctml-search calls=1787 cuts=0
 //│ LCons ∧ {head: ⟨Int, ⟨Str, LNil ∨ LCons⟩⟩}
-//│ @ctml-search calls=4259 cuts=5
+//│ @ctml-search calls=4195 cuts=5
 //│ ∀α, β, γ. {β ≤ LNil ∨ LCons, γ ≤ ⟨LNil ∨ LCons, Bool⟩, β ≥ (LCons ∧ {head: Int}) ∧ {tail: LNil}, α ≤ (∀δ. {δ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X} ⟹ δ → (∀ε. (⊤ → ⟨(LCons ∧ {head: Int}) ∧ {tail: δ}, Bool⟩) ∨ (ε → ⟨ε, Bool⟩))) → ((LCons ∧ {head: Int}) ∧ {tail: LNil}) → ⟨LNil ∨ LCons, Bool⟩, β ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, γ ≥ ⟨(LCons ∧ {head: Int}) ∧ {tail: β}, Bool⟩ ∨ ⟨β, Bool⟩, α ≥ (β → β → γ) → β → γ} ⟹ ⟨LNil ∨ LCons, Bool⟩
 
 :fixme // FIXME: foldr has no inferred type.
@@ -445,7 +445,7 @@ fun findCommon(ls) =
     then [r, LCons([n, [s, rcs]], lg)]
     else [x => newlyDefined(n, head(ms), r, x), lg]
   if foldr(sim, [x => x, LNil()], ls) is [a, b] then b else raiseError(ls.toString())
-//│ @ctml-search calls=119 cuts=0
+//│ @ctml-search calls=116 cuts=0
 //│ ═══[TYPE ERROR] Variable 'foldr' has no type.
 
 :fixme // FIXME: findCommon has no inferred type.
@@ -456,7 +456,7 @@ fun cse(t) = findCommon(ltGraph(labelTree(t)))
 
 /** Construct the example using successive left-fold results. */
 val example4 = prod(scanl(plus_, zerO, LCons(a, LCons(b, LCons(c, LCons(d, LNil()))))))
-//│ @ctml-search calls=12955 cuts=12
+//│ @ctml-search calls=12122 cuts=12
 //│ example4: ∀α, β, γ. {γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X, α ≥ (Node ∧ {a: Str}) ∧ {b: LNil}, γ ≥ (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: LNil}}}}, β ≥ ((Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: β}) ∧ {tail: (LCons ∧ {head: α}) ∧ {tail: LNil}}}) ∨ ((Node ∧ {a: Str}) ∧ {b: LNil})} ⟹ (Node ∧ {a: Str}) ∧ {b: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ((Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: β}) ∧ {tail: (LCons ∧ {head: α}) ∧ {tail: LNil}}}) ∨ ((Node ∧ {a: Str}) ∧ {b: LNil})}) ∧ {tail: Y})} ⟹ (LCons ∧ {head: ((Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: β}) ∧ {tail: (LCons ∧ {head: α}) ∧ {tail: LNil}}}) ∨ ((Node ∧ {a: Str}) ∧ {b: LNil})}) ∧ {tail: Y}}
 
 :fixme // FIXME: scanr has no inferred type.

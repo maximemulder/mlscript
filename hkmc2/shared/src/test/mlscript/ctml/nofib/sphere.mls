@@ -27,84 +27,84 @@ val infinity = 100000000.0
 fun vecadd(a1, a2) =
   if a1 is [x1, [y1, z1]] and a2 is [x2, [y2, z2]] then
     [numAdd(x1, x2), [numAdd(y1, y2), numAdd(z1, z2)]]
-//│ @ctml-search calls=631 cuts=0
+//│ @ctml-search calls=599 cuts=0
 //│ vecadd: ⟨Num, ⟨Num, Num⟩⟩ → ⟨Num, ⟨Num, Num⟩⟩ → ⟨Num, ⟨Num, Num⟩⟩
 
 /** Subtract the second vector componentwise. */
 fun vecsub(a1, a2) =
   if a1 is [x1, [y1, z1]] and a2 is [x2, [y2, z2]] then
     [numSub(x1, x2), [numSub(y1, y2), numSub(z1, z2)]]
-//│ @ctml-search calls=631 cuts=0
+//│ @ctml-search calls=599 cuts=0
 //│ vecsub: ⟨Num, ⟨Num, Num⟩⟩ → ⟨Num, ⟨Num, Num⟩⟩ → ⟨Num, ⟨Num, Num⟩⟩
 
 /** Multiply vectors componentwise. */
 fun vecmult(a1, a2) =
   if a1 is [x1, [y1, z1]] and a2 is [x2, [y2, z2]] then
     [numMul(x1, x2), [numMul(y1, y2), numMul(z1, z2)]]
-//│ @ctml-search calls=631 cuts=0
+//│ @ctml-search calls=599 cuts=0
 //│ vecmult: ⟨Num, ⟨Num, Num⟩⟩ → ⟨Num, ⟨Num, Num⟩⟩ → ⟨Num, ⟨Num, Num⟩⟩
 
 /** Add up a list of vectors from right to left. */
 fun vecsum(xs) = foldr(vecadd, [0.0, [0.0, 0.0]], xs)
-//│ @ctml-search calls=252 cuts=0
+//│ @ctml-search calls=249 cuts=0
 //│ vecsum: ∀α. {α ≤ ⟨Num, ⟨Num, Num⟩⟩} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → ⟨Num, ⟨Num, Num⟩⟩
 
 /** Return a unit vector and the input's length. */
 fun vecnorm(xyz) = if xyz is [x, [y, z]] then
   let len = numSqrt(numAdd(numAdd(numMul(x, x), numMul(y, y)), numMul(z, z)))
   [[numDiv(x, len), [numDiv(y, len), numDiv(z, len)]], len]
-//│ @ctml-search calls=424 cuts=0
+//│ @ctml-search calls=415 cuts=0
 //│ vecnorm: ⟨Num, ⟨Num, Num⟩⟩ → ⟨⟨Num, ⟨Num, Num⟩⟩, Num⟩
 
 /** Scale all three components by one factor. */
 fun vecscale(xyz, a) = if xyz is [x, [y, z]] then
   [numMul(a, x), [numMul(a, y), numMul(a, z)]]
-//│ @ctml-search calls=306 cuts=0
+//│ @ctml-search calls=297 cuts=0
 //│ vecscale: ⟨Num, ⟨Num, Num⟩⟩ → Num → ⟨Num, ⟨Num, Num⟩⟩
 
 /** Take the dot product of two vectors. */
 fun vecdot(a1, a2) = if a1 is [x1, [y1, z1]] and a2 is [x2, [y2, z2]] then
   numAdd(numAdd(numMul(x1, x2), numMul(y1, y2)), numMul(z1, z2))
-//│ @ctml-search calls=678 cuts=0
+//│ @ctml-search calls=646 cuts=0
 //│ vecdot: ⟨Num, ⟨Num, Num⟩⟩ → ⟨Num, ⟨Num, Num⟩⟩ → Num
 
 /** Take the cross product of two vectors. */
 fun veccross(a1, a2) = if a1 is [x1, [y1, z1]] and a2 is [x2, [y2, z2]] then
   [numSub(numMul(y1, z2), numMul(y2, z1)),
     [numSub(numMul(z1, x2), numMul(z2, x1)), numSub(numMul(x1, y2), numMul(x2, y1))]]
-//│ @ctml-search calls=707 cuts=0
+//│ @ctml-search calls=675 cuts=0
 //│ veccross: ⟨Num, ⟨Num, Num⟩⟩ → ⟨Num, ⟨Num, Num⟩⟩ → ⟨Num, ⟨Num, Num⟩⟩
 
 /** Apply the source signed component test for negligible intensity. */
 fun is_zerovector(v) = if v is [x, [y, z]] then
   numGt(epsilon, x) && numGt(epsilon, y) && numGt(epsilon, z)
-//│ @ctml-search calls=328 cuts=0
+//│ @ctml-search calls=322 cuts=0
 //│ is_zerovector: ⟨Num, ⟨Num, Num⟩⟩ → Bool
 
 /** A directional light with direction and colour. */
 data class Directional(x: Vec, y: Vec)
 /** A point light with position and colour. */
 data class Point(x: Vec, y: Vec)
-//│ @ctml-search calls=147 cuts=0
+//│ @ctml-search calls=145 cuts=0
 //│ Directional: ∀α, β. {β ≤ Vec, α ≤ Vec} ⟹ α → β → ((Directional ∧ {x: α}) ∧ {y: β})
-//│ @ctml-search calls=147 cuts=0
+//│ @ctml-search calls=145 cuts=0
 //│ Point: ∀γ, δ. {δ ≤ Vec, γ ≤ Vec} ⟹ γ → δ → ((Point ∧ {x: γ}) ∧ {y: δ})
 
 /** Return the position of a point light. */
 fun lightpos(p) = if p is Point(pos, _) then pos
-//│ @ctml-search calls=133 cuts=0
+//│ @ctml-search calls=118 cuts=0
 //│ lightpos: ∀α. (({x: α} ∧ Point) ∧ {y: ⊤}) → α
 
 /** Normalize a directional light's direction. */
 fun lightdir(d) = if d is Directional(dir, _) then fst(vecnorm(dir))
-//│ @ctml-search calls=114 cuts=0
+//│ @ctml-search calls=113 cuts=0
 //│ lightdir: (({x: ⟨Num, ⟨Num, Num⟩⟩} ∧ Directional) ∧ {y: ⊤}) → ⟨Num, ⟨Num, Num⟩⟩
 
 /** Return the colour of either light kind. */
 fun lightcolour(x) = if x is
   Directional(_, col) then col
   Point(_, col) then col
-//│ @ctml-search calls=491 cuts=0
+//│ @ctml-search calls=438 cuts=0
 //│ lightcolour: ∀α. ((({y: α} ∧ Directional) ∧ {x: ⊤}) ∨ (({y: α} ∧ Point) ∧ {x: ⊤})) → α
 
 /** An ambient lighting coefficient. */
@@ -157,7 +157,7 @@ fun ambientsurf(ss) =
     LCons(x, t) then
       if x is Ambient(s) then LCons(s, lscomp(t)) else lscomp(t)
   head(append(lscomp(ss), LCons([0.0, [0.0, 0.0]], LNil())))
-//│ @ctml-search calls=107 cuts=0
+//│ @ctml-search calls=106 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ.
 //│ Typing error tree:
 //│   ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ
@@ -180,7 +180,7 @@ fun diffusesurf(ss) =
     LCons(x, t) then
       if x is Diffuse(s) then LCons(s, lscomp(t)) else lscomp(t)
   head(append(lscomp(ss), LCons([0.0, [0.0, 0.0]], LNil())))
-//│ @ctml-search calls=107 cuts=0
+//│ @ctml-search calls=106 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ.
 //│ Typing error tree:
 //│   ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ
@@ -203,7 +203,7 @@ fun specularsurf(ss) =
     LCons(x, t) then
       if x is Specular(s) then LCons(s, lscomp(t)) else lscomp(t)
   head(append(lscomp(ss), LCons([0.0, [0.0, 0.0]], LNil())))
-//│ @ctml-search calls=107 cuts=0
+//│ @ctml-search calls=106 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ.
 //│ Typing error tree:
 //│   ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ
@@ -226,7 +226,7 @@ fun specpowsurf(ss) =
     LCons(x, t) then
       if x is Specpow(s) then LCons(s, lscomp(t)) else lscomp(t)
   head(append(lscomp(ss), LCons(8.0, LNil())))
-//│ @ctml-search calls=107 cuts=0
+//│ @ctml-search calls=106 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ.
 //│ Typing error tree:
 //│   ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ
@@ -249,7 +249,7 @@ fun reflectsurf(ss) =
     LCons(x, t) then
       if x is Reflect(s) then LCons(s, lscomp(t)) else lscomp(t)
   head(append(lscomp(ss), LCons(0.0, LNil())))
-//│ @ctml-search calls=107 cuts=0
+//│ @ctml-search calls=106 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ.
 //│ Typing error tree:
 //│   ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ
@@ -272,7 +272,7 @@ fun transmitsurf(ss) =
     LCons(x, t) then
       if x is Transmit(s) then LCons(s, lscomp(t)) else lscomp(t)
   head(append(lscomp(ss), LCons(0.0, LNil())))
-//│ @ctml-search calls=107 cuts=0
+//│ @ctml-search calls=106 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ.
 //│ Typing error tree:
 //│   ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ
@@ -295,7 +295,7 @@ fun refractsurf(ss) =
     LCons(x, t) then
       if x is Refract(s) then LCons(s, lscomp(t)) else lscomp(t)
   head(append(lscomp(ss), LCons(1.0, LNil())))
-//│ @ctml-search calls=107 cuts=0
+//│ @ctml-search calls=106 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ.
 //│ Typing error tree:
 //│   ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ
@@ -318,7 +318,7 @@ fun bodysurf(ss) =
     LCons(x, t) then
       if x is Body(s) then LCons(s, lscomp(t)) else lscomp(t)
   head(append(lscomp(ss), LCons([1.0, [1.0, 1.0]], LNil())))
-//│ @ctml-search calls=107 cuts=0
+//│ @ctml-search calls=106 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ.
 //│ Typing error tree:
 //│   ∀α. (({tail: ⊤} ∧ {head: α}) ∧ LCons) → α ≤ β → γ
@@ -339,7 +339,7 @@ data class Sphere(pos: Vec, radius: Num, surface: Surface)
 
 /** Return a sphere's surface specification. */
 fun spheresurf(s) = if s is Sphere(_, _, surf) then surf
-//│ @ctml-search calls=209 cuts=0
+//│ @ctml-search calls=182 cuts=0
 //│ spheresurf: ∀α. ((({surface: α} ∧ Sphere) ∧ {pos: ⊤}) ∧ {radius: ⊤}) → α
 
 /** The camera's target. */
@@ -373,7 +373,7 @@ val testspheres =
                 LCons(Sphere([0.0996195, [numSub(0.0, 0.371785), 0.544331]], 0.166667, s2),
                   LCons(Sphere([numSub(0.0, 0.172546), [numSub(0.0, 0.643951), 0.0]], 0.166667, s2),
                     LCons(Sphere([0.471405, [numSub(0.0, 0.471405), 0.0]], 0.166667, s2), LNil()))))))))))
-//│ @ctml-search calls=14265 cuts=0
+//│ @ctml-search calls=13887 cuts=0
 //│ testspheres: (LCons ∧ {head: ((Sphere ∧ {pos: ⟨Num, ⟨Num, Num⟩⟩}) ∧ {radius: Num}) ∧ {surface: (LCons ∧ {head: Ambient ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Diffuse ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specular ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specpow ∧ {v: Num}}) ∧ {tail: (LCons ∧ {head: Reflect ∧ {v: Num}}) ∧ {tail: LNil}}}}}}}) ∧ {tail: (LCons ∧ {head: ((Sphere ∧ {pos: ⟨Num, ⟨Num, Num⟩⟩}) ∧ {radius: Num}) ∧ {surface: (LCons ∧ {head: Ambient ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Diffuse ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specular ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specpow ∧ {v: Num}}) ∧ {tail: (LCons ∧ {head: Reflect ∧ {v: Num}}) ∧ {tail: LNil}}}}}}}) ∧ {tail: (LCons ∧ {head: ((Sphere ∧ {pos: ⟨Num, ⟨Num, Num⟩⟩}) ∧ {radius: Num}) ∧ {surface: (LCons ∧ {head: Ambient ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Diffuse ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specular ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specpow ∧ {v: Num}}) ∧ {tail: (LCons ∧ {head: Reflect ∧ {v: Num}}) ∧ {tail: LNil}}}}}}}) ∧ {tail: (LCons ∧ {head: ((Sphere ∧ {pos: ⟨Num, ⟨Num, Num⟩⟩}) ∧ {radius: Num}) ∧ {surface: (LCons ∧ {head: Ambient ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Diffuse ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specular ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specpow ∧ {v: Num}}) ∧ {tail: (LCons ∧ {head: Reflect ∧ {v: Num}}) ∧ {tail: LNil}}}}}}}) ∧ {tail: (LCons ∧ {head: ((Sphere ∧ {pos: ⟨Num, ⟨Num, Num⟩⟩}) ∧ {radius: Num}) ∧ {surface: (LCons ∧ {head: Ambient ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Diffuse ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specular ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specpow ∧ {v: Num}}) ∧ {tail: (LCons ∧ {head: Reflect ∧ {v: Num}}) ∧ {tail: LNil}}}}}}}) ∧ {tail: (LCons ∧ {head: ((Sphere ∧ {pos: ⟨Num, ⟨Num, Num⟩⟩}) ∧ {radius: Num}) ∧ {surface: (LCons ∧ {head: Ambient ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Diffuse ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specular ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specpow ∧ {v: Num}}) ∧ {tail: (LCons ∧ {head: Reflect ∧ {v: Num}}) ∧ {tail: LNil}}}}}}}) ∧ {tail: (LCons ∧ {head: ((Sphere ∧ {pos: ⟨Num, ⟨Num, Num⟩⟩}) ∧ {radius: Num}) ∧ {surface: (LCons ∧ {head: Ambient ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Diffuse ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specular ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specpow ∧ {v: Num}}) ∧ {tail: (LCons ∧ {head: Reflect ∧ {v: Num}}) ∧ {tail: LNil}}}}}}}) ∧ {tail: (LCons ∧ {head: ((Sphere ∧ {pos: ⟨Num, ⟨Num, Num⟩⟩}) ∧ {radius: Num}) ∧ {surface: (LCons ∧ {head: Ambient ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Diffuse ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specular ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specpow ∧ {v: Num}}) ∧ {tail: (LCons ∧ {head: Reflect ∧ {v: Num}}) ∧ {tail: LNil}}}}}}}) ∧ {tail: (LCons ∧ {head: ((Sphere ∧ {pos: ⟨Num, ⟨Num, Num⟩⟩}) ∧ {radius: Num}) ∧ {surface: (LCons ∧ {head: Ambient ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Diffuse ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specular ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specpow ∧ {v: Num}}) ∧ {tail: (LCons ∧ {head: Reflect ∧ {v: Num}}) ∧ {tail: LNil}}}}}}}) ∧ {tail: (LCons ∧ {head: ((Sphere ∧ {pos: ⟨Num, ⟨Num, Num⟩⟩}) ∧ {radius: Num}) ∧ {surface: (LCons ∧ {head: Ambient ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Diffuse ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specular ∧ {v: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: Specpow ∧ {v: Num}}) ∧ {tail: (LCons ∧ {head: Reflect ∧ {v: Num}}) ∧ {tail: LNil}}}}}}}) ∧ {tail: LNil}}}}}}}}}}
 
 /** The three point lights in source order. */
@@ -381,7 +381,7 @@ val testlights =
   LCons(Point([4.0, [3.0, 2.0]], [0.288675, [0.288675, 0.288675]]),
     LCons(Point([1.0, [numSub(0.0, 4.0), 4.0]], [0.288675, [0.288675, 0.288675]]),
       LCons(Point([numSub(0.0, 3.0), [1.0, 5.0]], [0.288675, [0.288675, 0.288675]]), LNil())))
-//│ @ctml-search calls=544 cuts=0
+//│ @ctml-search calls=541 cuts=0
 //│ testlights: (LCons ∧ {head: (Point ∧ {x: ⟨Num, ⟨Num, Num⟩⟩}) ∧ {y: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: (Point ∧ {x: ⟨Num, ⟨Num, Num⟩⟩}) ∧ {y: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: (LCons ∧ {head: (Point ∧ {x: ⟨Num, ⟨Num, Num⟩⟩}) ∧ {y: ⟨Num, ⟨Num, Num⟩⟩}}) ∧ {tail: LNil}}}
 
 /** The eye position. */
@@ -396,7 +396,7 @@ val background = [0.078, [0.361, 0.753]]
 /** Compute the surface normal at a point on a sphere. */
 fun spherenormal(pos, sp) = if sp is Sphere(spos, rad, _) then
   vecscale(vecsub(pos, spos), numDiv(1.0, rad))
-//│ @ctml-search calls=455 cuts=0
+//│ @ctml-search calls=431 cuts=0
 //│ spherenormal: ⟨Num, ⟨Num, Num⟩⟩ → ((({radius: Num} ∧ {pos: ⟨Num, ⟨Num, Num⟩⟩}) ∧ Sphere) ∧ {surface: ⊤}) → ⟨Num, ⟨Num, Num⟩⟩
 
 /** Convert an angle from degrees to radians. */
@@ -420,7 +420,7 @@ fun camparams(lookfrom, lookat, vup, fov, winsize) =
       let firstray = vecsub(initfirstray, vecadd(
         vecscale(scrnx, numMul(0.5, xwinsize)), vecscale(scrny, numMul(0.5, ywinsize))))
       [firstray, [scrnx, scrny]]
-//│ @ctml-search calls=927 cuts=0
+//│ @ctml-search calls=866 cuts=0
 //│ camparams: ⟨Num, ⟨Num, Num⟩⟩ → ⟨Num, ⟨Num, Num⟩⟩ → ⟨Num, ⟨Num, Num⟩⟩ → Num → Num → ⟨⟨Num, ⟨Num, Num⟩⟩, ⟨⟨Num, ⟨Num, Num⟩⟩, ⟨Num, ⟨Num, Num⟩⟩⟩⟩
 
 /** Find the nearest forward intersection with one sphere. */
@@ -436,7 +436,7 @@ fun sphereintersect(pos, dir, sp) = if sp is Sphere(spos, rad, _) then
     numGt(0.0, slo) then
       if numGt(0.0, shi) then [false, 0.0] else [true, shi]
     else [true, slo]
-//│ @ctml-search calls=997 cuts=0
+//│ @ctml-search calls=948 cuts=0
 //│ sphereintersect: ⟨Num, ⟨Num, Num⟩⟩ → ⟨Num, ⟨Num, Num⟩⟩ → ((({radius: Num} ∧ {pos: ⟨Num, ⟨Num, Num⟩⟩}) ∧ Sphere) ∧ {surface: ⊤}) → ⟨Bool, Num⟩
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -467,14 +467,14 @@ fun refractray(newindex, olddir, innorm) =
     let t = numSub(numMul(nr, k), numSqrt(disc))
     if numGt(0.0, disc) then [true, [0.0, [0.0, 0.0]]]
     else [false, vecadd(vecscale(norm, t), vecscale(olddir, nr))]
-//│ @ctml-search calls=783 cuts=0
+//│ @ctml-search calls=769 cuts=0
 //│ refractray: Num → ⟨Num, ⟨Num, Num⟩⟩ → ⟨Num, ⟨Num, Num⟩⟩ → ⟨Bool, ⟨Num, ⟨Num, Num⟩⟩⟩
 
 /** Compute the direction and distance from a point to a light. */
 fun lightdirection(l, pt) = if l is
   Directional(dir, _) then [fst(vecnorm(dir)), infinity]
   Point(pos, _) then vecnorm(vecsub(pos, pt))
-//│ @ctml-search calls=3359 cuts=14
+//│ @ctml-search calls=2357 cuts=14
 //│ lightdirection: ∀α, β. {β ≤ ¬({α ≤ ({x: ⟨Num, ⟨Num, Num⟩⟩} ∧ Directional) ∧ {y: ⊤}} ⟹ ⊥) ∨ ¬({α ≤ ({x: ⟨Num, ⟨Num, Num⟩⟩} ∧ Point) ∧ {y: ⊤}} ⟹ ¬⟨Num, ⟨Num, Num⟩⟩), α ≤ (({x: ⟨Num, ⟨Num, Num⟩⟩} ∧ Directional) ∧ {y: ⊤}) ∨ ¬({β ≤ ⟨Num, ⟨Num, Num⟩⟩} ⟹ ¬(({x: ⟨Num, ⟨Num, Num⟩⟩} ∧ Point) ∧ {y: ⊤}))} ⟹ α → β → (({α ≤ ({x: ⟨Num, ⟨Num, Num⟩⟩} ∧ Directional) ∧ {y: ⊤}} ⟹ ⟨⟨Num, ⟨Num, Num⟩⟩, Num⟩) ∧ ({β ≤ ⟨Num, ⟨Num, Num⟩⟩, α ≤ ({x: ⟨Num, ⟨Num, Num⟩⟩} ∧ Point) ∧ {y: ⊤}} ⟹ ⟨⟨Num, ⟨Num, Num⟩⟩, Num⟩))
 
 :fixme // FIXME: trace has no inferred type.
@@ -509,7 +509,7 @@ fun lightray(l, pos, norm, refl, surf) =
           let speccont = if numGt(0.0, cosalpha) then [0.0, [0.0, 0.0]]
             else vecmult(vecscale(spec, numPow(cosalpha, spow)), lcolour)
           vecadd(diffcont, speccont)
-//│ @ctml-search calls=336 cuts=0
+//│ @ctml-search calls=328 cuts=0
 //│ ═══[TYPE ERROR] Variable 'bodysurf' has no type.
 
 /** Shade a primary or secondary ray's hit. */
@@ -564,7 +564,7 @@ fun lightPath(task) = if task is
         else background
       if is_zerovector(newcontrib) then colour
       else vecadd(colour, vecmult(newcol, intens))
-//│ @ctml-search calls=323 cuts=0
+//│ @ctml-search calls=321 cuts=0
 //│ ═══[TYPE ERROR] Variable 'specularsurf' has no type.
 
 :fixme // FIXME: lightPath has no inferred type.
@@ -588,7 +588,7 @@ fun hash(param) =
     let rgb = bigIntAdd(rg, bigIntMul(u8(b), bigIntFrom(23)))
     bigIntAdd(rgb, bigIntMul(acc, bigIntFrom(61)))
   foldr(step, bigIntFrom(0), param)
-//│ @ctml-search calls=1166 cuts=0
+//│ @ctml-search calls=1132 cuts=0
 //│ hash: ∀α. {α ≤ ⟨Num, ⟨Num, Num⟩⟩} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → BigInt
 
 :fixme // FIXME: tracepixel has no inferred type.
@@ -643,18 +643,18 @@ hash(LCons([0.5, [0.25, 0.75]], LNil())) as BigInt
 //│ Num
 //│ @ctml-search calls=43 cuts=0
 //│ ⟨Vec, ⟨Vec, Vec⟩⟩
-//│ @ctml-search calls=445 cuts=0
+//│ @ctml-search calls=412 cuts=0
 //│ ⟨Bool, Num⟩
 //│ @ctml-search calls=25 cuts=0
 //│ ⟨Bool, Vec⟩
-//│ @ctml-search calls=819 cuts=0
+//│ @ctml-search calls=762 cuts=0
 //│ Surface
-//│ @ctml-search calls=139 cuts=0
+//│ @ctml-search calls=138 cuts=0
 //│ BigInt
 
 :te
 Point([1.0, [2.0, "blue"]], background)
-//│ @ctml-search calls=17 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {β ≤ Vec, α ≤ Vec} ⟹ α → β → ((Point ∧ {x: α}) ∧ {y: β}) ≤ ⟨Num, ⟨Num, Str⟩⟩ → γ.
 //│ Typing error tree:
 //│   ∀α, β. {β ≤ Vec, α ≤ Vec} ⟹ α → β → ((Point ∧ {x: α}) ∧ {y: β}) ≤ ⟨Num, ⟨Num, Str⟩⟩ → γ

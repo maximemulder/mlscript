@@ -44,6 +44,7 @@ extension (ctx: SubContext)
 
   /** Get all the asserted bounds of a type variable in a given typing direction. */
   def getAllVarBounds(var_ : TypeVar, dir: Direction): List[Type] =
+    ctx.trail.search.flatMap(_.activeReads).foreach(_.readBound(var_, dir, asserted = true))
     ctx
       .clauses
       .varAssertedBounds(var_)
@@ -61,7 +62,7 @@ extension (ctx: SubContext)
 
   /** Get the bound of a type variable in a given typing direction. */
   def getVarBound(var_ : TypeVar, dir: Direction): Type =
-    ctx.clauses.varBound(var_, dir) match
+    ctx.varBound(var_, dir) match
       case Some(type_) =>
         type_
       case None =>

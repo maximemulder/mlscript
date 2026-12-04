@@ -21,17 +21,17 @@ raiseError(1)
 // Forcing carries the result type through the handle, including a delayed tail.
 force(delay(() => 1)) as Int
 force(delay(() => "ready")) as Str
-//│ @ctml-search calls=49 cuts=0
+//│ @ctml-search calls=46 cuts=0
 //│ Int
-//│ @ctml-search calls=49 cuts=0
+//│ @ctml-search calls=46 cuts=0
 //│ Str
 
 val delayedCell = delay(() => LzCons(1, delay(() => LzNil())))
-//│ @ctml-search calls=134 cuts=0
+//│ @ctml-search calls=129 cuts=0
 //│ delayedCell: Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: Delayed ∧ {resume: Unit → LzNil}})}
 
 (if force(delayedCell) is LzCons(h, t) then [h, force(t)]) as [Int, LzNil]
-//│ @ctml-search calls=365 cuts=0
+//│ @ctml-search calls=340 cuts=0
 //│ ⟨Int, LzNil⟩
 
 :te
@@ -65,7 +65,7 @@ force(PlainThunk(() => 1))
 
 :te
 force(delay(() => "ready")) as Int
-//│ @ctml-search calls=39 cuts=0
+//│ @ctml-search calls=36 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
 //│ Typing error tree:
 //│   α ≤ Int
@@ -86,11 +86,11 @@ divideToNum(1, "bad")
 
 // Integer helpers accept negative, zero, and positive inputs.
 [abs(0 - 3), [abs(0), abs(3)]] as [Int, [Int, Int]]
-//│ @ctml-search calls=40 cuts=0
+//│ @ctml-search calls=38 cuts=0
 //│ ⟨Int, ⟨Int, Int⟩⟩
 
 [1 < 2, 2 <= 2] as [Bool, Bool]
-//│ @ctml-search calls=31 cuts=0
+//│ @ctml-search calls=30 cuts=0
 //│ ⟨Bool, Bool⟩
 
 :te
@@ -148,9 +148,9 @@ type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
 // Append composes with itself and preserves the input element types.
 append(LNil(), LCons(1, LNil())) as IntList
 append(LCons(1, LNil()), append(LCons(2, LNil()), LNil())) as IntList
-//│ @ctml-search calls=307 cuts=0
+//│ @ctml-search calls=305 cuts=0
 //│ IntList
-//│ @ctml-search calls=556 cuts=0
+//│ @ctml-search calls=551 cuts=0
 //│ IntList
 
 /** Result type for appending lists whose elements have different types. */
@@ -158,7 +158,7 @@ type IntOrStrList = [X restricts (LNil | (LCons & {head: Int | Str} & {tail: X})
 //│ IntOrStrList = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int ∨ Str}) ∧ {tail: X})} ⟹ X
 
 append(LCons(1, LNil()), LCons("text", LNil())) as IntOrStrList
-//│ @ctml-search calls=650 cuts=0
+//│ @ctml-search calls=646 cuts=0
 //│ IntOrStrList
 
 :te
@@ -213,7 +213,7 @@ append(LNil(), 1)
 
 :te
 append(LCons(1, LNil()), LCons("text", LNil())) as IntList
-//│ @ctml-search calls=282 cuts=0
+//│ @ctml-search calls=280 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntList.
 //│ Typing error tree:
 //│   α ≤ IntList
@@ -250,7 +250,7 @@ listLen(LNil()) as Int
 listLen(append(LCons(1, LNil()), LCons("text", LNil()))) as Int
 //│ @ctml-search calls=18 cuts=0
 //│ Int
-//│ @ctml-search calls=791 cuts=0
+//│ @ctml-search calls=789 cuts=0
 //│ Int
 
 :te
@@ -336,22 +336,22 @@ concat(LCons(LCons(1, LNil()), LCons(LNil(), LNil()))) as IntList
 transpose(LCons(LNil(), LCons(LCons(1, LNil()), LNil()))) as IntRows
 reverse(LCons("x", LCons("y", LNil()))) as StrList
 unlines(LCons(LCons("x", LNil()), LNil())) as StrList
-//│ @ctml-search calls=617 cuts=0
+//│ @ctml-search calls=610 cuts=0
 //│ IntList
-//│ @ctml-search calls=749 cuts=0
+//│ @ctml-search calls=742 cuts=0
 //│ IntRows
-//│ @ctml-search calls=366 cuts=0
+//│ @ctml-search calls=361 cuts=0
 //│ StrList
-//│ @ctml-search calls=247 cuts=0
+//│ @ctml-search calls=244 cuts=0
 //│ StrList
 
 foldr((x, acc) => stringOfInt(x) ++ acc, "", LCons(1, LNil())) as Str
 foldr1((a, b) => a + b, LCons(1, LCons(2, LNil()))) as Int
 mapLz(stringOfInt, delayedCell) as StrLz
 takeLzLz(1, delayedCell) as IntLz
-//│ @ctml-search calls=229 cuts=0
+//│ @ctml-search calls=201 cuts=0
 //│ Str
-//│ @ctml-search calls=355 cuts=0
+//│ @ctml-search calls=350 cuts=0
 //│ Int
 //│ @ctml-search calls=602 cuts=0
 //│ StrLz
@@ -361,14 +361,14 @@ takeLzLz(1, delayedCell) as IntLz
 /** Apply the callback to the second component of each pair and sum the results. */
 fun sumSeconds(f, xs) =
   foldr((p, acc) => if p is [_, b] then acc + f(b), 0, xs)
-//│ @ctml-search calls=530 cuts=0
+//│ @ctml-search calls=522 cuts=0
 //│ sumSeconds: ∀α, β. {α ≤ ⟨⊤, β⟩} ⟹ (β → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Int
 
 sumSeconds(x => x + 1, LCons(["unused", 4], LNil())) as Int
 sumSeconds(nofibStringLength, LCons([4, "four"], LNil())) as Int
-//│ @ctml-search calls=195 cuts=0
+//│ @ctml-search calls=194 cuts=0
 //│ Int
-//│ @ctml-search calls=181 cuts=0
+//│ @ctml-search calls=180 cuts=0
 //│ Int
 
 :te
@@ -652,7 +652,7 @@ takeLzLz(1, LNil())
 numDiv(numSub(0.0, numFromInt(1)), numSqrt(4.0)) as Num
 numGt(numMax(1.0, 2.0), 0.0) as Bool
 nofibCharCode("") as Int
-//│ @ctml-search calls=43 cuts=0
+//│ @ctml-search calls=42 cuts=0
 //│ Num
 //│ @ctml-search calls=29 cuts=0
 //│ Bool
@@ -677,16 +677,16 @@ nofibCharCode(false)
 
 /** Flatten rows with a trailing newline per row. */
 fun inferredUnlines(ls) = concat(map(x => append(x, LCons("\n", LNil())), ls))
-//│ @ctml-search calls=966 cuts=0
+//│ @ctml-search calls=963 cuts=0
 //│ inferredUnlines: ∀α, β, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β ∨ Str}) ∧ {tail: Y}), β ≥ Str, α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y
 
 inferredUnlines(LCons(LCons("a", LNil()), LCons(LCons("b", LNil()), LNil()))) as StrList
-//│ @ctml-search calls=861 cuts=0
+//│ @ctml-search calls=849 cuts=0
 //│ StrList
 
 :te
 inferredUnlines(LCons("a", LNil()))
-//│ @ctml-search calls=88 cuts=0
+//│ @ctml-search calls=87 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β ∨ Str}) ∧ {tail: Y}), β ≥ Str, α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y ≤ γ → δ.
 //│ Typing error tree:
 //│   ∀α, β, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β ∨ Str}) ∧ {tail: Y}), β ≥ Str, α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y ≤ γ → δ
@@ -708,14 +708,14 @@ inferredUnlines(LCons("a", LNil()))
 fun concat(ls) = if ls is
   LNil() then LNil()
   LCons(h, t) then append(h, concat(t))
-//│ @ctml-search calls=38431 cuts=2867
+//│ @ctml-search calls=36720 cuts=2867
 //│ concat: LNil → LNil
 
 concat as (LNil -> LNil)
 concat(LNil()) as LNil
 //│ @ctml-search calls=1 cuts=0
 //│ LNil → LNil
-//│ @ctml-search calls=15 cuts=0
+//│ @ctml-search calls=14 cuts=0
 //│ LNil
 
 :fixme // FIXME: Inference with trusted append rejects a nonempty list of lists.
@@ -748,24 +748,24 @@ concat(LCons(LCons(1, LNil()), LNil()))
 
 /** Copy the list produced by a callback, preserving its element type through the callback result. */
 fun copyFrom(produce, x) = map(a => a, produce(x))
-//│ @ctml-search calls=413 cuts=0
+//│ @ctml-search calls=410 cuts=0
 //│ copyFrom: ∀α, β, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ (α → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X)) → α → Y
 
 /** Use the same callback with the value supplied first. */
 fun copyFromValue(x, produce) = map(a => a, produce(x))
-//│ @ctml-search calls=481 cuts=0
+//│ @ctml-search calls=476 cuts=0
 //│ copyFromValue: ∀α, β, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ α → (α → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X)) → Y
 
 copyFrom(n => LCons(n, LNil()), 1) as IntList
 copyFromValue(1, n => LCons(n, LNil())) as IntList
-//│ @ctml-search calls=357 cuts=0
+//│ @ctml-search calls=345 cuts=0
 //│ IntList
-//│ @ctml-search calls=336 cuts=0
+//│ @ctml-search calls=334 cuts=0
 //│ IntList
 
 :te
 copyFrom(s => LCons(s, LNil()), "x") as IntList
-//│ @ctml-search calls=331 cuts=0
+//│ @ctml-search calls=321 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntList.
 //│ Typing error tree:
 //│   α ≤ IntList
@@ -810,11 +810,11 @@ map(x => x + 1, LNil()) as IntList
 //│ IntList
 
 map(x => x + 1, LCons(1, LCons(2, LNil()))) as IntList
-//│ @ctml-search calls=382 cuts=0
+//│ @ctml-search calls=378 cuts=0
 //│ IntList
 
 map(x => [x, true], LCons("hello", LNil())) as PairList
-//│ @ctml-search calls=335 cuts=0
+//│ @ctml-search calls=332 cuts=0
 //│ PairList
 
 // The producer and consumer are composed without explicit instantiation.
@@ -859,7 +859,7 @@ map(x => x + 1, LCons("bad", LNil()))
 
 :te
 map(x => x, 1)
-//│ @ctml-search calls=32 cuts=0
+//│ @ctml-search calls=29 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
 //│ Typing error tree:
 //│   α ≤ Int → β
@@ -879,7 +879,7 @@ map(abs, enumFromTo[IntList](0 - 2, 2)) as IntList
 
 // Mapping can compose through the declared recursive result contract.
 map(abs, map(x => x - 1, LCons(1, LNil()))) as IntList
-//│ @ctml-search calls=401 cuts=0
+//│ @ctml-search calls=400 cuts=0
 //│ IntList
 
 :te
@@ -919,7 +919,7 @@ map(x => x + 1, LCons(1, false))
 
 :te
 map(x => "bad", LCons(1, LNil())) as IntList
-//│ @ctml-search calls=204 cuts=0
+//│ @ctml-search calls=203 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntList.
 //│ Typing error tree:
 //│   α ≤ IntList
@@ -951,15 +951,15 @@ map(x => "bad", LCons(1, LNil())) as IntList
 
 // Take's manual contract retains element types for empty and nonempty inputs.
 take(0, LCons(1, LNil())) as IntList
-//│ @ctml-search calls=209 cuts=0
+//│ @ctml-search calls=207 cuts=0
 //│ IntList
 
 take(0 - 1, LNil()) as IntList
-//│ @ctml-search calls=109 cuts=0
+//│ @ctml-search calls=108 cuts=0
 //│ IntList
 
 take(3, LCons(1, LCons(2, LNil()))) as IntList
-//│ @ctml-search calls=372 cuts=0
+//│ @ctml-search calls=367 cuts=0
 //│ IntList
 
 :te
@@ -1008,7 +1008,7 @@ take(1, LCons(1, false))
 
 :te
 take(1, LCons("bad", LNil())) as IntList
-//│ @ctml-search calls=205 cuts=0
+//│ @ctml-search calls=204 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntList.
 //│ Typing error tree:
 //│   α ≤ IntList
@@ -1041,7 +1041,7 @@ take(1, LCons("bad", LNil())) as IntList
 
 // Filter's contract requires a Boolean predicate and preserves its input element type.
 filter(x => x <= 2, LCons(1, LCons(3, LNil()))) as IntList
-//│ @ctml-search calls=508 cuts=0
+//│ @ctml-search calls=502 cuts=0
 //│ IntList
 
 filter(x => x <= 2, LNil()) as IntList
@@ -1049,7 +1049,7 @@ filter(x => x <= 2, LNil()) as IntList
 //│ IntList
 
 map(x => x + 1, filter(x => x <= 2, take(2, LCons(1, LNil())))) as IntList
-//│ @ctml-search calls=574 cuts=0
+//│ @ctml-search calls=570 cuts=0
 //│ IntList
 
 :te
@@ -1099,7 +1099,7 @@ filter(x => x <= 2, LCons("bad", LNil()))
 
 :te
 filter(x => true, LCons("bad", LNil())) as IntList
-//│ @ctml-search calls=208 cuts=0
+//│ @ctml-search calls=207 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntList.
 //│ Typing error tree:
 //│   α ≤ IntList
@@ -1146,15 +1146,15 @@ take(10, enumFromTo(0, 10)) as IntList
 [intDiv(7, 0 - 3), intMod(7, 0 - 3)] as [Int, Int]
 [intDiv(0 - 7, 0 - 3), intMod(0 - 7, 0 - 3)] as [Int, Int]
 [intDiv(0 - 6, 3), intMod(0 - 6, 3)] as [Int, Int]
-//│ @ctml-search calls=31 cuts=0
+//│ @ctml-search calls=30 cuts=0
 //│ ⟨Int, Int⟩
-//│ @ctml-search calls=59 cuts=0
+//│ @ctml-search calls=58 cuts=0
 //│ ⟨Int, Int⟩
-//│ @ctml-search calls=59 cuts=0
+//│ @ctml-search calls=57 cuts=0
 //│ ⟨Int, Int⟩
-//│ @ctml-search calls=87 cuts=0
+//│ @ctml-search calls=85 cuts=0
 //│ ⟨Int, Int⟩
-//│ @ctml-search calls=59 cuts=0
+//│ @ctml-search calls=58 cuts=0
 //│ ⟨Int, Int⟩
 
 :te
@@ -1182,11 +1182,11 @@ null_(LCons(1, LNil())) as Bool
 null_(1) as Bool
 //│ @ctml-search calls=15 cuts=0
 //│ Bool
-//│ @ctml-search calls=108 cuts=0
+//│ @ctml-search calls=105 cuts=0
 //│ Str
-//│ @ctml-search calls=32 cuts=0
+//│ @ctml-search calls=31 cuts=0
 //│ Bool
-//│ @ctml-search calls=93 cuts=0
+//│ @ctml-search calls=92 cuts=0
 //│ Bool
 //│ @ctml-search calls=28 cuts=0
 //│ Bool
@@ -1205,7 +1205,7 @@ head(LNil())
 
 :te
 head(LCons("answer", LNil())) as Int
-//│ @ctml-search calls=65 cuts=0
+//│ @ctml-search calls=62 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
 //│ Typing error tree:
 //│   α ≤ Int
@@ -1227,14 +1227,14 @@ nofibStringToList(42)
 // A scan includes its seed even when the input list is empty. The state and element may differ.
 scanl((total, x) => total + x, 0, LNil()).head as Int
 scanl((text, x) => text ++ stringOfInt(x), "", LCons(1, LNil())).head as Str
-//│ @ctml-search calls=212 cuts=0
+//│ @ctml-search calls=159 cuts=0
 //│ Int
-//│ @ctml-search calls=303 cuts=0
+//│ @ctml-search calls=250 cuts=0
 //│ Str
 
 :te
 scanl((total, x) => total + x, 0, LCons("1", LNil()))
-//│ @ctml-search calls=103 cuts=0
+//│ @ctml-search calls=102 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
 //│ Typing error tree:
 //│   α ≤ β → γ
@@ -1270,7 +1270,7 @@ scanl((total, x) => total + x, 0, LCons("1", LNil()))
 // Atom's decimal arithmetic and conversion keep the Num and Str result types.
 numAdd(divideToNum(0 - 1, 1), numMul(0.02, 1.0)) as Num
 stringOfFloat(1.0) as Str
-//│ @ctml-search calls=57 cuts=0
+//│ @ctml-search calls=56 cuts=0
 //│ Num
 //│ @ctml-search calls=8 cuts=0
 //│ Str
@@ -1296,12 +1296,12 @@ takeLz(1, delayedCell) as IntList
 takeLz(0, delay(() => LzNil())) as IntList
 //│ @ctml-search calls=164 cuts=0
 //│ IntList
-//│ @ctml-search calls=395 cuts=0
+//│ @ctml-search calls=394 cuts=0
 //│ IntList
 
 :te
 takeLz(1, delay(() => LzCons(1, LNil())))
-//│ @ctml-search calls=242 cuts=0
+//│ @ctml-search calls=240 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀A. (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: A}) ∧ {tail: X}))}} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Y})} ⟹ Y) ≤ α → β.
 //│ Typing error tree:
 //│   ∀A. (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: A}) ∧ {tail: X}))}} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Y})} ⟹ Y) ≤ α → β
@@ -1337,7 +1337,7 @@ nofibListToString(LNil()) as Str
 nofibListToString(LCons("one", LCons("two", LNil()))) as Str
 //│ @ctml-search calls=18 cuts=0
 //│ Str
-//│ @ctml-search calls=226 cuts=0
+//│ @ctml-search calls=222 cuts=0
 //│ Str
 
 :te
@@ -1377,16 +1377,16 @@ nofibListToString(LCons(1, LNil()))
 foldl((n, x) => n + nofibStringLength(x), 0, LCons("one", LCons("two", LNil()))) as Int
 foldl((n, x) => n + x, 0, LNil()) as Int
 divMod(0 - 7, 3) as [Int, Int]
-//│ @ctml-search calls=346 cuts=0
+//│ @ctml-search calls=315 cuts=0
 //│ Int
-//│ @ctml-search calls=128 cuts=0
+//│ @ctml-search calls=100 cuts=0
 //│ Int
 //│ @ctml-search calls=29 cuts=0
 //│ ⟨Int, Int⟩
 
 :te
 foldl((n, x) => n + x, 0, LCons(1, LCons("invalid", LNil())))
-//│ @ctml-search calls=178 cuts=0
+//│ @ctml-search calls=177 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
 //│ Typing error tree:
 //│   α ≤ β → γ
@@ -1456,7 +1456,7 @@ type IntStream = [X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head
 break_(x => x < 3, LCons(4, LCons(2, LNil()))) as [IntList, IntList]
 leaveLz(0, delayedCell) as IntStream
 leaveLz(1, delayedCell) as IntStream
-//│ @ctml-search calls=665 cuts=0
+//│ @ctml-search calls=657 cuts=0
 //│ ⟨IntList, IntList⟩
 //│ @ctml-search calls=464 cuts=0
 //│ IntStream
@@ -1500,7 +1500,7 @@ break_(x => x < 3, LCons("bad", LNil()))
 
 :te
 leaveLz(1, delay(() => LzCons(1, LNil())))
-//│ @ctml-search calls=242 cuts=0
+//│ @ctml-search calls=240 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀A. (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: A}) ∧ {tail: X}))}} ⟹ X) → (∀Y. {Y ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: A}) ∧ {tail: Y}))}} ⟹ Y) ≤ α → β.
 //│ Typing error tree:
 //│   ∀A. (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: A}) ∧ {tail: X}))}} ⟹ X) → (∀Y. {Y ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: A}) ∧ {tail: Y}))}} ⟹ Y) ≤ α → β
@@ -1537,11 +1537,11 @@ inList("branch", LCons(1, LCons("branch", LNil()))) as Bool
 inList(1, LNil()) as Bool
 all(x => x < 4, LCons(1, LCons(2, LNil()))) as Bool
 all(x => x < 4, LNil()) as Bool
-//│ @ctml-search calls=212 cuts=0
+//│ @ctml-search calls=209 cuts=0
 //│ Bool
 //│ @ctml-search calls=25 cuts=0
 //│ Bool
-//│ @ctml-search calls=287 cuts=0
+//│ @ctml-search calls=283 cuts=0
 //│ Bool
 //│ @ctml-search calls=71 cuts=0
 //│ Bool
@@ -1628,7 +1628,7 @@ all(x => x + 1, LCons(1, LNil()))
 
 sum(LCons(1, LCons(2, LNil()))) as Int
 sum(LNil()) as Int
-//│ @ctml-search calls=226 cuts=0
+//│ @ctml-search calls=222 cuts=0
 //│ Int
 //│ @ctml-search calls=18 cuts=0
 //│ Int
@@ -1667,7 +1667,7 @@ sum(LCons("not an integer", LNil()))
 //│                         LNil ≤ ⊥
 
 tail(LCons("first", LCons(2, LNil()))) as (LCons & {head: Int} & {tail: LNil})
-//│ @ctml-search calls=237 cuts=0
+//│ @ctml-search calls=231 cuts=0
 //│ (LCons ∧ {head: Int}) ∧ {tail: LNil}
 
 :te
@@ -1694,17 +1694,17 @@ leaveWhile(x => x < 1, LNil()) as PreludeIntList
 splitAt(1, LCons(1, LCons(2, LNil()))) as [PreludeIntList, PreludeIntList]
 listEq(LCons(1, LNil()), LCons("one", LNil())) as Bool
 listEq(LNil(), LNil()) as Bool
-//│ @ctml-search calls=372 cuts=0
+//│ @ctml-search calls=367 cuts=0
 //│ PreludeIntList
-//│ @ctml-search calls=95 cuts=0
+//│ @ctml-search calls=94 cuts=0
 //│ PreludeIntList
-//│ @ctml-search calls=514 cuts=0
+//│ @ctml-search calls=509 cuts=0
 //│ PreludeStrList
 //│ @ctml-search calls=156 cuts=0
 //│ PreludeIntList
-//│ @ctml-search calls=1121 cuts=0
+//│ @ctml-search calls=1064 cuts=0
 //│ ⟨PreludeIntList, PreludeIntList⟩
-//│ @ctml-search calls=193 cuts=0
+//│ @ctml-search calls=191 cuts=0
 //│ Bool
 //│ @ctml-search calls=35 cuts=0
 //│ Bool
@@ -1791,9 +1791,9 @@ listEq(LNil(), LCons(1, 2))
 
 atIndex(0, LCons("first", LNil())) as Str
 atIndex(1, LCons(1, LCons(2, LNil()))) as Int
-//│ @ctml-search calls=128 cuts=0
+//│ @ctml-search calls=124 cuts=0
 //│ Str
-//│ @ctml-search calls=275 cuts=0
+//│ @ctml-search calls=270 cuts=0
 //│ Int
 
 :te
@@ -1841,9 +1841,9 @@ type PreludeLazyIntList =
 
 val preludeLazyEmpty = delay(() => LzNil())
 val preludeLazyOne = delay(() => LzCons(1, preludeLazyEmpty))
-//│ @ctml-search calls=21 cuts=0
+//│ @ctml-search calls=18 cuts=0
 //│ preludeLazyEmpty: Delayed ∧ {resume: Unit → LzNil}
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=89 cuts=0
 //│ preludeLazyOne: Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: Delayed ∧ {resume: Unit → LzNil}})}
 
 appendLzLz(preludeLazyEmpty, preludeLazyOne) as PreludeLazyIntList
@@ -1892,7 +1892,7 @@ fun atIndex(i, ls) = if ls is
   LCons(h, t) and
     i == 0 then h
     else atIndex(i - 1, t)
-//│ @ctml-search calls=726 cuts=0
+//│ @ctml-search calls=719 cuts=0
 //│ atIndex: ∀α, β. {β ≤ ({tail: β} ∧ {head: α}) ∧ LCons} ⟹ Int → (({tail: β} ∧ {head: α}) ∧ LCons) → α
 
 :fixme // FIXME: The inferred index traversal requires a self-recursive nonempty tail.
@@ -1926,13 +1926,13 @@ listLen(zip(LNil(), LCons("one", LNil()))) as Int
 zipWith((x, s) => stringOfInt(x) ++ s, LCons(1, LNil()), LCons("one", LNil())) as StrList
 maximumInt(LCons(1, LCons(2, LNil()))) as Int
 //│ IntStrPairs = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Str⟩}) ∧ {tail: X})} ⟹ X
-//│ @ctml-search calls=447 cuts=0
+//│ @ctml-search calls=443 cuts=0
 //│ IntStrPairs
-//│ @ctml-search calls=540 cuts=0
+//│ @ctml-search calls=539 cuts=0
 //│ Int
-//│ @ctml-search calls=472 cuts=0
+//│ @ctml-search calls=418 cuts=0
 //│ StrList
-//│ @ctml-search calls=234 cuts=0
+//│ @ctml-search calls=230 cuts=0
 //│ Int
 
 :te
@@ -1972,7 +1972,7 @@ zip(LNil(), LCons("one", false))
 
 :te
 zipWith((x, y) => x + y, LCons(1, LNil()), LCons("one", LNil()))
-//│ @ctml-search calls=170 cuts=0
+//│ @ctml-search calls=168 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
 //│ Typing error tree:
 //│   α ≤ β → γ
@@ -2062,7 +2062,7 @@ maximumInt(LCons(1, LCons("two", LNil())))
 //│                                   LNil ≤ ⊥
 
 filterLz(x => x < 2, delay(() => LzCons(1, delay(() => LzNil())))) as IntLz
-//│ @ctml-search calls=1324 cuts=0
+//│ @ctml-search calls=1322 cuts=0
 //│ IntLz
 
 :te
@@ -2077,7 +2077,7 @@ filterLz(x => x + 1, delay(() => LzCons(1, delay(() => LzNil()))))
 
 :te
 filterLz(x => x < 2, delay(() => LzCons(1, LzNil())))
-//│ @ctml-search calls=260 cuts=0
+//│ @ctml-search calls=258 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
 //│ Typing error tree:
 //│   α ≤ β → γ
@@ -2110,12 +2110,12 @@ filterLz(x => x < 2, delay(() => LzCons(1, LzNil())))
 //│                                 LzNil ≤ Delayed
 
 listEqBy((x, y) => stringOfInt(x) === y, LCons(1, LNil()), LCons("1", LNil())) as Bool
-//│ @ctml-search calls=338 cuts=0
+//│ @ctml-search calls=309 cuts=0
 //│ Bool
 
 :te
 listEqBy((x, y) => x + y, LCons(1, LNil()), LCons(2, LNil()))
-//│ @ctml-search calls=35 cuts=0
+//│ @ctml-search calls=34 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀A, B. (A → B → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → Bool ≤ (Int → Int → Int) → α.
 //│ Typing error tree:
 //│   ∀A, B. (A → B → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → Bool ≤ (Int → Int → Int) → α
@@ -2163,9 +2163,9 @@ renderStringLiteral(0)
 listLen(deleteBy((n, s) => n == nofibStringLength(s), 1,
   LCons("ab", LCons("x", LNil())))) as Int
 nofibListToString(nubBy((s, t) => s === t, LCons("x", LCons("x", LNil())))) as Str
-//│ @ctml-search calls=600 cuts=0
+//│ @ctml-search calls=537 cuts=0
 //│ Int
-//│ @ctml-search calls=527 cuts=0
+//│ @ctml-search calls=522 cuts=0
 //│ Str
 
 :te
@@ -2216,12 +2216,12 @@ nubBy((x, y) => 1, LCons(1, LNil()))
 
 ltList(LCons("x", LCons("z", LNil())), LCons("x", LCons("y", LNil())),
   strLt, (x, y) => strLt(y, x)) as Bool
-//│ @ctml-search calls=688 cuts=0
+//│ @ctml-search calls=672 cuts=0
 //│ Bool
 
 :te
 ltList(LCons(1, LNil()), LNil(), strLt, (x, y) => strLt(y, x))
-//│ @ctml-search calls=96 cuts=0
+//│ @ctml-search calls=95 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ (Str → Str → Bool) → β.
 //│ Typing error tree:
 //│   α ≤ (Str → Str → Bool) → β

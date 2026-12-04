@@ -15,6 +15,7 @@ extension (ctx: SubContext)
 
   /** Get the list of type variables that directly depend on another type variable in the clauses. */
   def getDependentVarsInner(var_ : TypeVar)(using cache: MutSet[(TypeVar, Direction)]): Set[TypeVar] =
+    ctx.trail.search.flatMap(_.activeReads).foreach(_.requireExactScope())
     ctx.clauses.reverse.iterator.flatMap(ctx.getDependentVarsInner(var_, _)).toSet
 
   /** Get the list of type variables that directly depend on another type variable in the clause. */

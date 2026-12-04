@@ -23,7 +23,7 @@ type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
 
 // Supply the result witness to test payload preservation independently of witness selection.
 forwarded[Int][IntList](LCons(1, LNil())) as IntList
-//│ @ctml-search calls=150 cuts=0
+//│ @ctml-search calls=149 cuts=0
 //│ IntList
 
 :te
@@ -61,7 +61,7 @@ forwarded[Int][IntList](LCons("bad", LNil()))
 
 /** Copy the list produced by a callback. Its element type flows through the result guard. */
 fun copyResult(x, produce) = copy(produce(x))
-//│ @ctml-search calls=421 cuts=0
+//│ @ctml-search calls=419 cuts=0
 //│ copyResult: ∀α, β, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ α → (α → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X)) → Y
 
 /** Supply the same arguments in callback-first order. */
@@ -71,9 +71,9 @@ fun copyResultFrom(produce, x) = copy(produce(x))
 
 copyResult(1, n => LCons(n, LNil())) as IntList
 copyResultFrom(n => LCons(n, LNil()), 1) as IntList
-//│ @ctml-search calls=336 cuts=0
+//│ @ctml-search calls=334 cuts=0
 //│ IntList
-//│ @ctml-search calls=357 cuts=0
+//│ @ctml-search calls=345 cuts=0
 //│ IntList
 
 :te

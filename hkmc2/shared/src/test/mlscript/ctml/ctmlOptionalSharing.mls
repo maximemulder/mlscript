@@ -7,7 +7,7 @@ type F
 // Sibling tuple components prove the same guard connection in one hypothesis scope.
 [([H[Int] <:< F[Int | Str]] => Str), ([H[Int] <:< F[Int | Str]] => Str)] <:<
   ([H[Int] <:< F[Int]] => [Str, Str])
-//│ @ctml-search calls=22 checks=8 fresh=0 infer=0 origins=0 groups=0 max-per-group=0 exact=0 abstract=0 cuts=0 max-clauses=29 max-goal-nodes=31 check-hits=4 stored=4
+//│ @ctml-search calls=20 checks=6 fresh=0 infer=0 origins=0 groups=0 max-per-group=0 exact=0 abstract=0 cuts=0 max-clauses=29 max-goal-nodes=31 check-hits=5 stored=3
 //│ OK
 
 :ctml-cfg ex-falso
@@ -40,5 +40,16 @@ type F
 :ctml-cfg share-optional-checks
 [[([H[Int] <:< F[Int | Str]] => Str), ([H[Int] <:< F[Int | Str]] => Str)], [Top, Top]] <:<
   ([H[Int] <:< F[Int]] => [[Str, Str], [(~{v: Int} | {v: Int | Str}), (~{v: Int} | {v: Int | Str})]])
-//│ @ctml-search calls=30 checks=10 fresh=0 infer=0 origins=0 groups=0 max-per-group=0 exact=0 abstract=0 cuts=0 max-clauses=29 max-goal-nodes=53 check-hits=5 stored=5
+//│ @ctml-search calls=28 checks=8 fresh=0 infer=0 origins=0 groups=0 max-per-group=0 exact=0 abstract=0 cuts=0 max-clauses=29 max-goal-nodes=53 check-hits=6 stored=4
+//│ OK
+
+// The guard proof recurs under a different trail. Both modes keep exact sharing enabled.
+:ctml-cfg no-replay-validated-checks
+([H[Int] <:< F[Int | Str]] => Str) <:< ([H[Int] <:< F[Int]] => Str)
+//│ @ctml-search calls=15 checks=8 fresh=0 infer=0 origins=0 groups=0 max-per-group=0 exact=0 abstract=0 cuts=0 max-clauses=29 max-goal-nodes=18
+//│ OK
+
+:ctml-cfg replay-validated-checks
+([H[Int] <:< F[Int | Str]] => Str) <:< ([H[Int] <:< F[Int]] => Str)
+//│ @ctml-search calls=13 checks=6 fresh=0 infer=0 origins=0 groups=0 max-per-group=0 exact=0 abstract=0 cuts=0 max-clauses=29 max-goal-nodes=18 check-hits=1 stored=3
 //│ OK

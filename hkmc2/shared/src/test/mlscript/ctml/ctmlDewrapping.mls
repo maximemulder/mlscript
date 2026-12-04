@@ -9,15 +9,15 @@ fun direct(a) = if a is Int then 1 else "s"
 //│ direct: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ α → β
 
 direct(1) as Int
-//│ @ctml-search calls=142 cuts=0
+//│ @ctml-search calls=106 cuts=0
 //│ Int
 
 direct("s") as Str
-//│ @ctml-search calls=143 cuts=0
+//│ @ctml-search calls=121 cuts=0
 //│ Str
 
 direct as (Int -> Int) & (Str -> Str)
-//│ @ctml-search calls=219 cuts=0
+//│ @ctml-search calls=217 cuts=0
 //│ (Int → Int) ∧ (Str → Str)
 
 :te
@@ -43,23 +43,23 @@ fun id(a) = a
 //│ id: ∀α. α → α
 
 fun computed(a) = if id(a) is Int then 1 else "s"
-//│ @ctml-search calls=387 cuts=0
+//│ @ctml-search calls=370 cuts=0
 //│ computed: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({α ≤ Int, β ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, β ≥ Str} ⟹ Int)} ⟹ α → β
 
 computed(1) as Int
-//│ @ctml-search calls=211 cuts=0
+//│ @ctml-search calls=200 cuts=0
 //│ Int
 
 computed("s") as Str
-//│ @ctml-search calls=204 cuts=0
+//│ @ctml-search calls=172 cuts=0
 //│ Str
 
 computed(true) as Str
-//│ @ctml-search calls=204 cuts=0
+//│ @ctml-search calls=173 cuts=0
 //│ Str
 
 computed as (Int -> Int) & (Str -> Str)
-//│ @ctml-search calls=395 cuts=0
+//│ @ctml-search calls=386 cuts=0
 //│ (Int → Int) ∧ (Str → Str)
 
 :te
@@ -106,7 +106,7 @@ if 1 is
 :ctml-cfg wrap-ucs-ifs
 
 if (1 as Int | Str) is Int then 1 else "s"
-//│ @ctml-search calls=1458 cuts=6
+//│ @ctml-search calls=1225 cuts=6
 //│ Int ∨ Str
 
 :ctml-cfg dewrap-ucs-ifs
@@ -116,20 +116,20 @@ if (1 as Int | Str) is Int then 1 else "s"
 fun multi(a) = if id(a) is
   Int then 1
   Str then "s"
-//│ @ctml-search calls=794 cuts=0
+//│ @ctml-search calls=714 cuts=0
 //│ multi: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ Str} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ ¬Str)} ⟹ α → β
 
 multi(1) as Int
-//│ @ctml-search calls=151 cuts=0
+//│ @ctml-search calls=111 cuts=0
 //│ Int
 
 multi("s") as Str
-//│ @ctml-search calls=145 cuts=0
+//│ @ctml-search calls=121 cuts=0
 //│ Str
 
 :te
 multi(true)
-//│ @ctml-search calls=42 cuts=0
+//│ @ctml-search calls=40 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ Str} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ ¬Str)} ⟹ α → β ≤ Bool → γ.
 //│ Typing error tree:
 //│   ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ Str} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ ¬Str)} ⟹ α → β ≤ Bool → γ
@@ -145,7 +145,7 @@ multi(true)
 // Shadowing in a branch remains local when an ascribed variable scrutinee is substituted.
 
 fun shadow(a) = if (a as Int) is Int then (a => a)("s")
-//│ @ctml-search calls=21 cuts=0
+//│ @ctml-search calls=20 cuts=0
 //│ shadow: Int → Str
 
 shadow(1) as Str
@@ -155,15 +155,15 @@ shadow(1) as Str
 // A lambda application supplied by the user keeps its own inference boundary.
 
 fun explicit(a) = (u => (if a is Int then 1 else "s"))(unit)
-//│ @ctml-search calls=386 cuts=0
+//│ @ctml-search calls=385 cuts=0
 //│ explicit: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ α → β
 
 explicit(1) as Int
-//│ @ctml-search calls=142 cuts=0
+//│ @ctml-search calls=106 cuts=0
 //│ Int
 
 explicit("s") as Str
-//│ @ctml-search calls=143 cuts=0
+//│ @ctml-search calls=121 cuts=0
 //│ Str
 
 // An ordinary source let preserves its binding, independently of conditional de-wrapping.
@@ -171,15 +171,15 @@ explicit("s") as Str
 fun sourceLet(a) =
   let x = id(a)
   if x is Int then 1 else "s"
-//│ @ctml-search calls=597 cuts=0
+//│ @ctml-search calls=554 cuts=0
 //│ sourceLet: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ α → β
 
 sourceLet(1) as Int
-//│ @ctml-search calls=142 cuts=0
+//│ @ctml-search calls=106 cuts=0
 //│ Int
 
 sourceLet("s") as Str
-//│ @ctml-search calls=143 cuts=0
+//│ @ctml-search calls=121 cuts=0
 //│ Str
 
 // Traces distinguish direct UCS scrutinees from computations whose bindings must be retained.

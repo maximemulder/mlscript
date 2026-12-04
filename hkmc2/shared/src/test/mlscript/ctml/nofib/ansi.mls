@@ -15,12 +15,12 @@ val cls = nofibStringToList("L")
 fun goto(x, y) = LCons("E", LCons("[",
   append(nofibStringToList(stringOfFloat(y)),
     LCons(";", append(nofibStringToList(stringOfFloat(x)), LCons("H", LNil()))))))
-//│ @ctml-search calls=2379 cuts=0
+//│ @ctml-search calls=2377 cuts=0
 //│ goto: Num → Num → ((LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z}})
 
 /** Prefix text with a cursor position. */
 fun at(pos, s) = if pos is [x, y] then append(goto(x, y), s)
-//│ @ctml-search calls=888 cuts=0
+//│ @ctml-search calls=881 cuts=0
 //│ at: ∀α, Z. {α ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z})} ⟹ ⟨Num, Num⟩ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Y})} ⟹ Y) → Z
 
 /** Enclose text in the source highlight controls. */
@@ -37,23 +37,23 @@ fun endInput(_) = nofibStringToList("")
 fun readChar(eof, consume, cs) = if cs is
   LNil() then eof(LNil())
   LCons(c, rest) then consume(c, rest)
-//│ @ctml-search calls=4315 cuts=12
+//│ @ctml-search calls=3299 cuts=12
 //│ readChar: ∀α, β, γ, δ, ε, ζ. {α ≤ ¬({γ ≤ LNil} ⟹ ¬(LNil → δ)) ∨ ¬({β ≤ ε → ζ → δ, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ⊥), γ ≤ ¬({α ≤ LNil → δ} ⟹ ¬LNil) ∨ ¬({β ≤ ε → ζ → δ} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LCons)), β ≤ ¬({α ≤ LNil → δ, γ ≤ LNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ¬(ε → ζ → δ))} ⟹ α → β → γ → δ
 
 /** Read one character without consuming it. */
 fun peekChar(eof, consume, cs) = if cs is
   LNil() then eof(LNil())
   LCons(c, rest) then consume(c, LCons(c, rest))
-//│ @ctml-search calls=4748 cuts=13
+//│ @ctml-search calls=3637 cuts=13
 //│ peekChar: ∀α, β, γ, δ, ε, ζ. {α ≤ ¬({γ ≤ LNil} ⟹ ¬(LNil → δ)) ∨ ¬({β ≤ ε → ((LCons ∧ {head: ε}) ∧ {tail: ζ}) → δ, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ⊥), γ ≤ ¬({α ≤ LNil → δ} ⟹ ¬LNil) ∨ ¬({β ≤ ε → ((LCons ∧ {head: ε}) ∧ {tail: ζ}) → δ} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LCons)), β ≤ ¬({α ≤ LNil → δ, γ ≤ LNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ¬(ε → ((LCons ∧ {head: ε}) ∧ {tail: ζ}) → δ))} ⟹ α → β → γ → δ
 
 readChar(_ => "EOF", (c, _) => c, LNil()) as Str
-//│ @ctml-search calls=19936 cuts=21
+//│ @ctml-search calls=14932 cuts=21
 //│ Str
 
 :te
 readChar(_ => "EOF", (c, _) => c, LNil()) as Int
-//│ @ctml-search calls=10475 cuts=0
+//│ @ctml-search calls=8276 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
 //│ Typing error tree:
 //│   α ≤ Int
@@ -91,7 +91,7 @@ fun unreadChar(c, prog, cs) = prog(LCons(c, cs))
 //│ unreadChar: ∀α, β, γ. α → (((LCons ∧ {head: α}) ∧ {tail: β}) → γ) → β → γ
 
 unreadChar("x", head, LNil()) as Str
-//│ @ctml-search calls=326 cuts=0
+//│ @ctml-search calls=320 cuts=0
 //│ Str
 
 /** Emit a character before the continuation's display suffix. */
@@ -105,7 +105,7 @@ fun writeString(s, prog, cs) = append(s, prog(cs))
 //│ writeString: ∀α, β, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X) → (α → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y)) → α → Z
 
 writeString(LNil(), _ => LNil(), LNil()) as LNil
-//│ @ctml-search calls=93 cuts=0
+//│ @ctml-search calls=84 cuts=0
 //│ LNil
 
 type StrList = [X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X
@@ -113,15 +113,15 @@ type StrList = [X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X
 
 writeString(LCons("x", LNil()), _ => LNil(), LNil()) as StrList
 writeString(LNil(), x => LCons(x, LNil()), "y") as StrList
-//│ @ctml-search calls=302 cuts=0
+//│ @ctml-search calls=273 cuts=0
 //│ StrList
-//│ @ctml-search calls=419 cuts=0
+//│ @ctml-search calls=375 cuts=0
 //│ StrList
 
 // The declared append result includes the empty list for every input.
 :te
 writeString(LCons("x", LNil()), _ => LNil(), LNil()) as LCons
-//│ @ctml-search calls=118 cuts=0
+//│ @ctml-search calls=117 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ LCons.
 //│ Typing error tree:
 //│   α ≤ LCons
@@ -133,27 +133,27 @@ writeString(LCons("x", LNil()), _ => LNil(), LNil()) as LCons
 
 /** Concatenate display fragments and then emit the continuation's suffix. */
 fun writes(ss, a, b) = writeString(concat(ss), a, b)
-//│ @ctml-search calls=1221 cuts=0
+//│ @ctml-search calls=1216 cuts=0
 //│ writes: ∀α, β, γ, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z}), γ ≥ β} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: R})} ⟹ R}) ∧ {tail: X})} ⟹ X) → (α → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y)) → α → Z
 
 /** Emit the source bell code. */
 fun ringBell(prog, cs) = writeChar("B", prog, cs)
-//│ @ctml-search calls=138 cuts=0
+//│ @ctml-search calls=127 cuts=0
 //│ ringBell: ∀α, β. (α → β) → α → ((LCons ∧ {head: Str}) ∧ {tail: β})
 
 /** Emit the clear-screen code. */
 fun clearScreen(a, b) = writeString(cls, a, b)
-//│ @ctml-search calls=3303 cuts=0
+//│ @ctml-search calls=3297 cuts=0
 //│ clearScreen: ∀α, β, γ, Z, δ. {γ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z}), δ ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: δ})} ⟹ (α → ((∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y) ∧ (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y))) → α → (Z ∨ δ)
 
 /** Build a continuation that emits text at a position. */
 fun writeAt(pos, s, a) = if pos is [x, y] then p => writeString(append(goto(x, y), s), a, p)
-//│ @ctml-search calls=1807 cuts=0
+//│ @ctml-search calls=1802 cuts=0
 //│ writeAt: ∀α, β, γ, δ. {γ ≥ Str, δ ≥ γ} ⟹ ⟨α, Num⟩ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y) → (β → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y)) → ({α ≤ Num} ⟹ β → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Z})} ⟹ Z))
 
 /** Build a continuation that moves the cursor. */
 fun moveTo(pos, a) = if pos is [x, y] then p => writeString(goto(x, y), a, p)
-//│ @ctml-search calls=1124 cuts=0
+//│ @ctml-search calls=1121 cuts=0
 //│ moveTo: ∀α, β, γ. {γ ≥ Str} ⟹ ⟨α, Num⟩ → (β → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y)) → ({α ≤ Num} ⟹ β → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z})} ⟹ Z))
 
 ringBell(_ => LNil(), LNil()) as (LCons & {head: Str} & {tail: LNil})
@@ -200,7 +200,7 @@ fun edit(task) = if task is
         writeChar(c, edit(ReadInput(n + 1, LCons(c, s), limit, consume)), rest)
       else ringBell(edit(ReadInput(n, s, limit, consume)), rest)
     readChar(eof, consumeChar, input)
-//│ @ctml-search calls=4153 cuts=0
+//│ @ctml-search calls=4092 cuts=0
 //│ ═══[TYPE ERROR] Variable 'returnn' has no type.
 
 :fixme // FIXME: edit has no inferred type.
@@ -219,11 +219,11 @@ fun promptReadAt(pos, width, prompt, consume) = if pos is [x, y] then
 
 /** Center the reply with the source's fractional division of the character count. */
 fun replyColumn(reply) = numSub(40.0, divideToNum(listLen(reply), 2))
-//│ @ctml-search calls=113 cuts=0
+//│ @ctml-search calls=111 cuts=0
 //│ replyColumn: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Num
 
 replyColumn(LCons("x", LNil())) as Num
-//│ @ctml-search calls=97 cuts=0
+//│ @ctml-search calls=96 cuts=0
 //│ Num
 
 :te
@@ -288,7 +288,7 @@ fun program(input) = writes(
   ), x),
   input
 )
-//│ @ctml-search calls=4198 cuts=0
+//│ @ctml-search calls=4155 cuts=0
 //│ ═══[TYPE ERROR] Variable 'pressAnyKey' has no type.
 
 :fixme // FIXME: program has no inferred type.

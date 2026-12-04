@@ -157,7 +157,7 @@ fun store_inputs(label_inputs, state) = if state is
         else lscomp(t)
     head(lscomp(label_inputs))
   else state
-//│ @ctml-search calls=77 cuts=0
+//│ @ctml-search calls=64 cuts=0
 //│ ═══[TYPE ERROR] Variable 'update_outports' has no type.
 
 :fixme // FIXME: PS has no inferred type.
@@ -173,7 +173,7 @@ fun put(xs) = if
   xs is LCons(x, LNil()) then Cell(x)
   splitAt(intDiv(listLen(xs), 2), xs) is [fstHalf, sndHalf] then
     Node(TreeUnit(), put(fstHalf), put(sndHalf))
-//│ @ctml-search calls=201591 cuts=4388
+//│ @ctml-search calls=186669 cuts=4388
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: a repeated flexible goal has no matching bound
 
 // The previous inferred singleton contract checks against the same recursive body.
@@ -185,7 +185,7 @@ val putSingleton = fix[SingletonPut](put => xs => if
   xs is LCons(x, LNil()) then Cell(x)
   splitAt(intDiv(listLen(xs), 2), xs) is [fstHalf, sndHalf] then
     Node(TreeUnit(), put(fstHalf), put(sndHalf)))
-//│ @ctml-search calls=45107 cuts=70
+//│ @ctml-search calls=43407 cuts=70
 //│ putSingleton: SingletonPut
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -255,12 +255,12 @@ fun scanlr(f, g, lu, ru, xs) =
 
 /** Step until the current value satisfies the predicate. */
 fun until(p, f, x) = if p(x) then x else until(p, f, f(x))
-//│ @ctml-search calls=330 cuts=0
+//│ @ctml-search calls=329 cuts=0
 //│ until: ∀α. (α → Bool) → (α → α) → α → α
 
 /** Find the first power of two at least as large as x. */
 fun nearest_power_of_two(x) = until(a => x <= a, a => a * 2, 1)
-//│ @ctml-search calls=74 cuts=0
+//│ @ctml-search calls=73 cuts=0
 //│ nearest_power_of_two: Int → Int
 
 :fixme // FIXME: PS has no inferred type.
@@ -283,38 +283,38 @@ fun pad_circuit(circuit) = if circuit is [size, [ins, [outs, states]]] then
   let p2 = nearest_power_of_two(size)
   let states_ = appendNlLz(states, replicateLz(p2, emptyState))
   [p2, [ins, [outs, takeLz(p2, states_)]]]
-//│ @ctml-search calls=101 cuts=0
+//│ @ctml-search calls=99 cuts=0
 //│ ═══[TYPE ERROR] Variable 'appendNlLz' has no type.
 
 /** Test the singleton high signal by its tag. */
 fun isHigh(x) = if x is T() then true else false
-//│ @ctml-search calls=190 cuts=0
+//│ @ctml-search calls=175 cuts=0
 //│ isHigh: ∀α. α → (({α ≤ T} ⟹ Bool) ∧ ({α ≤ ¬T} ⟹ Bool))
 
 /** Invert a signal. */
 fun inv(x) = if isHigh(x) then F() else T()
-//│ @ctml-search calls=384 cuts=0
+//│ @ctml-search calls=378 cuts=0
 //│ inv: ∀α. {α ≤ ¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T)} ⟹ α → (T ∨ F)
 
 /** Return high when both signals are high. */
 fun and2(x, y) = if isHigh(x) && isHigh(y) then T() else F()
-//│ @ctml-search calls=975 cuts=0
+//│ @ctml-search calls=960 cuts=0
 //│ and2: ∀α, β. {β ≤ ¬({β ≤ T} ⟹ ¬T) ∨ ¬({β ≤ ¬T} ⟹ T), α ≤ ¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T)} ⟹ α → β → (F ∨ T)
 
 /** Return high when either signal is high. */
 fun or2(x, y) = if isHigh(x) || isHigh(y) then T() else F()
-//│ @ctml-search calls=975 cuts=0
+//│ @ctml-search calls=960 cuts=0
 //│ or2: ∀α, β. {β ≤ ¬({β ≤ T} ⟹ ¬T) ∨ ¬({β ≤ ¬T} ⟹ T), α ≤ ¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T)} ⟹ α → β → (F ∨ T)
 
 /** Compare the singleton low signal by its tag. */
 fun isLow(x) = if x is F() then true else false
-//│ @ctml-search calls=190 cuts=0
+//│ @ctml-search calls=175 cuts=0
 //│ isLow: ∀α. α → (({α ≤ F} ⟹ Bool) ∧ ({α ≤ ¬F} ⟹ Bool))
 
 /** Preserve the source equality test, with singleton signal equality represented by tags. */
 fun xor(x, y) =
   if (isHigh(x) && isHigh(y)) || (isLow(x) && isLow(y)) || (x === y) then T() else F()
-//│ @ctml-search calls=4739 cuts=0
+//│ @ctml-search calls=4155 cuts=0
 //│ xor: ∀α, β. {β ≤ (¬({β ≤ F} ⟹ ¬F) ∨ ¬({β ≤ ¬F} ⟹ F)) ∧ (¬({β ≤ T} ⟹ ¬T) ∨ ¬({β ≤ ¬T} ⟹ T)), α ≤ (¬({α ≤ F} ⟹ ¬F) ∨ ¬({α ≤ ¬F} ⟹ F)) ∧ (¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T))} ⟹ α → β → (F ∨ T)
 
 /** A padding packet with no requests and span one. */
@@ -327,7 +327,7 @@ fun send_right(a, b) = if
   a is [ia, [sa, [ma, [qla, [dla, [qra, [dra, ea]]]]]]] and b is [ib, [sb, [mb, [qlb, [dlb, [qrb, [drb, eb]]]]]]] then
     if qra && (eb < dra) then [ia, [sa, [ma, [qla, [dla, [qra, [dra - eb, ea + eb]]]]]]]
     else [ib, [sb, [mb, [qlb, [dlb, [qrb, [drb, ea + eb]]]]]]]
-//│ @ctml-search calls=17869 cuts=0
+//│ @ctml-search calls=17723 cuts=0
 //│ send_right: ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ζ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩)
 
 /** Send the right packet leftward if its request spans the left packet. */
@@ -335,7 +335,7 @@ fun send_left(a, b) = if
   a is [ia, [sa, [ma, [qla, [dla, [qra, [dra, ea]]]]]]] and b is [ib, [sb, [mb, [qlb, [dlb, [qrb, [drb, eb]]]]]]] then
     if qlb && (ea < dlb) then [ib, [sb, [mb, [qlb, [dlb - ea, [qrb, [drb, ea + eb]]]]]]]
     else [ia, [sa, [ma, [qla, [dla, [qra, [dra, ea + eb]]]]]]]
-//│ @ctml-search calls=17800 cuts=0
+//│ @ctml-search calls=17653 cuts=0
 //│ send_left: ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {λ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨η, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨Int, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨Int, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨η, Int⟩⟩⟩⟩⟩⟩⟩)
 
 :fixme // FIXME: scanlr has no inferred type.
@@ -392,7 +392,7 @@ fun apply_component(comp, signals) = if comp is
   Or2() and signals is LCons(x, LCons(y, LNil())) then Some(or2(x, y))
   Xor() and signals is LCons(x, LCons(y, LNil())) then Some(xor(x, y))
   None_() then None()
-//│ @ctml-search calls=20001 cuts=22
+//│ @ctml-search calls=20001 cuts=24
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: update_outports has no inferred type.
@@ -483,18 +483,18 @@ fun compare_and_update(ipm, pid_port_m) = if
   ipm is [i, [p, m_]] and pid_port_m is [pid_, [port, m]] then
     if eqTup2([i, p], [pid_, port]) then [pid_, [port, m_]]
     else [pid_, [port, m]]
-//│ @ctml-search calls=752 cuts=0
+//│ @ctml-search calls=696 cuts=0
 //│ compare_and_update: ∀α, β, γ, δ. ⟨⊤, ⟨⊤, α⟩⟩ → ⟨β, ⟨γ, δ⟩⟩ → (⟨β, ⟨γ, α⟩⟩ ∨ ⟨β, ⟨γ, δ⟩⟩)
 
 /** Deliver a packet's signal to the matching input ports. */
 fun up_i(ipm, ins) = if ipm is [i, [p, [m, [_, [_, [_, [_, _]]]]]]] then
   map(x => compare_and_update([i, [p, m]], x), ins)
-//│ @ctml-search calls=1168 cuts=0
+//│ @ctml-search calls=1162 cuts=0
 //│ up_i: ∀α, β, γ, δ, ε, Y. {β ≤ ⟨γ, ⟨δ, ε⟩⟩, Y ≥ LNil ∨ ((LCons ∧ {head: ⟨γ, ⟨δ, α⟩⟩ ∨ ⟨γ, ⟨δ, ε⟩⟩}) ∧ {tail: Y})} ⟹ ⟨⊤, ⟨⊤, ⟨α, ⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⊤⟩⟩⟩⟩⟩⟩⟩ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X) → Y
 
 /** Deliver the packet from the right first, then the packet from the left. */
 fun update_i(lr, ins) = if lr is [l, r] then up_i(l, up_i(r, ins))
-//│ @ctml-search calls=1753 cuts=0
+//│ @ctml-search calls=1740 cuts=0
 //│ update_i: ∀α, β, γ, δ, ε, ζ, Y. {γ ≤ ⟨δ, ⟨ε, ζ⟩⟩, Y ≥ LNil ∨ ((LCons ∧ {head: ⟨δ, ⟨ε, α⟩⟩ ∨ ⟨δ, ⟨ε, ζ ∨ β⟩⟩}) ∧ {tail: Y})} ⟹ ⟨⟨⊤, ⟨⊤, ⟨α, ⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⊤⟩⟩⟩⟩⟩⟩⟩, ⟨⊤, ⟨⊤, ⟨β, ⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⊤⟩⟩⟩⟩⟩⟩⟩⟩ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) → Y
 
 /** Clear the output's right request when the packet from the left is done. */
@@ -502,7 +502,7 @@ fun check_left(a, b) = if
   a is [pid_, [port, [pm, [pql, [pdl, [pqr, [pdr, e]]]]]]] and b is [p, [m, [ql, [dl, [qr, dr]]]]] then
     if pqr && (0 < pdr) then [p, [m, [ql, [dl, [qr, dr]]]]]
     else [p, [m, [ql, [dl, [false, dr]]]]]
-//│ @ctml-search calls=7533 cuts=0
+//│ @ctml-search calls=7401 cuts=0
 //│ check_left: ∀α, β, γ, δ, ε, ζ. ⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⟨Bool, ⟨Int, ⊤⟩⟩⟩⟩⟩⟩⟩ → ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩ ∨ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨Bool, ζ⟩⟩⟩⟩⟩)
 
 /** Clear the output's left request when the packet from the right is done. */
@@ -510,12 +510,12 @@ fun check_right(a, b) = if
   a is [pid_, [port, [pm, [pql, [pdl, [pqr, [pdr, e]]]]]]] and b is [p, [m, [ql, [dl, [qr, dr]]]]] then
     if pql && (0 < pdl) then [p, [m, [ql, [dl, [qr, dr]]]]]
     else [p, [m, [false, [dl, [qr, dr]]]]]
-//│ @ctml-search calls=8457 cuts=0
+//│ @ctml-search calls=8373 cuts=0
 //│ check_right: ∀α, β, γ, δ, ε, ζ. ⟨⊤, ⟨⊤, ⟨⊤, ⟨Bool, ⟨Int, ⟨⊤, ⟨⊤, ⊤⟩⟩⟩⟩⟩⟩⟩ → ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩ ∨ ⟨α, ⟨β, ⟨Bool, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩)
 
 /** Update output requests in the source order, checking the right packet first. */
 fun update_o(lprp, out_) = if lprp is [lp, rp] then check_left(lp, check_right(rp, out_))
-//│ @ctml-search calls=547 cuts=0
+//│ @ctml-search calls=525 cuts=0
 //│ update_o: ∀α, β, γ, δ, ε, ζ. ⟨⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⟨⊤, ⟨Bool, ⟨Int, ⊤⟩⟩⟩⟩⟩⟩⟩, ⟨⊤, ⟨⊤, ⟨⊤, ⟨Bool, ⟨Int, ⟨⊤, ⟨⊤, ⊤⟩⟩⟩⟩⟩⟩⟩⟩ → ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ ∨ Bool, ⟨δ, ⟨ε, ζ⟩⟩⟩⟩⟩ ∨ ⟨α, ⟨β, ⟨γ ∨ Bool, ⟨δ, ⟨Bool, ζ⟩⟩⟩⟩⟩)
 
 :fixme // FIXME: updateOutports has no inferred type.
@@ -671,9 +671,9 @@ fun main() = testCircsim_nofib(40).toString()
 // The complete port shape carries the original routing fields.
 LCons([1, [T(), [false, [0, [true, 4]]]]], LNil()) as Outports
 LCons([2, [0, F()]], LNil()) as Inports
-//│ @ctml-search calls=113 cuts=0
+//│ @ctml-search calls=112 cuts=0
 //│ Outports
-//│ @ctml-search calls=113 cuts=0
+//│ @ctml-search calls=112 cuts=0
 //│ Inports
 
 :te
@@ -751,7 +751,7 @@ LCons([2, [false, F()]], LNil()) as Inports
 
 putSingleton(LCons(1, LNil())).value as Int
 nearest_power_of_two(7) as Int
-//│ @ctml-search calls=122 cuts=0
+//│ @ctml-search calls=118 cuts=0
 //│ Int
 //│ @ctml-search calls=8 cuts=0
 //│ Int
@@ -790,13 +790,13 @@ inv(F()) as Signal
 and2(T(), F()) as Signal
 or2(T(), F()) as Signal
 xor(T(), T()) as Signal
-//│ @ctml-search calls=249 cuts=0
+//│ @ctml-search calls=200 cuts=0
 //│ Signal
-//│ @ctml-search calls=461 cuts=0
+//│ @ctml-search calls=375 cuts=0
 //│ Signal
-//│ @ctml-search calls=461 cuts=0
+//│ @ctml-search calls=375 cuts=0
 //│ Signal
-//│ @ctml-search calls=3428 cuts=16
+//│ @ctml-search calls=2406 cuts=16
 //│ Signal
 
 /** Packet layout with integer distances and Boolean requests in both directions. */
@@ -805,19 +805,19 @@ type Packet = [Int, [Int, [Signal, [Bool, [Int, [Bool, [Int, Int]]]]]]]
 
 send_right([1, [2, [T(), [false, [0, [true, [3, 1]]]]]]], emptyPacket) as Packet
 send_left(emptyPacket, [1, [2, [T(), [true, [3, [false, [0, 1]]]]]]]) as Packet
-//│ @ctml-search calls=364 cuts=0
+//│ @ctml-search calls=347 cuts=0
 //│ Packet
-//│ @ctml-search calls=414 cuts=0
+//│ @ctml-search calls=397 cuts=0
 //│ Packet
 
 :te
 send_right([1, [2, [T(), [false, [0, [3, [3, 1]]]]]]], emptyPacket)
-//│ @ctml-search calls=36 cuts=0
+//│ @ctml-search calls=34 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ζ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο.
 //│ Typing error tree:
 //│   ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ζ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
-//│     {φ ≤ Bool} ⟹ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨11931, ⟨11932, ⟨11933, ⟨11934, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨11931, ⟨11932, ⟨11933, ⟨11934, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
-//│       ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨11931, ⟨11932, ⟨11933, ⟨11934, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨11931, ⟨11932, ⟨11933, ⟨11934, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
+//│     {φ ≤ Bool} ⟹ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨11989, ⟨11990, ⟨11991, ⟨11992, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨11989, ⟨11990, ⟨11991, ⟨11992, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
+//│       ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨11989, ⟨11990, ⟨11991, ⟨11992, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨11989, ⟨11990, ⟨11991, ⟨11992, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
 //│         ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ≤ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩
 //│           ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩ ≤ ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩
 //│             ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩ ≤ ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩

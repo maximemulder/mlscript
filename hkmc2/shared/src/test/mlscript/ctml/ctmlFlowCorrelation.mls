@@ -14,19 +14,19 @@ val int_or_string: Int | Str
 fun g1(a) =
   let x = if a is Int then 1 else "s"
   if a is Int then x + 1 else x ++ "!"
-//│ @ctml-search calls=80655 cuts=63
+//│ @ctml-search calls=40186 cuts=63
 //│ g1: ∀α, β, γ. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ (¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ Str} ⟹ Int)) ∧ ((¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ Int)) ∧ (¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int))) ∧ (¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≤ Str, γ ≥ Str} ⟹ Int)), γ ≥ (({α ≤ Int, γ ≥ Int} ⟹ Int) ∧ ({α ≤ ¬Int, γ ≥ Str} ⟹ Str)) ∨ (({β ≤ Int, α ≤ Int} ⟹ Int) ∧ ({β ≤ Str, α ≤ ¬Int} ⟹ Str)), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ ¬Str)} ⟹ α → γ
 
 g1(1)
-//│ @ctml-search calls=3551 cuts=2
+//│ @ctml-search calls=1913 cuts=2
 //│ Int
 
 g1("Hello")
-//│ @ctml-search calls=4973 cuts=0
+//│ @ctml-search calls=2063 cuts=0
 //│ Str
 
 g1(true)
-//│ @ctml-search calls=5629 cuts=0
+//│ @ctml-search calls=2603 cuts=0
 //│ Str
 
 // With the branches of the second match swapped, no argument is accepted.
@@ -34,7 +34,7 @@ g1(true)
 fun g2(a) =
   let x = if a is Int then 1 else "s"
   if a is Int then x ++ "!" else x + 1
-//│ @ctml-search calls=3010 cuts=0
+//│ @ctml-search calls=2380 cuts=0
 //│ g2: ∀α. {α ≥ ({α ≥ Str} ⟹ Str) ∧ ({α ≥ Int} ⟹ Int)} ⟹ ⊥ → α
 
 :te
@@ -62,7 +62,7 @@ g2("Hello")
 fun g3(a) =
   let x = if a is Int then a else "s"
   x + 1
-//│ @ctml-search calls=902 cuts=0
+//│ @ctml-search calls=802 cuts=0
 //│ g3: Int → Int
 
 g3(1)
@@ -92,43 +92,43 @@ fun g4(a, b) =
   if a is
     Int then (if b is Int then a + b else a)
     else (if b is Str then b else "none")
-//│ @ctml-search calls=6975 cuts=0
+//│ @ctml-search calls=6112 cuts=0
 //│ g4: ∀α, β, γ. {α ≤ ¬({β ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ α} ⟹ Int), γ ≥ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)} ⟹ ¬Int) ∨ ¬({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ Int), β ≤ ¬({α ≤ Int, γ ≥ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)} ⟹ ¬(¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬Int)) ∨ ¬({α ≤ ¬Int, γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ ¬(¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str))), γ ≥ ({β ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ α} ⟹ Int), α ≤ Int} ⟹ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)) ∧ ({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), α ≤ ¬Int} ⟹ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str))} ⟹ α → β → γ
 
 g4(1, 2)
-//│ @ctml-search calls=2233 cuts=0
+//│ @ctml-search calls=1926 cuts=0
 //│ Int
 
 g4(1, "Hello")
-//│ @ctml-search calls=2203 cuts=0
+//│ @ctml-search calls=1903 cuts=0
 //│ Int
 
 g4("Hello", "World")
-//│ @ctml-search calls=3376 cuts=0
+//│ @ctml-search calls=2658 cuts=0
 //│ Str
 
 g4("Hello", 1)
-//│ @ctml-search calls=7592 cuts=40
+//│ @ctml-search calls=5618 cuts=40
 //│ ∀α, β, γ. {γ ≥ ((({β ≤ ¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ α} ⟹ Int), α ≤ Int} ⟹ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)) ∧ ({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), α ≤ ¬Int} ⟹ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str))) ∨ (({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str))) ∨ Str, β ≥ Int, α ≤ ¬({β ≤ ¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str), γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ Int), β ≤ (¬({α ≤ Int, γ ≥ ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ α)} ⟹ ¬(¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬Int)) ∨ ¬({α ≤ ¬Int, γ ≥ ({β ≤ Str} ⟹ β) ∧ ({β ≤ ¬Str} ⟹ Str)} ⟹ ¬(¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str)))) ∧ (¬({γ ≥ β} ⟹ ¬Str) ∨ ¬({γ ≥ Str} ⟹ Str)), α ≥ Str} ⟹ γ
 
 // A parameter used at different types in both branches is checked against the branch taken by the
 // argument of the scrutinee.
 
 fun g5(a, b) = if a is Int then b + 1 else b ++ "!"
-//│ @ctml-search calls=1089 cuts=0
+//│ @ctml-search calls=1009 cuts=0
 //│ g5: ∀α, β, γ. {α ≤ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≤ Str, γ ≥ Str} ⟹ Int), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ ¬Str), γ ≥ ({β ≤ Int, α ≤ Int} ⟹ Int) ∧ ({β ≤ Str, α ≤ ¬Int} ⟹ Str)} ⟹ α → β → γ
 
 g5(1, 1)
-//│ @ctml-search calls=434 cuts=0
+//│ @ctml-search calls=373 cuts=0
 //│ Int
 
 g5("Hello", "World")
-//│ @ctml-search calls=440 cuts=0
+//│ @ctml-search calls=381 cuts=0
 //│ Str
 
 :te
 g5(1, "World")
-//│ @ctml-search calls=283 cuts=0
+//│ @ctml-search calls=267 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -145,7 +145,7 @@ g5(1, "World")
 
 :te
 g5(int_or_string, 1)
-//│ @ctml-search calls=604 cuts=0
+//│ @ctml-search calls=572 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
 //│ Typing error tree:
 //│   α ≤ Int → β
@@ -163,7 +163,7 @@ g5(int_or_string, 1)
 
 :te
 g5(int_or_string, "World")
-//│ @ctml-search calls=490 cuts=0
+//│ @ctml-search calls=458 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -182,11 +182,11 @@ g5(int_or_string, "World")
 // A parameter used in one branch only is not bounded by the other branch.
 
 fun g6(a, b) = if a is Int then (b as Int) else b
-//│ @ctml-search calls=1052 cuts=0
+//│ @ctml-search calls=974 cuts=0
 //│ g6: ∀α, β, γ. {α ≤ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ β} ⟹ Int), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int} ⟹ ⊥), γ ≥ ({β ≤ Int, α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ β)} ⟹ α → β → γ
 
 g6("Hello", "World")
-//│ @ctml-search calls=265 cuts=0
+//│ @ctml-search calls=255 cuts=0
 //│ Str
 
 :te
@@ -209,15 +209,15 @@ g6(1, "World")
 // Tuples
 
 fun g7(a) = if a is Int then [a, "int"] else [a, 0]
-//│ @ctml-search calls=558 cuts=0
+//│ @ctml-search calls=526 cuts=0
 //│ g7: ∀α, β. {β ≥ ({α ≤ Int} ⟹ ⟨α, Str⟩) ∧ ({α ≤ ¬Int} ⟹ ⟨α, Int⟩), α ≤ ¬({β ≥ ⟨α, Str⟩} ⟹ ¬Int) ∨ ¬({β ≥ ⟨α, Int⟩} ⟹ Int)} ⟹ α → β
 
 g7(1)
-//│ @ctml-search calls=188 cuts=0
+//│ @ctml-search calls=132 cuts=0
 //│ ⟨Int, Str⟩
 
 g7("Hello")
-//│ @ctml-search calls=175 cuts=0
+//│ @ctml-search calls=130 cuts=0
 //│ ⟨Str, Int⟩
 
 // Function boundaries
@@ -225,33 +225,33 @@ g7("Hello")
 // The result of a flow function applied to the scrutinee is refined by the match.
 
 fun pick(a) = if a is Int then 1 else "s"
-//│ @ctml-search calls=558 cuts=0
+//│ @ctml-search calls=519 cuts=0
 //│ pick: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)} ⟹ α → β
 
 fun g8(a) = if a is Int then pick(a) + 1 else pick(a) ++ "!"
-//│ @ctml-search calls=2228 cuts=20
+//│ @ctml-search calls=1804 cuts=20
 //│ g8: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ ¬(¬({α ≤ ¬Int} ⟹ ⊥) ∧ ¬Int))} ⟹ α → β
 
 g8(1)
-//│ @ctml-search calls=286 cuts=0
+//│ @ctml-search calls=226 cuts=0
 //│ Int
 
 g8("Hello")
-//│ @ctml-search calls=247 cuts=0
+//│ @ctml-search calls=183 cuts=0
 //│ Str
 
 // The result of a flow function applied to another value is not.
 
 fun g9(a, b) = if a is Int then pick(b) + 1 else 0
-//│ @ctml-search calls=1205 cuts=0
+//│ @ctml-search calls=977 cuts=0
 //│ g9: ∀α, β. {α ≤ ¬({β ≤ Int} ⟹ ¬Int) ∨ ¬Int, β ≤ ¬({α ≤ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int} ⟹ ⊥)} ⟹ α → β → (({β ≤ Int, α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int))
 
 g9(1, 2)
-//│ @ctml-search calls=140 cuts=0
+//│ @ctml-search calls=138 cuts=0
 //│ Int
 
 g9("Hello", "World")
-//│ @ctml-search calls=61 cuts=0
+//│ @ctml-search calls=59 cuts=0
 //│ Int
 
 :te
@@ -276,7 +276,7 @@ g9(1, "World")
 // binding.
 
 fun g10(a) = if (a as Int | Str) is Int then 1 else 2
-//│ @ctml-search calls=187 cuts=0
+//│ @ctml-search calls=183 cuts=0
 //│ g10: (Int ∨ Str) → Int
 
 g10(1)
@@ -292,14 +292,14 @@ g10("Hello")
 
 :ctml-budget 600000
 fun g11(a) = if pick(a) is Int then a + 1 else a ++ "!"
-//│ @ctml-search calls=19102 cuts=28
+//│ @ctml-search calls=9820 cuts=28
 //│ g11: ∀α, β, γ. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Str), α ≤ (¬({γ ≥ Int} ⟹ ¬Int) ∨ ¬({γ ≥ Str} ⟹ ¬Str)) ∧ ((¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ Str, γ ≥ Str} ⟹ Int)) ∧ (¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int))) ∧ (¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ ¬Int, γ ≥ Str} ⟹ ¬Str)) ∧ (¬({β ≥ Int} ⟹ ¬Int) ∨ ¬({β ≥ Str} ⟹ Int)) ∧ (¬({β ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({β ≤ ¬Int, γ ≥ Str} ⟹ ¬Str)), γ ≥ (({α ≤ Int, γ ≥ Int} ⟹ Int) ∧ ({α ≤ Str, γ ≥ Str} ⟹ Str)) ∨ (({α ≤ Int, β ≤ Int} ⟹ Int) ∧ ({α ≤ Str, β ≤ ¬Int} ⟹ Str)), β ≤ ¬({α ≤ Int, γ ≥ Int} ⟹ ¬Int) ∨ ¬({α ≤ Str, γ ≥ Str} ⟹ Int)} ⟹ α → γ
 
 g11(1)
-//│ @ctml-search calls=7481 cuts=2
+//│ @ctml-search calls=4436 cuts=2
 //│ Int
 
 :ctml-budget 600000
 g11("Hello")
-//│ @ctml-search calls=13385 cuts=0
+//│ @ctml-search calls=4951 cuts=0
 //│ Str

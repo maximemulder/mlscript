@@ -8,57 +8,57 @@
 
 /** Return an answer without changing the state. */
 fun retURN(a) = s => [s, a]
-//│ @ctml-search calls=16 cuts=0
+//│ @ctml-search calls=10 cuts=0
 //│ retURN: ∀α, β. α → β → ⟨β, α⟩
 
 /** Run m, then pass its answer and resulting state to the next computation. */
 fun bind(m, f) = s => if m(s) is [s_, a] then f(a)(s_)
-//│ @ctml-search calls=251 cuts=0
+//│ @ctml-search calls=232 cuts=0
 //│ bind: ∀α, β, γ, δ. (α → ⟨β, γ⟩) → (γ → β → δ) → α → δ
 
 /** Run the state computation returned by m in its resulting state. */
 fun join(m) = s => if m(s) is [s_, ma] then ma(s_)
-//│ @ctml-search calls=165 cuts=0
+//│ @ctml-search calls=143 cuts=0
 //│ join: ∀α, β, γ. (α → ⟨β, β → γ⟩) → α → γ
 
 /** Transform the answer of a computation while preserving its resulting state. */
 fun mmap(f, m) = s => if m(s) is [s_, a] then [s_, f(a)]
-//│ @ctml-search calls=203 cuts=0
+//│ @ctml-search calls=178 cuts=0
 //│ mmap: ∀α, β, γ, δ. (γ → δ) → (α → ⟨β, γ⟩) → α → ⟨β, δ⟩
 
 /** Select a computation using the Boolean answer of c. */
 fun mif(c, t, f) = bind(c, cond => if cond then t else f)
-//│ @ctml-search calls=163 cuts=0
+//│ @ctml-search calls=151 cuts=0
 //│ mif: ∀α, β, γ. (α → ⟨β, Bool⟩) → (β → γ) → (β → γ) → α → γ
 
 /** Run a computation from the supplied state and return its answer. */
 fun startingWith(m, v) = if m(v) is [final, answer] then answer
-//│ @ctml-search calls=132 cuts=0
+//│ @ctml-search calls=120 cuts=0
 //│ startingWith: ∀α, β. (α → ⟨⊤, β⟩) → α → β
 
 /** Read the state without changing it. */
 fun fetch(s) = [s, s]
-//│ @ctml-search calls=6 cuts=0
+//│ @ctml-search calls=4 cuts=0
 //│ fetch: ∀α. α → ⟨α, α⟩
 
 /** Apply f to the state without changing the state. */
 fun fetchWith(f) = s => [s, f(s)]
-//│ @ctml-search calls=32 cuts=0
+//│ @ctml-search calls=26 cuts=0
 //│ fetchWith: ∀α, β. (α → β) → α → ⟨α, β⟩
 
 /** Replace the state using f and return the old state. */
 fun update(f) = s => [f(s), s]
-//│ @ctml-search calls=32 cuts=0
+//│ @ctml-search calls=26 cuts=0
 //│ update: ∀α, β. (α → β) → α → ⟨β, α⟩
 
 /** Replace the state with s_ and return the old state. */
 fun set_(s_) = s => [s_, s]
-//│ @ctml-search calls=16 cuts=0
+//│ @ctml-search calls=10 cuts=0
 //│ set_: ∀α, β. α → β → ⟨α, β⟩
 
 /** Increment the integer state and return its old value. */
 val incr = update(x => x + 1)
-//│ @ctml-search calls=29 cuts=0
+//│ @ctml-search calls=28 cuts=0
 //│ incr: ∀α. {α ≤ Int} ⟹ α → ⟨Int, α⟩
 
 // Distinct component types check the state/answer ordering and polymorphic uses.
@@ -91,7 +91,7 @@ mmap(x => x + 1, set_("new"))(1) as [Str, Int]
 startingWith(set_("new"), 1) as Int
 startingWith(bind(incr, old => fetch), 1) as Int
 mif(retURN(true), retURN(1), retURN(2))("state") as [Str, Int]
-//│ @ctml-search calls=239 cuts=0
+//│ @ctml-search calls=238 cuts=0
 //│ ⟨Str, Int⟩
 //│ @ctml-search calls=82 cuts=0
 //│ ⟨Str, Int⟩
@@ -99,9 +99,9 @@ mif(retURN(true), retURN(1), retURN(2))("state") as [Str, Int]
 //│ ⟨Str, Int⟩
 //│ @ctml-search calls=52 cuts=0
 //│ Int
-//│ @ctml-search calls=300 cuts=0
+//│ @ctml-search calls=299 cuts=0
 //│ Int
-//│ @ctml-search calls=184 cuts=0
+//│ @ctml-search calls=171 cuts=0
 //│ ⟨Str, Int⟩
 
 // Invalid inputs must retain the obligations of the supplied state computations.
@@ -118,7 +118,7 @@ incr("bad")
 
 :te
 bind(set_("new"), old => retURN(old + 1))("bad")
-//│ @ctml-search calls=86 cuts=0
+//│ @ctml-search calls=85 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -188,22 +188,22 @@ set_("new")(1) as [Int, Str]
 // Recursive tree/list relationships are obligations of consumers, not constructor annotations.
 /** Source Node stores a label and its ordered list of children. */
 data class Node(a, b)
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ Node: ∀α, β. α → β → ((Node ∧ {a: α}) ∧ {b: β})
 
 /** Construct the source binary addition node without changing child order. */
 fun plus_(x, y) = Node("+", LCons(x, LCons(y, LNil())))
-//│ @ctml-search calls=509 cuts=0
+//│ @ctml-search calls=503 cuts=0
 //│ plus_: ∀α, β. α → β → ((Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: α}) ∧ {tail: (LCons ∧ {head: β}) ∧ {tail: LNil}}})
 
 /** Construct the source binary multiplication node without changing child order. */
 fun mult_(x, y) = Node("*", LCons(x, LCons(y, LNil())))
-//│ @ctml-search calls=509 cuts=0
+//│ @ctml-search calls=503 cuts=0
 //│ mult_: ∀α, β. α → β → ((Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: α}) ∧ {tail: (LCons ∧ {head: β}) ∧ {tail: LNil}}})
 
 /** Construct the source product node over the supplied children. */
 fun prod(xs) = Node("X", xs)
-//│ @ctml-search calls=81 cuts=0
+//│ @ctml-search calls=79 cuts=0
 //│ prod: ∀α. α → ((Node ∧ {a: Str}) ∧ {b: α})
 
 /** Source zero leaf. */
@@ -233,22 +233,22 @@ val d = Node("d", LNil())
 
 /** Source single-leaf example. */
 val example0 = a
-//│ @ctml-search calls=20 cuts=0
+//│ @ctml-search calls=10 cuts=0
 //│ example0: (Node ∧ {a: Str}) ∧ {b: LNil}
 
 /** Source repeated-leaf example. */
 val example1 = plus_(a, a)
-//│ @ctml-search calls=280 cuts=0
+//│ @ctml-search calls=256 cuts=0
 //│ example1: (Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: LNil}}}
 
 /** Source repeated-subtree example. */
 val example2 = plus_(mult_(a, b), mult_(a, b))
-//│ @ctml-search calls=1320 cuts=0
+//│ @ctml-search calls=1140 cuts=0
 //│ example2: (Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}
 
 /** Source nested repeated-subtree example. */
 val example3 = plus_(mult_(plus_(a, b), c), plus_(a, b))
-//│ @ctml-search calls=2024 cuts=0
+//│ @ctml-search calls=1807 cuts=0
 //│ example3: (Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}
 
 // These check constructed data, without claiming that the recursive tree consumers infer.
@@ -257,13 +257,13 @@ example1.b as LCons & {head: Node} & {tail: LCons & {head: Node} & {tail: LNil}}
 example2 as Node & {a: Str}
 example3 as Node & {a: Str}
 prod(LNil()).b as LNil
-//│ @ctml-search calls=21 cuts=0
+//│ @ctml-search calls=11 cuts=0
 //│ (Node ∧ {a: Str}) ∧ {b: LNil}
-//│ @ctml-search calls=173 cuts=0
+//│ @ctml-search calls=167 cuts=0
 //│ (LCons ∧ {head: Node}) ∧ {tail: (LCons ∧ {head: Node}) ∧ {tail: LNil}}
-//│ @ctml-search calls=7 cuts=0
+//│ @ctml-search calls=4 cuts=0
 //│ Node ∧ {a: Str}
-//│ @ctml-search calls=7 cuts=0
+//│ @ctml-search calls=4 cuts=0
 //│ Node ∧ {a: Str}
 //│ @ctml-search calls=48 cuts=0
 //│ LNil
@@ -318,7 +318,7 @@ plus_(a, a) as LNil
 
 /** Override one source mapping entry without calling f at that entry. */
 fun newlyDefined(x, fx, f, y) = if x === y then fx else f(y)
-//│ @ctml-search calls=191 cuts=0
+//│ @ctml-search calls=174 cuts=0
 //│ newlyDefined: ∀α, β, γ. ⊤ → α → (β → γ) → β → (γ ∨ α)
 
 newlyDefined(1, "replacement", x => "default", 2) as Str
@@ -404,7 +404,7 @@ fun labelTree(t) =
   fun label(t) = if t is Node(x, xs) then
     bind(incr, n => bind(mmapl(label, xs), ts => retURN(Node([n, x], ts))))
   startingWith(label(t), 0)
-//│ @ctml-search calls=60 cuts=0
+//│ @ctml-search calls=59 cuts=0
 //│ ═══[TYPE ERROR] Variable 'mmapl' has no type.
 
 /** Emit graph entries in preorder, encoding each source triple as a nested pair. */
@@ -412,22 +412,22 @@ fun ltGraph(t) =
   fun labelOf(t) = if t is Node([n, x], xs) then n
   if t is Node([n, x], xs) then
     LCons([n, [x, map(labelOf, xs)]], concat(map(ltGraph, xs)))
-//│ @ctml-search calls=13728 cuts=0
+//│ @ctml-search calls=13579 cuts=0
 //│ ltGraph: ∀α, β, γ, δ, ε, ζ. {ζ ≥ ⟨α, ⟨β, ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y⟩⟩, ε ≤ ({b: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X)} ∧ {a: ⟨α, β⟩}) ∧ Node, γ ≤ ({b: ⊤} ∧ {a: ⟨δ, ⊤⟩}) ∧ Node} ⟹ (({b: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X)} ∧ {a: ⟨α, β⟩}) ∧ Node) → ((LCons ∧ {head: ⟨α, ⟨β, ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y⟩⟩}) ∧ {tail: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y})
 
 /** Report whether the label was visited, adding it to the state on the first visit. */
 fun visited(n) =
   bind(fetch, us => if inList(n, us) then retURN(true)
     else bind(set_(LCons(n, us)), _p => retURN(false)))
-//│ @ctml-search calls=3587 cuts=0
+//│ @ctml-search calls=3492 cuts=0
 //│ visited: ∀α, β, γ, δ, ε. {β ≥ (γ → γ → δ) → γ → δ, δ ≥ ⟨(LCons ∧ {head: α}) ∧ {tail: γ}, Bool⟩ ∨ ⟨γ, Bool⟩, γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, ε ≥ γ → δ, β ≤ (∀ζ. {ζ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X} ⟹ ζ → (∀η. (⊤ → ⟨(LCons ∧ {head: α}) ∧ {tail: ζ}, Bool⟩) ∨ (η → ⟨η, Bool⟩))) → ε} ⟹ α → ε
 
 // Check graph construction and visited-state tracking on concrete inputs.
 ltGraph(Node([1, "leaf"], LNil())) as LCons & {head: [Int, [Str, LNil | LCons]]}
 visited(1, LCons(2, LNil())) as [LNil | LCons, Bool]
-//│ @ctml-search calls=1795 cuts=0
+//│ @ctml-search calls=1789 cuts=0
 //│ LCons ∧ {head: ⟨Int, ⟨Str, LNil ∨ LCons⟩⟩}
-//│ @ctml-search calls=4338 cuts=5
+//│ @ctml-search calls=4259 cuts=5
 //│ ∀α, β, γ. {β ≤ LNil ∨ LCons, γ ≤ ⟨LNil ∨ LCons, Bool⟩, β ≥ (LCons ∧ {head: Int}) ∧ {tail: LNil}, α ≤ (∀δ. {δ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X} ⟹ δ → (∀ε. (⊤ → ⟨(LCons ∧ {head: Int}) ∧ {tail: δ}, Bool⟩) ∨ (ε → ⟨ε, Bool⟩))) → ((LCons ∧ {head: Int}) ∧ {tail: LNil}) → ⟨LNil ∨ LCons, Bool⟩, β ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, γ ≥ ⟨(LCons ∧ {head: Int}) ∧ {tail: β}, Bool⟩ ∨ ⟨β, Bool⟩, α ≥ (β → β → γ) → β → γ} ⟹ ⟨LNil ∨ LCons, Bool⟩
 
 :fixme // FIXME: foldr has no inferred type.
@@ -445,7 +445,7 @@ fun findCommon(ls) =
     then [r, LCons([n, [s, rcs]], lg)]
     else [x => newlyDefined(n, head(ms), r, x), lg]
   if foldr(sim, [x => x, LNil()], ls) is [a, b] then b else raiseError(ls.toString())
-//│ @ctml-search calls=124 cuts=0
+//│ @ctml-search calls=119 cuts=0
 //│ ═══[TYPE ERROR] Variable 'foldr' has no type.
 
 :fixme // FIXME: findCommon has no inferred type.
@@ -456,7 +456,7 @@ fun cse(t) = findCommon(ltGraph(labelTree(t)))
 
 /** Construct the example using successive left-fold results. */
 val example4 = prod(scanl(plus_, zerO, LCons(a, LCons(b, LCons(c, LCons(d, LNil()))))))
-//│ @ctml-search calls=17396 cuts=12
+//│ @ctml-search calls=12955 cuts=12
 //│ example4: ∀α, β, γ. {γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X, α ≥ (Node ∧ {a: Str}) ∧ {b: LNil}, γ ≥ (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: (LCons ∧ {head: (Node ∧ {a: Str}) ∧ {b: LNil}}) ∧ {tail: LNil}}}}, β ≥ ((Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: β}) ∧ {tail: (LCons ∧ {head: α}) ∧ {tail: LNil}}}) ∨ ((Node ∧ {a: Str}) ∧ {b: LNil})} ⟹ (Node ∧ {a: Str}) ∧ {b: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ((Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: β}) ∧ {tail: (LCons ∧ {head: α}) ∧ {tail: LNil}}}) ∨ ((Node ∧ {a: Str}) ∧ {b: LNil})}) ∧ {tail: Y})} ⟹ (LCons ∧ {head: ((Node ∧ {a: Str}) ∧ {b: (LCons ∧ {head: β}) ∧ {tail: (LCons ∧ {head: α}) ∧ {tail: LNil}}}) ∨ ((Node ∧ {a: Str}) ∧ {b: LNil})}) ∧ {tail: Y}}
 
 :fixme // FIXME: scanr has no inferred type.

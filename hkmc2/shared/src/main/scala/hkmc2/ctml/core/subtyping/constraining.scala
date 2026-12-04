@@ -119,7 +119,7 @@ def subtypeTrail(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
 private def assertRepeatedBound(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
   val goal = (sub, sup)
   if ctx.trail.checking.isDefined || ctx.trail.retryBounds.contains(goal) then
-    if config.shareComplementChecks then ctx.trail.search.foreach(_.inconclusiveEvents += 1)
+    if config.checkSharing != CheckSharing.Off then ctx.trail.search.foreach(_.inconclusiveEvents += 1)
     throw SearchInconclusive("a repeated flexible goal has no matching bound")
   val scoped = ctx.mapTrail(t => t.copy(retryBounds = t.retryBounds + goal))
   val (lhs, rhs) = if sub.isFlexVar || sup.isFlexVar then goal else (sup.negate(), sub.negate())
@@ -839,7 +839,18 @@ enum SubtypeCheck:
   case Inconclusive
 
 /** Run an optional proof query without conflating a search cut with a completed failure. */
-def checkSubtypeResult(sub: Type, sup: Type)(using ctx: SubContext): SubtypeCheck =
+def checkSubtypeResult(sub: Type, sup: Type, complement: Boolean = false)
+    (using ctx: SubContext): SubtypeCheck =
+  val share = config.checkSharing match
+    case CheckSharing.Off => false
+    case CheckSharing.Complements => complement
+    case CheckSharing.All => true
+  ctx.trail.search match
+    case Some(session) if share && !config.debug.enabled => session.optionalChecks.check(sub, sup)
+    case _ => runSubtypeCheck(sub, sup)
+
+/** Execute an optional proof query and validate obligations on fresh witnesses. */
+private[subtyping] def runSubtypeCheck(sub: Type, sup: Type)(using ctx: SubContext): SubtypeCheck =
   val checking = ctx.rigidify().mapTrail(trail =>
     trail.copy(checking = Some(trail.checking.getOrElse(CheckingBudget()))))
   val result = try
@@ -849,7 +860,7 @@ def checkSubtypeResult(sub: Type, sup: Type)(using ctx: SubContext): SubtypeChec
   catch
     case _: TypeError => SubtypeCheck.NotProved
     case error: SearchInconclusive if !error.global => SubtypeCheck.Inconclusive
-  if config.shareComplementChecks && result == SubtypeCheck.Inconclusive then
+  if config.checkSharing != CheckSharing.Off && result == SubtypeCheck.Inconclusive then
     ctx.trail.search.foreach(_.inconclusiveEvents += 1)
   result
 

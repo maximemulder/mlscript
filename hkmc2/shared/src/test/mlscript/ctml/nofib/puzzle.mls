@@ -39,7 +39,7 @@ fun succItem(i) = if i is
   Bono() then Edge()
   Edge() then Larry()
   Larry() then Adam()
-//│ @ctml-search calls=2109 cuts=0
+//│ @ctml-search calls=2042 cuts=0
 //│ succItem: ∀α, β. {β ≥ ({α ≤ Bono} ⟹ Edge) ∧ ({α ≤ ¬({β ≥ Larry} ⟹ ¬Edge) ∨ ¬({β ≥ Adam} ⟹ ¬Larry)} ⟹ ({α ≤ Edge} ⟹ Larry) ∧ ({α ≤ Larry} ⟹ Adam)), α ≤ ¬({β ≥ Edge} ⟹ ¬Bono) ∨ ¬({β ≥ ({α ≤ Edge} ⟹ Larry) ∧ ({α ≤ Larry} ⟹ Adam)} ⟹ ¬(¬({β ≥ Larry} ⟹ ¬Edge) ∨ ¬({β ≥ Adam} ⟹ ¬Larry)))} ⟹ α → β
 
 /** Test whether i is the last item in the ordering. */
@@ -48,14 +48,14 @@ fun isEnd(i) = if i is
   Edge() then false
   Larry() then false
   Adam() then true
-//│ @ctml-search calls=7453 cuts=34
+//│ @ctml-search calls=6710 cuts=34
 //│ isEnd: ∀α, β. {β ≥ ({α ≤ Bono} ⟹ Bool) ∧ ({α ≤ ¬({β ≥ Bool} ⟹ ¬Edge) ∨ ¬({β ≥ ({α ≤ Larry} ⟹ Bool) ∧ ({α ≤ Adam} ⟹ Bool)} ⟹ ¬(Larry ∨ Adam))} ⟹ ({α ≤ Edge} ⟹ Bool) ∧ ({α ≤ ¬({β ≥ Bool} ⟹ ¬Larry) ∨ ¬({β ≥ Bool} ⟹ ¬Adam)} ⟹ ({α ≤ Larry} ⟹ Bool) ∧ ({α ≤ Adam} ⟹ Bool))), α ≤ Bono ∨ ¬({β ≥ ({α ≤ Edge} ⟹ Bool) ∧ ({α ≤ Larry ∨ Adam} ⟹ ({α ≤ Larry} ⟹ Bool) ∧ ({α ≤ Adam} ⟹ Bool))} ⟹ ¬(Edge ∨ ¬({β ≥ ({α ≤ Larry} ⟹ Bool) ∧ ({α ≤ Adam} ⟹ Bool)} ⟹ ¬(Larry ∨ Adam))))} ⟹ α → β
 
 :fixme // FIXME: itemEq has no inferred type.
 /** Enumerate the members from a through b, including both endpoints. */
 fun itemFromTo(a, b) = if itemEq(a, b) then LCons(a, LNil())
   else LCons(a, itemFromTo(succItem(a), b))
-//│ @ctml-search calls=311 cuts=0
+//│ @ctml-search calls=305 cuts=0
 //│ ═══[TYPE ERROR] Variable 'itemEq' has no type.
 
 /** The starting bank. */
@@ -82,7 +82,7 @@ fun bankEq(a, b) = if a is
 
 /** The positions of Bono, the Edge, Larry, and Adam in that order. */
 data class State(b: Bank, e: Bank, l: Bank, a: Bank)
-//│ @ctml-search calls=2580 cuts=0
+//│ @ctml-search calls=1909 cuts=0
 //│ State: ∀α, β, γ, δ. {β ≤ Bank, δ ≤ Bank, γ ≤ Bank, α ≤ Bank} ⟹ α → β → γ → δ → ((((State ∧ {b: α}) ∧ {e: β}) ∧ {l: γ}) ∧ {a: δ})
 
 :fixme // FIXME: bankEq has no inferred type.
@@ -94,22 +94,22 @@ fun stateEq(s1, s2) = if s1 is State(a, b, c, d) and s2 is State(e, f, g, h) the
 
 /** Return Bono's current bank. */
 fun bonoPos(s) = if s is State(a, _, _, _) then a
-//│ @ctml-search calls=327 cuts=0
+//│ @ctml-search calls=309 cuts=0
 //│ bonoPos: ∀α. (((({b: α} ∧ State) ∧ {e: ⊤}) ∧ {l: ⊤}) ∧ {a: ⊤}) → α
 
 /** Return the Edge's current bank. */
 fun edgePos(s) = if s is State(_, b, _, _) then b
-//│ @ctml-search calls=327 cuts=0
+//│ @ctml-search calls=309 cuts=0
 //│ edgePos: ∀α. (((({e: α} ∧ State) ∧ {b: ⊤}) ∧ {l: ⊤}) ∧ {a: ⊤}) → α
 
 /** Return Larry's current bank. */
 fun larryPos(s) = if s is State(_, _, c, _) then c
-//│ @ctml-search calls=327 cuts=0
+//│ @ctml-search calls=309 cuts=0
 //│ larryPos: ∀α. (((({l: α} ∧ State) ∧ {b: ⊤}) ∧ {e: ⊤}) ∧ {a: ⊤}) → α
 
 /** Return Adam's current bank. */
 fun adamPos(s) = if s is State(_, _, _, d) then d
-//│ @ctml-search calls=327 cuts=0
+//│ @ctml-search calls=309 cuts=0
 //│ adamPos: ∀α. (((({a: α} ∧ State) ∧ {b: ⊤}) ∧ {e: ⊤}) ∧ {l: ⊤}) → α
 
 /** Start with everybody on the left. */
@@ -139,14 +139,14 @@ fun updateState(s, i, pos) = if s is State(a, b, c, d) and i is
   Edge() then State(a, pos, c, d)
   Larry() then State(a, b, pos, d)
   Adam() then State(a, b, c, pos)
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=29
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Return the opposite riverbank. */
 fun opposite(b) = if b is
   LeftBank() then RightBank()
   RightBank() then LeftBank()
-//│ @ctml-search calls=819 cuts=0
+//│ @ctml-search calls=769 cuts=0
 //│ opposite: ∀α, β. {β ≥ ({α ≤ LeftBank} ⟹ RightBank) ∧ ({α ≤ RightBank} ⟹ LeftBank), α ≤ ¬({β ≥ RightBank} ⟹ ¬LeftBank) ∨ ¬({β ≥ LeftBank} ⟹ ¬RightBank)} ⟹ α → β
 
 :fixme // FIXME: stateEq has no inferred type.
@@ -194,7 +194,7 @@ fun writeState(state, s) =
 
 /** Read the total crossing time from the most recent entry. */
 fun totalTime(history) = if history is LCons([time, _], _) then time
-//│ @ctml-search calls=160 cuts=0
+//│ @ctml-search calls=148 cuts=0
 //│ totalTime: ∀α. (({head: ⟨α, ⊤⟩} ∧ LCons) ∧ {tail: ⊤}) → α
 
 :fixme // FIXME: writeState has no inferred type.
@@ -248,7 +248,7 @@ fun u2times(i) = if i is
   Edge() then 5
   Larry() then 2
   Adam() then 1
-//│ @ctml-search calls=7453 cuts=34
+//│ @ctml-search calls=6710 cuts=34
 //│ u2times: ∀α, β. {β ≥ ({α ≤ Bono} ⟹ Int) ∧ ({α ≤ ¬({β ≥ Int} ⟹ ¬Edge) ∨ ¬({β ≥ ({α ≤ Larry} ⟹ Int) ∧ ({α ≤ Adam} ⟹ Int)} ⟹ ¬(Larry ∨ Adam))} ⟹ ({α ≤ Edge} ⟹ Int) ∧ ({α ≤ ¬({β ≥ Int} ⟹ ¬Larry) ∨ ¬({β ≥ Int} ⟹ ¬Adam)} ⟹ ({α ≤ Larry} ⟹ Int) ∧ ({α ≤ Adam} ⟹ Int))), α ≤ Bono ∨ ¬({β ≥ ({α ≤ Edge} ⟹ Int) ∧ ({α ≤ Larry ∨ Adam} ⟹ ({α ≤ Larry} ⟹ Int) ∧ ({α ≤ Adam} ⟹ Int))} ⟹ ¬(Edge ∨ ¬({β ≥ ({α ≤ Larry} ⟹ Int) ∧ ({α ≤ Adam} ⟹ Int)} ⟹ ¬(Larry ∨ Adam))))} ⟹ α → β
 
 :fixme // FIXME: itemFromTo has no inferred type.
@@ -317,9 +317,9 @@ totalTime(LCons([17, finalState], LNil())) as Int
 //│ LeftBank
 //│ @ctml-search calls=59 cuts=0
 //│ RightBank
-//│ @ctml-search calls=266 cuts=0
+//│ @ctml-search calls=250 cuts=0
 //│ RightBank
-//│ @ctml-search calls=2473 cuts=0
+//│ @ctml-search calls=2322 cuts=0
 //│ Int
 //│ @ctml-search calls=108 cuts=0
 //│ Int

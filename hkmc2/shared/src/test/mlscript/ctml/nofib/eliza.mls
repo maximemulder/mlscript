@@ -59,7 +59,7 @@ fun unwords(ws) =
 fun nullLz(ls) = if force(ls) is
   LzNil() then true
   LzCons(_, _) then false
-//│ @ctml-search calls=1199 cuts=3
+//│ @ctml-search calls=1105 cuts=3
 //│ nullLz: ∀α. {α ≤ LzNil ∨ ((LzCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ (Delayed ∧ {resume: Unit → α}) → (({α ≤ LzNil} ⟹ Bool) ∧ ({α ≤ (LzCons ∧ {head: ⊤}) ∧ {tail: ⊤}} ⟹ Bool))
 
 /** Trim spaces and punctuation from both ends of the input. */
@@ -67,7 +67,7 @@ fun trim(ls) =
   /** Discard trailing punctuation until a retained character is seen. */
   fun cons(x, xs) = if inList(x, nofibStringToList(" .!?,")) and null_(xs) then LNil() else LCons(x, xs)
   foldr(cons, LNil(), leaveWhile(x => inList(x, nofibStringToList(" .!?,")), ls))
-//│ @ctml-search calls=2321 cuts=0
+//│ @ctml-search calls=2243 cuts=0
 //│ trim: LNil → LNil
 
 trim(LNil()) as LNil
@@ -96,17 +96,17 @@ trim(LCons("a", LNil()))
 // A repeated input hits a match error in the source. Keep that pattern for the inference port.
 /** Take the next repeated-input response and advance its cursor. */
 fun repeated(kt_rp) = if kt_rp is [kt, LCons(r, rp)] then [r, [kt, rp]]
-//│ @ctml-search calls=561 cuts=0
+//│ @ctml-search calls=475 cuts=0
 //│ repeated: ∀α, β, γ. ⟨α, ({tail: γ} ∧ {head: β}) ∧ LCons⟩ → ⟨β, ⟨α, γ⟩⟩
 
 /** Replace the keyword table, keeping the repeated-input cursor. */
 fun newKeyTab(kt_, kt_rp) = if kt_rp is [kt, rp] then [kt_, rp]
-//│ @ctml-search calls=82 cuts=0
+//│ @ctml-search calls=70 cuts=0
 //│ newKeyTab: ∀α, β. α → ⟨⊤, β⟩ → ⟨α, β⟩
 
 /** Extract the keyword table from the session state. */
 fun keyTabOf(kt_rp) = if kt_rp is [kt, rp] then kt
-//│ @ctml-search calls=93 cuts=0
+//│ @ctml-search calls=85 cuts=0
 //│ keyTabOf: ∀α. ⟨α, ⊤⟩ → α
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -120,7 +120,7 @@ fun makeResponse(cs, us) = if cs is
 
 /** Right-associative strict list construction for the source tables. */
 fun (::)(head, tail) = LCons(head, tail)
-//│ @ctml-search calls=128 cuts=0
+//│ @ctml-search calls=122 cuts=0
 //│ ::: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: β})
 
 /** The repeated-input messages in source order. */
@@ -130,7 +130,7 @@ val repeatMsgs =
   nofibStringToList("Come, come, elucidate your thoughts.") ::
   nofibStringToList("Please don't repeat yourself!") ::
   LNil()
-//│ @ctml-search calls=725 cuts=0
+//│ @ctml-search calls=563 cuts=0
 //│ repeatMsgs: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: LNil}}}}
 
 :ctml-budget 1000
@@ -353,7 +353,7 @@ fun tails(xs) = delay(() =>
 
 /** Convert a whole word to uppercase. */
 fun ucase(ls) = map(toUpper, ls)
-//│ @ctml-search calls=340 cuts=0
+//│ @ctml-search calls=314 cuts=0
 //│ ucase: ∀α, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y}), α ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Y
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -423,7 +423,7 @@ fun answer(st, l) =
       else if force(rs) is LzCons(reply, _) then
         [makeResponse(a, reply), LCons([key, rest], es)]
   if ans(keyTabOf(st), l) is [response, kt] then [response, newKeyTab(kt, st)]
-//│ @ctml-search calls=185 cuts=0
+//│ @ctml-search calls=169 cuts=0
 //│ ═══[TYPE ERROR] Variable 'makeResponse' has no type.
 
 :fixme // FIXME: answer has no inferred type.
@@ -433,7 +433,7 @@ fun session(rs, prev, ls) = if ls is
   LCons(l, t) and
     (if listEqBy(listEq, prev, l) then repeated(rs) else answer(rs, l)) is [response, next] then
       append(response, append(nofibStringToList("\n\n"), session(next, l, t)))
-//│ @ctml-search calls=685 cuts=0
+//│ @ctml-search calls=681 cuts=0
 //│ ═══[TYPE ERROR] Variable 'answer' has no type.
 
 :fixme // FIXME: session has no inferred type.
@@ -472,7 +472,7 @@ fun main() = map(nofibListToString, testEliza_nofib(20)).toString()
 
 :ctml-budget 600000
 if ucase(LCons("a", LCons("b", LNil()))) is LCons(h, _) then h as Str else ""
-//│ @ctml-search calls=24416 cuts=31
+//│ @ctml-search calls=23909 cuts=31
 //│ ({∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ({head: Str} ∧ LCons) ∧ {tail: ⊤}} ⟹ Str) ∧ ({∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ Str)
 
 :te

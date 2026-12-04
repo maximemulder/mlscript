@@ -5,13 +5,13 @@ data class Box(value)
 data class Pair(first, second)
 data class Empty()
 data class IntBox(value: Int)
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Box: ∀α. α → (Box ∧ {value: α})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ Pair: ∀β, γ. β → γ → ((Pair ∧ {first: β}) ∧ {second: γ})
 //│ @ctml-search calls=0 cuts=0
 //│ Empty: Unit → Empty
-//│ @ctml-search calls=41 cuts=0
+//│ @ctml-search calls=35 cuts=0
 //│ IntBox: ∀δ. {δ ≤ Int} ⟹ δ → (IntBox ∧ {value: δ})
 
 val boxed = Box(1)
@@ -24,7 +24,7 @@ boxed.value as Int
 fun unbox(x) = if x is Box(value) then value
 unbox(Box(1)) as Int
 unbox(Box("hello")) as Str
-//│ @ctml-search calls=90 cuts=0
+//│ @ctml-search calls=81 cuts=0
 //│ unbox: ∀α. ({value: α} ∧ Box) → α
 //│ @ctml-search calls=43 cuts=0
 //│ Int
@@ -36,11 +36,11 @@ fun nested(x) = if x is
   Box(_) then 0
 nested(Box(Box("hello"))) as Str
 nested(Box(1)) as Int
-//│ @ctml-search calls=2445 cuts=0
+//│ @ctml-search calls=2020 cuts=0
 //│ nested: ∀α, β. {β ≥ ({α ≤ {value: {value: β} ∧ Box} ∧ Box} ⟹ ⊥) ∧ ({α ≤ (Box ∧ {value: ⊤}) ∧ ¬(Box ∧ {value: Box ∧ {value: ⊤}})} ⟹ Int), α ≤ ({value: {value: β} ∧ Box} ∧ Box) ∨ ¬({β ≥ Int} ⟹ ¬((Box ∧ {value: ⊤}) ∧ ¬(Box ∧ {value: Box ∧ {value: ⊤}})))} ⟹ α → β
-//│ @ctml-search calls=719 cuts=0
+//│ @ctml-search calls=655 cuts=0
 //│ Str
-//│ @ctml-search calls=893 cuts=0
+//│ @ctml-search calls=821 cuts=0
 //│ Int
 
 fun select(x) = if x is
@@ -48,11 +48,11 @@ fun select(x) = if x is
   Box(value) then value
 select(Box(1)) as Int
 select(Box("hello")) as Str
-//│ @ctml-search calls=1723 cuts=0
+//│ @ctml-search calls=1636 cuts=0
 //│ select: ∀α, β. {β ≥ ({α ≤ Box ∧ {value: Int}} ⟹ Int) ∧ ({α ≤ ({value: β} ∧ Box) ∧ ¬(Box ∧ {value: Int})} ⟹ ⊥), α ≤ ¬({β ≥ Int} ⟹ ¬(Box ∧ {value: Int})) ∨ (({value: β} ∧ Box) ∧ ¬(Box ∧ {value: Int}))} ⟹ α → β
-//│ @ctml-search calls=453 cuts=0
+//│ @ctml-search calls=404 cuts=0
 //│ Int
-//│ @ctml-search calls=539 cuts=0
+//│ @ctml-search calls=449 cuts=0
 //│ Str
 
 val pair = Pair(Box(1), "hello")
@@ -67,7 +67,7 @@ pair.second as Str
 
 fun first(x) = if x is Pair(value, _) then value
 first(pair) as (Box & {value: Int})
-//│ @ctml-search calls=145 cuts=0
+//│ @ctml-search calls=133 cuts=0
 //│ first: ∀α. (({first: α} ∧ Pair) ∧ {second: ⊤}) → α
 //│ @ctml-search calls=40 cuts=0
 //│ Box ∧ {value: Int}
@@ -137,7 +137,7 @@ fun bad(x) = if x is Box(value) then value + "hello"
 :te
 fun onlyNested(x: Box & {value: Int | (Box & {value: Str})}) =
   if x is Box(Box(value)) then value
-//│ @ctml-search calls=368 cuts=0
+//│ @ctml-search calls=343 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. ({value: (Int ∨ (Box ∧ {value: Str})) ∧ {value: α} ∧ Box} ∧ Box) → α ≤ (Box ∧ {value: Int ∨ (Box ∧ {value: Str})}) → ⊤.
 //│ Typing error tree:
 //│   ∀α. ({value: (Int ∨ (Box ∧ {value: Str})) ∧ {value: α} ∧ Box} ∧ Box) → α ≤ (Box ∧ {value: Int ∨ (Box ∧ {value: Str})}) → ⊤
@@ -158,16 +158,16 @@ fun choose(x) = if x is
   Pair(_, b) then [0, b]
 choose(Pair(Box(1), Box("hello"))) as [Int, Str]
 choose(Pair(1, "hello")) as [Int, Str]
-//│ @ctml-search calls=20090 cuts=175
+//│ @ctml-search calls=14570 cuts=175
 //│ choose: ∀α, β, γ, δ, ε. {β ≥ ({α ≤ ({first: {value: δ} ∧ Box} ∧ {second: {value: ε} ∧ Box}) ∧ Pair} ⟹ ⟨δ, ε⟩) ∧ ({α ≤ (({second: γ} ∧ Pair) ∧ {first: ⊤}) ∧ ¬((Pair ∧ {first: Box ∧ {value: ⊤}}) ∧ {second: Box ∧ {value: ⊤}})} ⟹ ⟨Int, γ⟩), α ≤ ¬({β ≥ ⟨δ, ε⟩} ⟹ ¬(({first: {value: δ} ∧ Box} ∧ {second: {value: ε} ∧ Box}) ∧ Pair)) ∨ ¬({β ≥ ⟨Int, γ⟩} ⟹ ¬((({second: γ} ∧ Pair) ∧ {first: ⊤}) ∧ ¬((Pair ∧ {first: Box ∧ {value: ⊤}}) ∧ {second: Box ∧ {value: ⊤}})))} ⟹ α → β
-//│ @ctml-search calls=1641 cuts=0
+//│ @ctml-search calls=1502 cuts=0
 //│ ⟨Int, Str⟩
-//│ @ctml-search calls=4574 cuts=5
+//│ @ctml-search calls=3669 cuts=5
 //│ ⟨Int, Str⟩
 
 :te
 choose(Pair(Box(1), Box("hello"))) as [Str, Int]
-//│ @ctml-search calls=608 cuts=0
+//│ @ctml-search calls=545 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ ⟨Str, Int⟩.
 //│ Typing error tree:
 //│   α ≤ ⟨Str, Int⟩
@@ -187,15 +187,15 @@ val value = "outer"
 fun shadow(x) = if x is Box(value) then value
 shadow(Box(1)) as Int
 value as Str
-//│ @ctml-search calls=994 cuts=0
+//│ @ctml-search calls=884 cuts=0
 //│ fallback: ∀α, β. {β ≥ ({α ≤ {value: β} ∧ Box} ⟹ ⊥) ∧ ({α ≤ ¬(Box ∧ {value: ⊤})} ⟹ Str), α ≤ ({value: β} ∧ Box) ∨ ¬({β ≥ Str} ⟹ Box ∧ {value: ⊤})} ⟹ α → β
-//│ @ctml-search calls=329 cuts=0
+//│ @ctml-search calls=300 cuts=0
 //│ Str
-//│ @ctml-search calls=333 cuts=0
+//│ @ctml-search calls=304 cuts=0
 //│ Int
 //│ @ctml-search calls=0 cuts=0
 //│ value: Str
-//│ @ctml-search calls=90 cuts=0
+//│ @ctml-search calls=81 cuts=0
 //│ shadow: ∀γ. ({value: γ} ∧ Box) → γ
 //│ @ctml-search calls=43 cuts=0
 //│ Int
@@ -206,7 +206,7 @@ value as Str
 fun rebox(x) = if x is Box(value) then Box((_) => value)
 rebox(Box(1)).value(true) as Int
 rebox(Box("hello")).value(1) as Str
-//│ @ctml-search calls=101 cuts=0
+//│ @ctml-search calls=92 cuts=0
 //│ rebox: ∀α. ({value: α} ∧ Box) → (Box ∧ {value: ⊤ → α})
 //│ @ctml-search calls=63 cuts=0
 //│ Int
@@ -224,7 +224,7 @@ rebox(Box(1)).value(true) as Str
 // Field types are structural; an annotation containing only the tag forgets the payload.
 :te
 fun lostPayload(x: Box) = x.value
-//│ @ctml-search calls=21 cuts=0
+//│ @ctml-search calls=19 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. (Box ∧ {value: α}) → α ≤ Box → ⊤.
 //│ Typing error tree:
 //│   ∀α. (Box ∧ {value: α}) → α ≤ Box → ⊤
@@ -276,7 +276,7 @@ fun local() =
   let Box = (x) => x
   Box(1)
 local() as Int
-//│ @ctml-search calls=36 cuts=0
+//│ @ctml-search calls=34 cuts=0
 //│ local: Unit → Int
 //│ @ctml-search calls=8 cuts=0
 //│ Int
@@ -284,14 +284,14 @@ local() as Int
 // An argument may contain either nested case; the full annotated domain must be accepted.
 select as ((Box & {value: Int | Str}) -> (Int | Str))
 nested as ((Box & {value: Int | (Box & {value: Str})}) -> (Int | Str))
-//│ @ctml-search calls=476 cuts=0
+//│ @ctml-search calls=467 cuts=0
 //│ (Box ∧ {value: Int ∨ Str}) → (Int ∨ Str)
-//│ @ctml-search calls=789 cuts=0
+//│ @ctml-search calls=777 cuts=0
 //│ (Box ∧ {value: Int ∨ (Box ∧ {value: Str})}) → (Int ∨ Str)
 
 :te
 select as ((Box & {value: Int | Str}) -> Int)
-//│ @ctml-search calls=118 cuts=0
+//│ @ctml-search calls=117 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {β ≥ ({α ≤ Box ∧ {value: Int}} ⟹ Int) ∧ ({α ≤ ({value: β} ∧ Box) ∧ ¬(Box ∧ {value: Int})} ⟹ ⊥), α ≤ ¬({β ≥ Int} ⟹ ¬(Box ∧ {value: Int})) ∨ (({value: β} ∧ Box) ∧ ¬(Box ∧ {value: Int}))} ⟹ α → β ≤ (Box ∧ {value: Int ∨ Str}) → Int.
 //│ Typing error tree:
 //│   ∀α, β. {β ≥ ({α ≤ Box ∧ {value: Int}} ⟹ Int) ∧ ({α ≤ ({value: β} ∧ Box) ∧ ¬(Box ∧ {value: Int})} ⟹ ⊥), α ≤ ¬({β ≥ Int} ⟹ ¬(Box ∧ {value: Int})) ∨ (({value: β} ∧ Box) ∧ ¬(Box ∧ {value: Int}))} ⟹ α → β ≤ (Box ∧ {value: Int ∨ Str}) → Int
@@ -319,17 +319,17 @@ fun emptyCase(x) = if x is
   _ then "other"
 emptyCase(Empty()) as Int
 emptyCase(Box(1)) as Str
-//│ @ctml-search calls=603 cuts=0
+//│ @ctml-search calls=559 cuts=0
 //│ emptyCase: ∀α, β. {β ≥ ({α ≤ Empty} ⟹ Int) ∧ ({α ≤ ¬Empty} ⟹ Str), α ≤ ¬({β ≥ Int} ⟹ ¬Empty) ∨ ¬({β ≥ Str} ⟹ Empty)} ⟹ α → β
-//│ @ctml-search calls=201 cuts=0
+//│ @ctml-search calls=187 cuts=0
 //│ Int
-//│ @ctml-search calls=267 cuts=0
+//│ @ctml-search calls=221 cuts=0
 //│ Str
 
 fun bindAny(x) = if x is result then result
 bindAny(1) as Int
 bindAny("hello") as Str
-//│ @ctml-search calls=61 cuts=0
+//│ @ctml-search calls=57 cuts=0
 //│ bindAny: ∀α. α → α
 //│ @ctml-search calls=15 cuts=0
 //│ Int

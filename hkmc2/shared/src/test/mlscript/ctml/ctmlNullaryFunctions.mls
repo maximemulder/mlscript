@@ -51,7 +51,7 @@ declared()
 // Empty parameter lists are preserved at every position in a curried declaration.
 
 fun before()(x) = x
-//│ @ctml-search calls=10 cuts=0
+//│ @ctml-search calls=7 cuts=0
 //│ before: ∀α. Unit → α → α
 
 before()(1)
@@ -59,7 +59,7 @@ before()(1)
 //│ Int
 
 fun after(x)() = x
-//│ @ctml-search calls=6 cuts=0
+//│ @ctml-search calls=4 cuts=0
 //│ after: ∀α. α → Unit → α
 
 after("hello")()
@@ -84,7 +84,7 @@ curried()(1)()
 // A nullary function remains first-class and can close over polymorphic arguments.
 
 fun force(f) = f()
-//│ @ctml-search calls=9 cuts=0
+//│ @ctml-search calls=7 cuts=0
 //│ force: ∀α. (Unit → α) → α
 
 force(thunk)
@@ -92,7 +92,7 @@ force(thunk)
 //│ Str
 
 fun delay(x) = () => x
-//│ @ctml-search calls=6 cuts=0
+//│ @ctml-search calls=4 cuts=0
 //│ delay: ∀α. α → Unit → α
 
 delay(1)()
@@ -106,7 +106,7 @@ delay("hello")()
 // Empty calls use a unit value without capturing a binding named unit.
 
 fun shadow(unit) = (() => unit)()
-//│ @ctml-search calls=14 cuts=0
+//│ @ctml-search calls=12 cuts=0
 //│ shadow: ∀α. α → α
 
 shadow(1)
@@ -116,7 +116,7 @@ shadow(1)
 // Recursive nullary functions retain their function layer.
 
 fun loop() = loop()
-//│ @ctml-search calls=41 cuts=0
+//│ @ctml-search calls=40 cuts=0
 //│ loop: Unit → ⊥
 
 loop()
@@ -185,7 +185,7 @@ answer + 1
 // Constraints from a captured variable remain part of the enclosing function's type.
 
 fun captured(x) = () => x + 1
-//│ @ctml-search calls=20 cuts=0
+//│ @ctml-search calls=17 cuts=0
 //│ captured: Int → Unit → Int
 
 captured(1)()
@@ -201,7 +201,7 @@ captured("hello")()
 //│     Str ≤ Int
 
 fun refined(x) = if x is Int then (() => x + 1)() else 0
-//│ @ctml-search calls=227 cuts=0
+//│ @ctml-search calls=211 cuts=0
 //│ refined: ∀α. α → (({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int))
 
 refined(1)

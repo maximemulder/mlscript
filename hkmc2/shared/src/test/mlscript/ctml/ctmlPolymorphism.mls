@@ -2,7 +2,7 @@
 
 fun id(x) =
   x
-//│ @ctml-search calls=6 cuts=0
+//│ @ctml-search calls=4 cuts=0
 //│ id: ∀α. α → α
 
 id(1)
@@ -15,12 +15,12 @@ val idInt = id as (Int -> Int)
 
 fun apply(f, x) =
   f(x)
-//│ @ctml-search calls=36 cuts=0
+//│ @ctml-search calls=30 cuts=0
 //│ apply: ∀α, β. (α → β) → α → β
 
 fun double(f, x) =
   f(f(x))
-//│ @ctml-search calls=200 cuts=0
+//│ @ctml-search calls=186 cuts=0
 //│ double: ∀α, β, γ. ((α → β) ∧ (β → γ)) → α → γ
 
 double(id, 1)
@@ -43,7 +43,7 @@ double(idInt, "Hello")
 
 fun foo(a, b) =
   a(1, b)
-//│ @ctml-search calls=47 cuts=0
+//│ @ctml-search calls=41 cuts=0
 //│ foo: ∀α, β. (Int → α → β) → α → β
 
 foo((+), 1)
@@ -71,7 +71,7 @@ declare fun head: [A] -> List[A] -> A
 //│ head: ∀A. List[A] → A
 
 val quadruple = double(double)
-//│ @ctml-search calls=164 cuts=0
+//│ @ctml-search calls=155 cuts=0
 //│ quadruple: ∀α, β, γ. (((β ∨ γ) → α) ∧ (α → β)) → γ → β
 
 quadruple(idInt, 1)
@@ -80,7 +80,7 @@ quadruple(idInt, 1)
 
 :te
 head(head(quadruple(single, 1))) + 1
-//│ @ctml-search calls=150 cuts=0
+//│ @ctml-search calls=144 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → Int → Int ≤ α → β.
 //│ Typing error tree:
 //│   Int → Int → Int ≤ α → β
@@ -93,13 +93,13 @@ head(head(quadruple(single, 1))) + 1
 
 val zero = (f, x) => x
 val succ = (n, f, x) => f(n(f, x))
-//│ @ctml-search calls=12 cuts=0
+//│ @ctml-search calls=9 cuts=0
 //│ zero: ∀α. ⊤ → α → α
-//│ @ctml-search calls=110 cuts=0
+//│ @ctml-search calls=98 cuts=0
 //│ succ: ∀β, γ, δ, ε. {β ≤ δ → ε} ⟹ (β → γ → δ) → β → γ → ε
 
 val four = (succ(succ(zero)))(succ(succ(zero)))
-//│ @ctml-search calls=6118 cuts=0
+//│ @ctml-search calls=5703 cuts=0
 //│ four: ∀α, β, γ. {β → γ ≤ (α → γ) ∧ (β → α), α ≥ γ} ⟹ ((α → γ) ∧ (β → α)) → β → γ
 
 four(idInt, 1)
@@ -118,11 +118,11 @@ declare fun toText: (Int | Str) -> Str
 //│ toText: (Int ∨ Str) → Str
 
 four(toText, 1) as Str
-//│ @ctml-search calls=175 cuts=0
+//│ @ctml-search calls=157 cuts=0
 //│ Str
 
 four as (((Int | Str) -> Str) -> Int -> Str)
-//│ @ctml-search calls=75 cuts=0
+//│ @ctml-search calls=72 cuts=0
 //│ ((Int ∨ Str) → Str) → Int → Str
 
 // The arguments are the intermediate, input and final result. Taking the input as Int and the
@@ -179,5 +179,5 @@ four as (FourStep -> Int -> Str)
 //│                 Int ≤ Str
 
 four[Bool | Str, Int | Bool | Str, Str](step, 1)
-//│ @ctml-search calls=63 cuts=0
+//│ @ctml-search calls=51 cuts=0
 //│ Str

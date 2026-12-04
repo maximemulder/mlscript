@@ -88,7 +88,6 @@ fun zip(xs, ys) = if xs is
 //│ @ctml-search calls=20001 cuts=29
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:fixme // FIXME: Inference exhausts the solver budget.
 /** Delay the search for the next node satisfying the predicate. */
 fun filterLz(p, ls) = delay(() =>
   if force(ls) is
@@ -97,18 +96,18 @@ fun filterLz(p, ls) = delay(() =>
       p(h) then LzCons(h, filterLz(p, t))
       else force(filterLz(p, t))
 )
-//│ @ctml-search calls=20001 cuts=6
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=16337 cuts=50
+//│ filterLz: ∀α, β, γ, δ, ε, ζ, η. {α ≤ ¬({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∨ ¬({β ≤ ε → Bool, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(β → ζ → (η ∧ Delayed ∧ {resume: Unit → δ}))), β ≤ (¬({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, ζ ≤ Delayed ∧ {resume: Unit → γ}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(ε → Bool))) ∧ (¬({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∨ ¬({α ≤ β → ζ → (η ∧ Delayed ∧ {resume: Unit → δ}), γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(ε → Bool))), ζ ≤ ¬({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∨ ¬({β ≤ ε → Bool, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(Delayed ∧ {resume: Unit → γ})), γ ≤ (¬({δ ≥ LzNil} ⟹ ¬LzNil) ∨ ¬({β ≤ ε → Bool, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, ζ ≤ Delayed ∧ {resume: Unit → γ}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LzCons))) ∧ (¬({δ ≥ LzNil} ⟹ ¬LzNil) ∨ ¬({α ≤ β → ζ → (η ∧ Delayed ∧ {resume: Unit → δ}), β ≤ ε → Bool, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LzCons))), η ≥ ({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∧ ({β ≤ ε → Bool, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, ζ ≤ Delayed ∧ {resume: Unit → γ}} ⟹ Delayed ∧ {resume: Unit → δ}), δ ≥ (({γ ≤ LzNil} ⟹ LzNil) ∧ ({β ≤ ε → Bool, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, ζ ≤ Delayed ∧ {resume: Unit → γ}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ (LzCons ∧ {head: ε}) ∧ {tail: η})) ∨ (({γ ≤ LzNil} ⟹ LzNil) ∧ ({α ≤ β → ζ → (η ∧ Delayed ∧ {resume: Unit → δ}), β ≤ ε → Bool, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons} ⟹ (LzCons ∧ {head: ε}) ∧ {tail: η})), α ≥ β → (Delayed ∧ {resume: Unit → γ}) → (Delayed ∧ {resume: Unit → δ})} ⟹ α
 
-:fixme // FIXME: filterLz has no inferred type.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Keep the first occurrence of each element under the supplied equality. */
 fun nubByLz(eq, ls) = delay(() =>
   if force(ls) is
     LzNil() then LzNil()
     LzCons(h, t) then LzCons(h, nubByLz(eq, filterLz(y => if eq(h, y) then false else true, t)))
 )
-//│ @ctml-search calls=35 cuts=0
-//│ ═══[TYPE ERROR] Variable 'filterLz' has no type.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: nubByLz has no inferred type.
 /** Keep the first occurrence of each element under source equality. */
@@ -188,7 +187,7 @@ fun mapLz(f, ls) = delay(() =>
     LzNil() then LzNil()
     LzCons(h, t) then LzCons(f(h), mapLz(f, t))
 )
-//│ @ctml-search calls=19045 cuts=68
+//│ @ctml-search calls=15066 cuts=68
 //│ mapLz: ∀α, β, γ, δ, ε, ζ, η, θ. {α ≤ ¬({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∨ ¬({β ≤ ε → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}} ⟹ ¬(β → ζ → θ)), β ≤ (¬({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}, ζ ≤ Delayed ∧ {resume: Unit → γ}, θ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(ε → η))) ∧ (¬({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∨ ¬({α ≤ β → ζ → θ, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}} ⟹ ¬(ε → η))), ζ ≤ ¬({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∨ ¬({β ≤ ε → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}, θ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(Delayed ∧ {resume: Unit → γ})), γ ≤ (¬({δ ≥ LzNil} ⟹ ¬LzNil) ∨ ¬({β ≤ ε → η, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}, ζ ≤ Delayed ∧ {resume: Unit → γ}, θ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LzCons))) ∧ (¬({δ ≥ LzNil} ⟹ ¬LzNil) ∨ ¬({α ≤ β → ζ → θ, β ≤ ε → η, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LzCons))), θ ≥ ({γ ≤ LzNil, δ ≥ LzNil} ⟹ ⊥) ∧ ({β ≤ ε → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: η}) ∧ {tail: θ}, ζ ≤ Delayed ∧ {resume: Unit → γ}} ⟹ Delayed ∧ {resume: Unit → δ}), δ ≥ (({γ ≤ LzNil} ⟹ LzNil) ∧ ({β ≤ ε → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, ζ ≤ Delayed ∧ {resume: Unit → γ}, θ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ (LzCons ∧ {head: η}) ∧ {tail: θ})) ∨ (({γ ≤ LzNil} ⟹ LzNil) ∧ ({α ≤ β → ζ → θ, β ≤ ε → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons} ⟹ (LzCons ∧ {head: η}) ∧ {tail: θ})), α ≥ β → (Delayed ∧ {resume: Unit → γ}) → (Delayed ∧ {resume: Unit → δ})} ⟹ α
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -214,7 +213,7 @@ fun zip3(xs, ys, zs) = if
   xs is LCons(hx, tx) and ys is LCons(hy, ty) and zs is LCons(hz, tz) then
     LCons([hx, [hy, hz]], zip3(tx, ty, tz))
   else LNil()
-//│ @ctml-search calls=20001 cuts=30
+//│ @ctml-search calls=20001 cuts=87
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -257,7 +256,7 @@ fun unzip(ls) =
     LNil() then [reverse(xs), reverse(ys)]
     LCons([x, y], t) then loop(t, LCons(x, xs), LCons(y, ys))
   loop(ls, LNil(), LNil())
-//│ @ctml-search calls=24 cuts=0
+//│ @ctml-search calls=23 cuts=0
 //│ ═══[TYPE ERROR] Variable 'reverse' has no type.
 
 :fixme // FIXME: unzip has no inferred type.
@@ -275,7 +274,7 @@ fun transpose(xss) =
     LNil() then LNil()
     LCons(LNil(), rows) then transpose(rows)
     LCons(LCons(x, xs), rows) and unzip(splitRows(rows)) is [hds, tls] then combine(x, hds, xs, tls)
-//│ @ctml-search calls=290 cuts=0
+//│ @ctml-search calls=268 cuts=0
 //│ ═══[TYPE ERROR] Variable 'unzip' has no type.
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -335,7 +334,7 @@ fun appendLzLz(xs, ys) = delay(() =>
     LzNil() then force(ys)
     LzCons(h, t) then LzCons(h, appendLzLz(t, ys))
 )
-//│ @ctml-search calls=15012 cuts=20
+//│ @ctml-search calls=11551 cuts=20
 //│ appendLzLz: ∀α, β, γ, δ, ε, ζ, η. {α ≤ ¬({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(ζ → β → η)), ζ ≤ ¬({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(Delayed ∧ {resume: Unit → γ})), γ ≤ (¬({β ≤ Delayed ∧ {resume: Unit → δ}} ⟹ ¬LzNil) ∨ ¬({δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, ζ ≤ Delayed ∧ {resume: Unit → γ}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LzCons))) ∧ (¬({β ≤ Delayed ∧ {resume: Unit → δ}} ⟹ ¬LzNil) ∨ ¬({α ≤ ζ → β → η, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LzCons))), β ≤ (¬({γ ≤ LzNil} ⟹ ¬(Delayed ∧ {resume: Unit → δ})) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, ζ ≤ Delayed ∧ {resume: Unit → γ}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ⊥)) ∧ (¬({γ ≤ LzNil} ⟹ ¬(Delayed ∧ {resume: Unit → δ})) ∨ ¬({α ≤ ζ → β → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ⊥)), η ≥ ({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∧ ({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, ζ ≤ Delayed ∧ {resume: Unit → γ}} ⟹ Delayed ∧ {resume: Unit → δ}), δ ≥ (({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∧ ({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, ζ ≤ Delayed ∧ {resume: Unit → γ}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ (LzCons ∧ {head: ε}) ∧ {tail: η})) ∨ (({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∧ ({α ≤ ζ → β → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons} ⟹ (LzCons ∧ {head: ε}) ∧ {tail: η})), α ≥ (Delayed ∧ {resume: Unit → γ}) → β → (Delayed ∧ {resume: Unit → δ})} ⟹ α
 
 :fixme // FIXME: Inference exhausts the solver budget.

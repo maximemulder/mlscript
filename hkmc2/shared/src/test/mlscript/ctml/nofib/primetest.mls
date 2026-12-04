@@ -39,7 +39,7 @@ fun lines(s) = if break_(x => x == "|", s) is [l, s_] then
 
 /** Interpret a digit list in the given radix. */
 fun makeNumber(b, ls) = foldl((a, x) => a * b + x, 0, ls)
-//│ @ctml-search calls=410 cuts=0
+//│ @ctml-search calls=404 cuts=0
 //│ makeNumber: ∀α. {α ≤ Int} ⟹ Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Int
 
 /** Decompose a number into radix digits with the most significant digit first. */
@@ -49,7 +49,7 @@ fun chop(b, n) =
     n == 0 then a
     else chop_(LCons(r, a), q)
   chop_(LNil(), n)
-//│ @ctml-search calls=1061 cuts=0
+//│ @ctml-search calls=972 cuts=0
 //│ chop: ∀α. {α ≥ ((LCons ∧ {head: Int}) ∧ {tail: α}) ∨ LNil} ⟹ Int → Int → α
 
 /** Compute a modular power by repeated squaring. */
@@ -65,7 +65,7 @@ fun powerMod(a, b, m) =
     b == 0 then 1
     let a_ = intMod(a, m)
     else f(a_, b - 1, a_)
-//│ @ctml-search calls=1141 cuts=0
+//│ @ctml-search calls=1119 cuts=0
 //│ powerMod: Int → Int → Int → Int
 
 /** Count the source binary digits. */
@@ -84,7 +84,7 @@ fun rands(s1, s2) =
   let z = s1__ - s2__
   if z < 1 then delay(() => LzCons(z + 2147483562, rands(s1__, s2__)))
   else delay(() => LzCons(z, rands(s1__, s2__)))
-//│ @ctml-search calls=3925 cuts=0
+//│ @ctml-search calls=3394 cuts=0
 //│ rands: ∀α, β. {β ≥ (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: β})}) ∨ (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: α})}), α ≥ (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: β})}) ∨ (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: α})})} ⟹ Int → Int → ((Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: β})}) ∨ (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: α})}))
 
 /** Start the generator for seeds inside the source bounds. */
@@ -92,7 +92,7 @@ fun randomInts(s1, s2) =
   if (1 <= s1) and (s1 <= 2147483562) and (1 <= s2) and (s2 <= 2147483398)
   then rands(s1, s2)
   else raiseError("match error")
-//│ @ctml-search calls=859 cuts=0
+//│ @ctml-search calls=784 cuts=0
 //│ randomInts: Int → Int → (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: ∀α. {α ≥ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: α})}} ⟹ α})})
 
 /** Factor n - 1 as a power of two times an odd quotient. */
@@ -102,12 +102,12 @@ fun findKQ(n) =
     r == 0 then f(k + 1, d)
     else [k, q]
   f(0, n - 1)
-//│ @ctml-search calls=516 cuts=0
+//│ @ctml-search calls=500 cuts=0
 //│ findKQ: Int → ⟨Int, Int⟩
 
 /** Return the strict prefix and the remaining delayed stream. */
 fun splitAtLz(n, ls) = [takeLz(n, ls), leaveLz(n, ls)]
-//│ @ctml-search calls=4644 cuts=0
+//│ @ctml-search calls=4643 cuts=0
 //│ splitAtLz: ∀α, β. Int → ((∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: α}) ∧ {tail: X}))}} ⟹ X) ∧ (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: β}) ∧ {tail: X}))}} ⟹ X)) → ⟨∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Y})} ⟹ Y, ∀Y. {Y ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: β}) ∧ {tail: Y}))}} ⟹ Y⟩
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -131,7 +131,7 @@ fun random(n, rs) =
 
 // The prefix of an inferred stream has the corresponding strict list element type.
 takeLz(2, iterate(x => x + 1, 1)) as ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X)
-//│ @ctml-search calls=1236 cuts=2
+//│ @ctml-search calls=1210 cuts=2
 //│ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
 
 :te
@@ -180,7 +180,7 @@ fun singleTestX(n, kq, x) =
       else witness(ts)
   if kq is [k, q] and takeLz(k, iterate(square, powerMod(x, q, n))) is LCons(t, ts) then
     (t == 1) || (t == (n - 1)) || witness(ts)
-//│ @ctml-search calls=812 cuts=0
+//│ @ctml-search calls=783 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ. {γ ≤ Bool, ε ≤ β → γ, δ ≤ Int, β ≥ α} ⟹ (({tail: α} ∧ {head: ⊤}) ∧ LCons) → Bool ≤ ζ → η.
 //│ Typing error tree:
 //│   ∀α, β, γ. {γ ≤ Bool, ε ≤ β → γ, δ ≤ Int, β ≥ α} ⟹ (({tail: α} ∧ {head: ⊤}) ∧ LCons) → Bool ≤ ζ → η
@@ -215,7 +215,7 @@ fun multiTest(k, rs, n) =
       t then mTest(k - 1, rs_)
       else [false, rs_]
   if ((n <= 1) || even(n)) then [n == 2, rs] else mTest(k, rs)
-//│ @ctml-search calls=319 cuts=0
+//│ @ctml-search calls=310 cuts=0
 //│ ═══[TYPE ERROR] Variable 'singleTest' has no type.
 
 :fixme // FIXME: multiTest has no inferred type.
@@ -225,7 +225,7 @@ fun doLine(cs, cont, rs) =
   if multiTest(100, rs, n) is [t, rs_] and
     t then LCons("Probably prime", cont(rs_))
     else LCons("Composite", cont(rs_))
-//│ @ctml-search calls=421 cuts=0
+//│ @ctml-search calls=402 cuts=0
 //│ ═══[TYPE ERROR] Variable 'multiTest' has no type.
 
 :fixme // FIXME: doLine has no inferred type.
@@ -273,7 +273,7 @@ findKQ(47) as [Int, Int]
 fun firstTwoRandoms(s1, s2) =
   if force(randomInts(s1, s2)) is LzCons(h, t) and force(t) is LzCons(next, rest)
   then [h, next]
-//│ @ctml-search calls=821 cuts=0
+//│ @ctml-search calls=757 cuts=0
 //│ firstTwoRandoms: Int → Int → ⟨Int, Int⟩
 
 firstTwoRandoms(111, 47) as [Int, Int]
@@ -288,11 +288,11 @@ type IntStream = [X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head
 //│ IntStream = ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Int}) ∧ {tail: X}))}} ⟹ X
 
 rands(111, 47) as IntStream
-//│ @ctml-search calls=301 cuts=0
+//│ @ctml-search calls=297 cuts=0
 //│ IntStream
 
 splitAtLz(1, delay(() => LzCons(7, delay(() => LzNil())))) as [IntList, IntStream]
-//│ @ctml-search calls=4226 cuts=6
+//│ @ctml-search calls=3594 cuts=6
 //│ ⟨IntList, IntStream⟩
 
 :te

@@ -11,39 +11,39 @@
 data class Some(x)
 /** A failed environment lookup. */
 data class None()
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Some: ∀α. α → (Some ∧ {x: α})
 //│ @ctml-search calls=0 cuts=0
 //│ None: Unit → None
 
 /** A state computation returning the new state and the result. */
 data class MyState(r)
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ MyState: ∀α. α → (MyState ∧ {r: α})
 
 /** Run a state computation on the supplied state. */
 fun myRunState(m, s) = if m is MyState(f) then f(s)
-//│ @ctml-search calls=116 cuts=0
+//│ @ctml-search calls=103 cuts=0
 //│ myRunState: ∀α, β. ({r: α → β} ∧ MyState) → α → β
 
 /** Thread the first computation's state and value to its continuation. */
 fun myBind(m, f) = MyState(s => if myRunState(m, s) is [next, a] then myRunState(f(a), next))
-//│ @ctml-search calls=645 cuts=0
+//│ @ctml-search calls=641 cuts=0
 //│ myBind: ∀α, β. α → β → (MyState ∧ {r: ∀γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν, ξ. {ξ ≤ η, ζ ≤ ⟨θ, κ⟩, λ ≥ κ, β ≤ λ → μ, μ ≤ {r: ν → ξ} ∧ MyState, ν ≥ ι, ι ≥ θ, ε ≤ ζ, δ ≥ γ, α ≤ {r: δ → ε} ∧ MyState} ⟹ γ → η})
 
 /** Return a value while preserving the state. */
 fun myReturn(a) = MyState(s => [s, a])
-//│ @ctml-search calls=40 cuts=0
+//│ @ctml-search calls=37 cuts=0
 //│ myReturn: ∀α. α → (MyState ∧ {r: ∀β. β → ⟨β, α⟩})
 
 /** Return the current state as the value as well. */
 val myGet = MyState(s => [s, s])
-//│ @ctml-search calls=20 cuts=0
+//│ @ctml-search calls=19 cuts=0
 //│ myGet: MyState ∧ {r: ∀α. α → ⟨α, α⟩}
 
 /** Extract the result of a state computation. */
 fun myEvalState(m, s) = if myRunState(m, s) is [_, a] then a
-//│ @ctml-search calls=157 cuts=0
+//│ @ctml-search calls=149 cuts=0
 //│ myEvalState: ∀α, β. ({r: α → ⟨⊤, β⟩} ∧ MyState) → α → β
 
 myRunState(myGet, "env") as [Str, Str]
@@ -53,12 +53,12 @@ myRunState(myBind(myReturn(7), n => MyState(s => [n, s])), "env") as [Int, Str]
 //│ ⟨Str, Str⟩
 //│ @ctml-search calls=64 cuts=0
 //│ Int
-//│ @ctml-search calls=2987 cuts=0
+//│ @ctml-search calls=2985 cuts=0
 //│ ∀α. {α ≤ {r: Str → ⟨Int, Str⟩} ∧ MyState, α ≥ MyState ∧ {r: ∀β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ν ≤ ζ, ε ≤ ⟨η, ι⟩, κ ≥ ι, ∀ο. ο → (MyState ∧ {r: ∀π. π → ⟨ο, π⟩}) ≤ κ → λ, λ ≤ {r: μ → ν} ∧ MyState, μ ≥ θ, θ ≥ η, δ ≤ ε, γ ≥ β, MyState ∧ {r: ∀ξ. ξ → ⟨ξ, Int⟩} ≤ {r: γ → δ} ∧ MyState} ⟹ β → ζ}} ⟹ ⟨Int, Str⟩
 
 :te
 myRunState(MyState(n => [n + 1, n]), "env")
-//│ @ctml-search calls=60 cuts=0
+//│ @ctml-search calls=59 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
 //│ Typing error tree:
 //│   α ≤ Str → β
@@ -88,28 +88,28 @@ data class IfZero(a, b, c)
 data class Thunk(t, e)
 /** The value of the increment computation. */
 data class UnitValue()
-//│ @ctml-search calls=128 cuts=0
+//│ @ctml-search calls=127 cuts=0
 //│ Var: ∀α. {α ≤ Name} ⟹ α → (Var ∧ {s: α})
-//│ @ctml-search calls=41 cuts=0
+//│ @ctml-search calls=35 cuts=0
 //│ Con: ∀β. {β ≤ Int} ⟹ β → (Con ∧ {i: β})
 //│ @ctml-search calls=0 cuts=0
 //│ Incr: Unit → Incr
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ Add: ∀γ, δ. γ → δ → ((Add ∧ {a: γ}) ∧ {b: δ})
-//│ @ctml-search calls=280 cuts=0
+//│ @ctml-search calls=272 cuts=0
 //│ Lam: ∀ε, ζ. {ε ≤ Name} ⟹ ε → ζ → ((Lam ∧ {s: ε}) ∧ {t: ζ})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ App: ∀η, θ. η → θ → ((App ∧ {a: η}) ∧ {b: θ})
-//│ @ctml-search calls=246 cuts=0
+//│ @ctml-search calls=207 cuts=0
 //│ IfZero: ∀ι, κ, λ. ι → κ → λ → (((IfZero ∧ {a: ι}) ∧ {b: κ}) ∧ {c: λ})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ Thunk: ∀μ, ν. μ → ν → ((Thunk ∧ {t: μ}) ∧ {e: ν})
 //│ @ctml-search calls=0 cuts=0
 //│ UnitValue: Unit → UnitValue
 
 if Thunk(Lam(LCons("x", LNil()), Con(3)), LNil()) is Thunk(Lam(name, Con(i)), env) then
   [name as Name, [i as Int, env as LNil]]
-//│ @ctml-search calls=2994 cuts=0
+//│ @ctml-search calls=2880 cuts=0
 //│ ⟨Name, ⟨Int, LNil⟩⟩
 
 :te
@@ -162,7 +162,7 @@ Var(LCons(3, LNil()))
 
 /** Apply the success continuation. The source helper has no branch for None. */
 fun myMaybe(_fallback, f, x) = if x is Some(value) then f(value)
-//│ @ctml-search calls=161 cuts=0
+//│ @ctml-search calls=147 cuts=0
 //│ myMaybe: ∀α, β. ⊤ → (α → β) → ({x: α} ∧ Some) → β
 
 myMaybe(_ => raiseError("undefined"), x => x + 1, Some(7)) as Int
@@ -171,7 +171,7 @@ myMaybe(_ => raiseError("undefined"), x => x + 1, Some(7)) as Int
 
 :te
 myMaybe(_ => raiseError("undefined"), x => x, None())
-//│ @ctml-search calls=43 cuts=0
+//│ @ctml-search calls=42 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
 //│ Typing error tree:
 //│   α ≤ β → γ
@@ -187,7 +187,7 @@ val incr = myReturn(UnitValue())
 
 /** Run in a temporary environment, returning the value in the caller's environment. */
 fun withEnv(tmp, m) = myReturn(myEvalState(m, tmp))
-//│ @ctml-search calls=106 cuts=0
+//│ @ctml-search calls=100 cuts=0
 //│ withEnv: ∀α, β. α → ({r: α → ⟨⊤, β⟩} ∧ MyState) → (MyState ∧ {r: ∀γ. γ → ⟨γ, β⟩})
 
 myRunState(withEnv(7, myGet), "outer") as [Str, Int]
@@ -201,16 +201,16 @@ fun pushVar(v, t, m) = myBind(myGet, env => withEnv(LCons([v, t], env), m))
 
 myEvalState(pushVar(LCons("x", LNil()), Con(1), myGet), LNil()) as
   (LCons & {head: [LCons, Con]} & {tail: LNil})
-//│ @ctml-search calls=15839 cuts=106
+//│ @ctml-search calls=15632 cuts=106
 //│ ∀α. {α ≤ {r: LNil → ⟨⊤, (LCons ∧ {head: ⟨LCons, Con⟩}) ∧ {tail: LNil}⟩} ∧ MyState, α ≥ MyState ∧ {r: ∀β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ν ≤ ζ, ε ≤ ⟨η, ι⟩, κ ≥ ι, ∀ο, π, ρ, σ, τ, υ. {MyState ∧ {r: ∀ξ. ξ → ⟨ξ, ξ⟩} ≤ {r: τ → ⟨⊤, υ⟩} ∧ MyState, τ ≥ σ, σ ≥ (LCons ∧ {head: π}) ∧ {tail: ρ}, ρ ≥ ο, π ≥ ⟨(LCons ∧ {head: Str}) ∧ {tail: LNil}, Con ∧ {i: Int}⟩} ⟹ ο → (MyState ∧ {r: ∀φ. φ → ⟨φ, υ⟩}) ≤ κ → λ, λ ≤ {r: μ → ν} ∧ MyState, μ ≥ θ, θ ≥ η, δ ≤ ε, γ ≥ β, MyState ∧ {r: ∀ξ. ξ → ⟨ξ, ξ⟩} ≤ {r: γ → δ} ∧ MyState} ⟹ β → ζ}} ⟹ (LCons ∧ {head: ⟨LCons, Con⟩}) ∧ {tail: LNil}
 
 /** Compare two terms. */
 data class CompareTerm(a, b)
 /** Compare two environments. */
 data class CompareEnv(a, b)
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ CompareTerm: ∀α, β. α → β → ((CompareTerm ∧ {a: α}) ∧ {b: β})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ CompareEnv: ∀γ, δ. γ → δ → ((CompareEnv ∧ {a: γ}) ∧ {b: δ})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -253,7 +253,7 @@ fun lookupVar(v) =
   /** Extract the term selected by the source lookup. */
   fun value(env) = myMaybe(_ => raiseError("undefined"), x => x, lookup(v, env))
   myBind(myGet, env => myReturn(value(env)))
-//│ @ctml-search calls=629 cuts=0
+//│ @ctml-search calls=628 cuts=0
 //│ ═══[TYPE ERROR] Variable 'lookup' has no type.
 
 /** Evaluate a term in the state computation. */
@@ -262,11 +262,11 @@ data class Eval(t)
 data class EvalCon(t)
 /** Apply a stateful closure to an unevaluated argument. */
 data class Apply(t, a)
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Eval: ∀α. α → (Eval ∧ {t: α})
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ EvalCon: ∀β. β → (EvalCon ∧ {t: β})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ Apply: ∀γ, δ. γ → δ → ((Apply ∧ {t: γ}) ∧ {a: δ})
 
 :fixme // FIXME: lookupVar has no inferred type.
@@ -288,7 +288,7 @@ fun eval(task) = if task is
         value => if equal(CompareTerm(value, Con(0))) then eval(Eval(a)) else eval(Eval(b)))
     Con(i) then myReturn(Con(i))
     Incr() then myBind(incr, _ => myReturn(Con(0)))
-//│ @ctml-search calls=19290 cuts=98
+//│ @ctml-search calls=18318 cuts=98
 //│ ═══[TYPE ERROR] Variable 'lookupVar' has no type.
 
 /** Evaluate a term in a supplied environment. */
@@ -297,11 +297,11 @@ data class SimpleEval(env, t)
 data class SimpleApply(env, t, a)
 /** Evaluate a term in a supplied environment and extract its integer. */
 data class SimpleEvalCon(env, t)
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ SimpleEval: ∀α, β. α → β → ((SimpleEval ∧ {env: α}) ∧ {t: β})
-//│ @ctml-search calls=246 cuts=0
+//│ @ctml-search calls=207 cuts=0
 //│ SimpleApply: ∀γ, δ, ε. γ → δ → ε → (((SimpleApply ∧ {env: γ}) ∧ {t: δ}) ∧ {a: ε})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ SimpleEvalCon: ∀ζ, η. ζ → η → ((SimpleEvalCon ∧ {env: ζ}) ∧ {t: η})
 
 :fixme // FIXME: lookup has no inferred type.
@@ -332,7 +332,7 @@ fun simpleEval(task) = if task is
       else simpleEval(SimpleEval(env, b))
     Thunk(t, e) then simpleEval(SimpleEval(e, t))
     else raiseError(errorMessage(t))
-//│ @ctml-search calls=8958 cuts=102
+//│ @ctml-search calls=8516 cuts=102
 //│ ═══[TYPE ERROR] Variable 'lookup' has no type.
 
 raiseError(errorMessage(42)) as Bot
@@ -342,11 +342,11 @@ raiseError(errorMessage(42)) as Bot
 /** Parenthesize a term at or below the surrounding precedence. */
 fun bracket(ambient, own, text) =
   if own <= ambient then LCons("(", append(text, LCons(")", LNil()))) else text
-//│ @ctml-search calls=1406 cuts=0
+//│ @ctml-search calls=1404 cuts=0
 //│ bracket: ∀α, β. {β ≥ Str, α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X} ⟹ Int → Int → α → (α ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ Z}))
 
 bracket(1, 0, LCons("x", LNil())) as Name
-//│ @ctml-search calls=1517 cuts=0
+//│ @ctml-search calls=1510 cuts=0
 //│ Name
 
 /** Print a term at the given precedence. */
@@ -355,11 +355,11 @@ data class PrintTerm(precedence, t)
 data class PrintEnv(env)
 /** Print successive bindings inside the brackets. */
 data class PrintBindings(env)
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ PrintTerm: ∀α, β. α → β → ((PrintTerm ∧ {precedence: α}) ∧ {t: β})
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ PrintEnv: ∀γ. γ → (PrintEnv ∧ {env: γ})
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ PrintBindings: ∀δ. δ → (PrintBindings ∧ {env: δ})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -392,12 +392,12 @@ fun print(task) = if task is
 /** Build the self-application used twice by the source fixed-point term. */
 val lfxx = Lam(LCons("x", LNil()), App(Var(LCons("F", LNil())),
   App(Var(LCons("x", LNil())), Var(LCons("x", LNil())))))
-//│ @ctml-search calls=1094 cuts=0
+//│ @ctml-search calls=1029 cuts=0
 //│ lfxx: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}}
 
 /** The fixed-point term in the object language. */
 val fixTerm = Lam(LCons("F", LNil()), App(lfxx, lfxx))
-//│ @ctml-search calls=1317 cuts=0
+//│ @ctml-search calls=999 cuts=0
 //│ fixTerm: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: (App ∧ {a: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}}}) ∧ {b: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}}}}
 
 /** The decrement in the recursive summation term. */
@@ -410,18 +410,18 @@ val partialSum0 =
   let n = LCons("n", LNil())
   let sum = LCons("s", LCons("u", LCons("m", LNil())))
   Lam(sum, Lam(n, IfZero(Var(n), Con(0), Add(Var(n), App(Var(sum), nMinus1)))))
-//│ @ctml-search calls=5687 cuts=0
+//│ @ctml-search calls=5464 cuts=0
 //│ partialSum0: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}) ∧ {t: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: ((IfZero ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Con ∧ {i: Int}}) ∧ {c: (Add ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}}) ∧ {b: (Add ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Con ∧ {i: Int}}}}}}}
 
 /** Tie the recursive knot in the object language. */
 val sum0 = App(fixTerm, partialSum0)
-//│ @ctml-search calls=2421 cuts=0
+//│ @ctml-search calls=1935 cuts=0
 //│ sum0: (App ∧ {a: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: (App ∧ {a: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}}}) ∧ {b: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}}}}}) ∧ {b: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}) ∧ {t: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: ((IfZero ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Con ∧ {i: Int}}) ∧ {c: (Add ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}}) ∧ {b: (Add ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Con ∧ {i: Int}}}}}}}}
 
 /** Render the direct evaluator's result with its constructor label. */
 fun showTerm(t) = if t is Con(i) then
   append(nofibStringToList("Con "), nofibStringToList(stringOfInt(i)))
-//│ @ctml-search calls=716 cuts=0
+//│ @ctml-search calls=685 cuts=0
 //│ showTerm: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ ({i: Int} ∧ Con) → Z
 
 :fixme // FIXME: print has no inferred type.
@@ -455,5 +455,5 @@ fun testLambda_nofib(n) = [mainSimple(LCons(n, LNil())), mainMonad(LCons(n, LNil
 /** Format the results with the comma used by the source pair's toString. */
 fun main() = if testLambda_nofib(80) is [direct, stateful] then
   renderStringList(direct) ++ "," ++ renderStringList(stateful)
-//│ @ctml-search calls=308 cuts=0
+//│ @ctml-search calls=302 cuts=0
 //│ ═══[TYPE ERROR] Variable 'testLambda_nofib' has no type.

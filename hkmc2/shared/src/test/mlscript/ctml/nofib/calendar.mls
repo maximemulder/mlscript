@@ -20,7 +20,7 @@ fun monthLengths(year) =
   let julToDec = LCons(31, LCons(31, LCons(30, octToDec)))
   let aprToDec = LCons(30, LCons(31, LCons(30, julToDec)))
   LCons(31, LCons(feb, LCons(31, aprToDec)))
-//│ @ctml-search calls=4491 cuts=0
+//│ @ctml-search calls=3817 cuts=0
 //│ monthLengths: Int → ((LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}}}}}}}}})
 
 :ctml-budget 600000
@@ -42,7 +42,7 @@ val monthNames =
   let julToDec = LCons(july, LCons(august, LCons(september, octToDec)))
   let aprToDec = LCons(april, LCons(may, LCons(june, julToDec)))
   LCons(january, LCons(february, LCons(march, aprToDec)))
-//│ @ctml-search calls=21892 cuts=0
+//│ @ctml-search calls=18203 cuts=0
 //│ monthNames: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: (LCons ∧ {head: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α})}) ∧ {tail: LNil}}}}}}}}}}}}
 
 /** Compute the weekday of January 1, with Sunday represented by zero. */
@@ -55,7 +55,7 @@ fun jan1st(year) =
 /** Keep the weekday for the first day of each of the twelve months. */
 fun firstDays(year) =
   take(12, map(x => intMod(x, 7), scanl((a, b) => a + b, jan1st(year), monthLengths(year))))
-//│ @ctml-search calls=1482 cuts=0
+//│ @ctml-search calls=1431 cuts=0
 //│ firstDays: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Int → Y
 
 firstDays(1993) as (LNil | (LCons & {head: Int}))
@@ -64,7 +64,7 @@ firstDays(1993) as (LNil | (LCons & {head: Int}))
 
 /** Construct a blank picture of the given height and width. */
 fun emptyPic(hw) = if hw is [h, w] then replicate(h, replicate(w, " "))
-//│ @ctml-search calls=1034 cuts=0
+//│ @ctml-search calls=1030 cuts=0
 //│ emptyPic: ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: Str}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil} ⟹ ⟨Int, Int⟩ → (((LCons ∧ {head: α}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: α}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil)
 
 leap(1900) as Bool
@@ -89,7 +89,7 @@ jan1st("1993")
 //│     Str ≤ Int
 
 emptyPic([1, 2]) as (LNil | (LCons & {head: LNil | (LCons & {head: Str})}))
-//│ @ctml-search calls=452 cuts=0
+//│ @ctml-search calls=426 cuts=0
 //│ LNil ∨ (LCons ∧ {head: LNil ∨ (LCons ∧ {head: Str})})
 
 :te
@@ -110,12 +110,12 @@ fun space(n) = replicate(n, " ")
 
 /** Pad a row with spaces on the right. */
 fun ljustify(n, s) = append(s, space(n - listLen(s)))
-//│ @ctml-search calls=754 cuts=0
+//│ @ctml-search calls=695 cuts=0
 //│ ljustify: ∀α, Z. {α ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z})} ⟹ Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Z
 
 /** Pad a row with spaces on the left. */
 fun rjustify(n, s) = append(space(n - listLen(s)), s)
-//│ @ctml-search calls=1026 cuts=0
+//│ @ctml-search calls=967 cuts=0
 //│ rjustify: ∀α, Z. {α ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z})} ⟹ Int → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Y})} ⟹ Y) → Z
 
 /** Center a row, putting any odd extra space on the right. */
@@ -123,7 +123,7 @@ fun cjustify(n, s) =
   let m = n - listLen(s)
   let halfm = intDiv(m, 2)
   append(space(halfm), append(s, space(m - halfm)))
-//│ @ctml-search calls=1724 cuts=0
+//│ @ctml-search calls=1665 cuts=0
 //│ cjustify: ∀α, Z. {α ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z})} ⟹ Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Z
 
 // Deferred calendar formatting stages use the inferred justification functions.
@@ -142,17 +142,17 @@ fun cjustify(n, s) =
 
 /** Count the rows in the picture. */
 fun height(p) = listLen(p)
-//│ @ctml-search calls=123 cuts=0
+//│ @ctml-search calls=85 cuts=0
 //│ height: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int
 
 /** Count the columns in the first row of a nonempty picture. */
 fun width(p) = listLen(head(p))
-//│ @ctml-search calls=249 cuts=0
+//│ @ctml-search calls=207 cuts=0
 //│ width: (({tail: ⊤} ∧ {head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X}) ∧ LCons) → Int
 
 /** A nonempty two-row picture for the dimension checks. */
 val picture = LCons(LCons("a", LCons("b", LNil())), LCons(LCons("c", LCons("d", LNil())), LNil()))
-//│ @ctml-search calls=585 cuts=0
+//│ @ctml-search calls=537 cuts=0
 //│ picture: (LCons ∧ {head: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {tail: LNil}}
 
 height(LNil()) as Int

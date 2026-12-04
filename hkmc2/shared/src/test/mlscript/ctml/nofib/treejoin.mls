@@ -17,11 +17,11 @@ data class Some(value)
 data class None()
 //│ @ctml-search calls=0 cuts=0
 //│ Empty: Unit → Empty
-//│ @ctml-search calls=265 cuts=0
+//│ @ctml-search calls=227 cuts=0
 //│ Node: ∀α, β, γ. {α ≤ Int} ⟹ α → β → γ → (((Node ∧ {k: α}) ∧ {l: β}) ∧ {r: γ})
-//│ @ctml-search calls=113 cuts=0
+//│ @ctml-search calls=95 cuts=0
 //│ Leaf: ∀δ, ε. {δ ≤ Int} ⟹ δ → ε → ((Leaf ∧ {k: δ}) ∧ {e: ε})
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Some: ∀ζ. ζ → (Some ∧ {value: ζ})
 //│ @ctml-search calls=0 cuts=0
 //│ None: Unit → None
@@ -61,7 +61,7 @@ fun lookupT(k, t) = if t is
     if k <= k_ then lookupT(k, l) else lookupT(k, r)
   Leaf(k_, e) then if k === k_ then Some(e) else None()
   Empty() then None()
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=22
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -102,14 +102,14 @@ fun readTree(fk, s, t) = if
 
 /** Select the first column as the tree key. */
 fun firstColumn(row) = if row is [key, [_, _]] then key
-//│ @ctml-search calls=63 cuts=0
+//│ @ctml-search calls=56 cuts=0
 //│ firstColumn: ∀α. ⟨α, ⟨⊤, ⊤⟩⟩ → α
 
 /** Render one joined row with the source five-field formatting. */
 fun renderRow(row) = if row is [a, [b, [c, [d, e]]]] then
   "[" ++ stringOfInt(a) ++ ", " ++ stringOfInt(b) ++ ", " ++ stringOfInt(c) ++ ", " ++
     stringOfInt(d) ++ ", " ++ stringOfInt(e) ++ "]"
-//│ @ctml-search calls=1414 cuts=0
+//│ @ctml-search calls=1355 cuts=0
 //│ renderRow: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩ → Str
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -119,7 +119,7 @@ fun renderJoin(t) = if t is
   Node(k, l, r) then
     "Node(" ++ stringOfInt(k) ++ ", " ++ renderJoin(l) ++ ", " ++ renderJoin(r) ++ ")"
   Leaf(k, e) then "Leaf(" ++ stringOfInt(k) ++ ", " ++ renderRow(e) ++ ")"
-//│ @ctml-search calls=20001 cuts=27
+//│ @ctml-search calls=20001 cuts=100
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 isSpace("\n") as Bool
@@ -135,7 +135,7 @@ if Leaf(10, [10, [20, 30]]) is Leaf(k, e) then [k as Int, firstColumn(e) as Int]
 //│ Int
 //│ @ctml-search calls=8 cuts=0
 //│ Str
-//│ @ctml-search calls=319 cuts=0
+//│ @ctml-search calls=292 cuts=0
 //│ ⟨Int, Int⟩
 
 :te

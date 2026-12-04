@@ -24,7 +24,7 @@ data class None()
 data class Some(value)
 //│ @ctml-search calls=0 cuts=0
 //│ None: Unit → None
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Some: ∀α. α → (Some ∧ {value: α})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -34,7 +34,7 @@ fun mapMaybe(f, ls) = if ls is
   LCons(h, t) and f(h) is
     None() then mapMaybe(f, t)
     Some(a) then LCons(a, mapMaybe(f, t))
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=2
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** A greater left coordinate. */
@@ -58,7 +58,7 @@ fun compareIntInt(ab, cd) = if ab is [a, b] and cd is [c, d] then
     d < b then GT()
     b < d then LT()
     else EQ()
-//│ @ctml-search calls=954 cuts=0
+//│ @ctml-search calls=883 cuts=0
 //│ compareIntInt: ⟨Int, Int⟩ → ⟨Int, Int⟩ → ((EQ ∨ LT) ∨ GT)
 
 /** An empty board map. */
@@ -67,7 +67,7 @@ data class Tip()
 data class Bin(i: Int, k: Coord, v: Str, l, r)
 //│ @ctml-search calls=0 cuts=0
 //│ Tip: Unit → Tip
-//│ @ctml-search calls=1059 cuts=0
+//│ @ctml-search calls=958 cuts=0
 //│ Bin: ∀α, β, γ, δ, ε. {β ≤ Coord, γ ≤ Str, α ≤ Int} ⟹ α → β → γ → δ → ε → (((((Bin ∧ {i: α}) ∧ {k: β}) ∧ {v: γ}) ∧ {l: δ}) ∧ {r: ε})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -85,7 +85,7 @@ fun mapLookup(k, m) = if m is
 fun size(p) = if p is
   Tip() then 0
   Bin(sz, _, _, _, _) then sz
-//│ @ctml-search calls=1970 cuts=0
+//│ @ctml-search calls=1918 cuts=0
 //│ size: ∀α, β. {β ≥ ({α ≤ Tip} ⟹ Int) ∧ ({α ≤ (((({i: β} ∧ Bin) ∧ {k: ⊤}) ∧ {v: ⊤}) ∧ {l: ⊤}) ∧ {r: ⊤}} ⟹ ⊥), α ≤ ¬({β ≥ Int} ⟹ ¬Tip) ∨ ((((({i: β} ∧ Bin) ∧ {k: ⊤}) ∧ {v: ⊤}) ∧ {l: ⊤}) ∧ {r: ⊤})} ⟹ α → β
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -184,12 +184,12 @@ data class Female()
 fun flip(s) = if s is
   Male() then Female()
   Female() then Male()
-//│ @ctml-search calls=819 cuts=0
+//│ @ctml-search calls=769 cuts=0
 //│ flip: ∀α, β. {β ≥ ({α ≤ Male} ⟹ Female) ∧ ({α ≤ Female} ⟹ Male), α ≤ ¬({β ≥ Female} ⟹ ¬Male) ∨ ¬({β ≥ Male} ⟹ ¬Female)} ⟹ α → β
 
 /** A piece marker and its two orientation-specific placement lists. */
 data class P(i: Str, a: Placements, b: Placements)
-//│ @ctml-search calls=767 cuts=0
+//│ @ctml-search calls=756 cuts=0
 //│ P: ∀α, β, γ. {β ≤ Placements, γ ≤ Placements, α ≤ Str} ⟹ α → β → γ → (((P ∧ {i: α}) ∧ {a: β}) ∧ {b: γ})
 
 /** A completed board. */
@@ -198,22 +198,22 @@ data class Soln(b)
 data class Choose(s)
 /** The board and square where no placement fits. */
 data class Fail(b, s: Coord)
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Soln: ∀α. α → (Soln ∧ {b: α})
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Choose: ∀β. β → (Choose ∧ {s: β})
-//│ @ctml-search calls=132 cuts=0
+//│ @ctml-search calls=110 cuts=0
 //│ Fail: ∀γ, δ. {δ ≤ Coord} ⟹ γ → δ → ((Fail ∧ {b: γ}) ∧ {s: δ})
 
 /** Add a placement offset to a board coordinate. */
 fun addIntInt(row_col, orow_ocol) =
   if row_col is [row, col] and orow_ocol is [orow, ocol] then [row + orow, col + ocol]
-//│ @ctml-search calls=236 cuts=0
+//│ @ctml-search calls=225 cuts=0
 //│ addIntInt: ⟨Int, Int⟩ → ⟨Int, Int⟩ → ⟨Int, Int⟩
 
 /** Advance to the next column. */
 fun next(row_col) = if row_col is [row, col] then [row, col + 1]
-//│ @ctml-search calls=95 cuts=0
+//│ @ctml-search calls=87 cuts=0
 //│ next: ∀α. ⟨α, Int⟩ → ⟨α, Int⟩
 
 /** Last board row. */
@@ -259,7 +259,7 @@ fun pickOne(xs) =
     LNil() then LNil()
     LCons(x, rest) then LCons([x, f(rest)], go(p => LCons(x, f(p)), rest))
   go(x => x, xs)
-//│ @ctml-search calls=7389 cuts=1
+//│ @ctml-search calls=6623 cuts=1
 //│ pickOne: LNil → LNil
 
 :fixme // FIXME: extend has no inferred type.
@@ -276,9 +276,9 @@ fun fit(bd, sq, id, os) = if os is
 data class Search(sq: Coord, sey, bd, ps)
 /** Try one piece placement for the current search. */
 data class TryPlacement(sq: Coord, sey, bd, placement)
-//│ @ctml-search calls=571 cuts=0
+//│ @ctml-search calls=500 cuts=0
 //│ Search: ∀α, β, γ, δ. {α ≤ Coord} ⟹ α → β → γ → δ → ((((Search ∧ {sq: α}) ∧ {sey: β}) ∧ {bd: γ}) ∧ {ps: δ})
-//│ @ctml-search calls=571 cuts=0
+//│ @ctml-search calls=500 cuts=0
 //│ TryPlacement: ∀ε, ζ, η, θ. {ε ≤ Coord} ⟹ ε → ζ → η → θ → ((((TryPlacement ∧ {sq: ε}) ∧ {sey: ζ}) ∧ {bd: η}) ∧ {placement: θ})
 
 :fixme // FIXME: mapMaybe has no inferred type.
@@ -305,7 +305,7 @@ fun search(task) = if task is
         let choices = lscomp1(pickOne(ps))
         let results = mapMaybe(x => search(TryPlacement(row_col, sey, bd, x)), choices)
         if results is LNil() then Fail(bd, row_col) else Choose(results)
-//│ @ctml-search calls=1016 cuts=0
+//│ @ctml-search calls=953 cuts=0
 //│ ═══[TYPE ERROR] Variable 'mapMaybe' has no type.
 
 compareIntInt([1, 2], [2, 1]) as (LT | GT | EQ)
@@ -318,18 +318,18 @@ if Bin(1, [1, 2], "a", Tip(), Tip()) is Bin(n, k, v, _, _) then [n as Int, [k as
 //│ (LT ∨ GT) ∨ EQ
 //│ @ctml-search calls=37 cuts=0
 //│ Coord
-//│ @ctml-search calls=211 cuts=0
+//│ @ctml-search calls=195 cuts=0
 //│ Female
-//│ @ctml-search calls=278 cuts=0
+//│ @ctml-search calls=240 cuts=0
 //│ Int
-//│ @ctml-search calls=1713 cuts=0
+//│ @ctml-search calls=1677 cuts=0
 //│ Int
-//│ @ctml-search calls=2383 cuts=0
+//│ @ctml-search calls=2286 cuts=0
 //│ ⟨Int, ⟨Coord, Str⟩⟩
 
 if P("a", LCons(LCons([1, 0], LNil()), LNil()), LNil()) is P(id, ms, fs) then
   [id as Str, [ms as Placements, fs as LNil]]
-//│ @ctml-search calls=2953 cuts=0
+//│ @ctml-search calls=2876 cuts=0
 //│ ⟨Str, ⟨Placements, LNil⟩⟩
 
 :te
@@ -424,7 +424,7 @@ val nPiece = P("n",
     LCons(LCons([1, 0], LCons([1, 0 - 1], LCons([1, 0 - 2], LCons([2, 0 - 2], LNil())))),
       LNil())),
   LNil())
-//│ @ctml-search calls=11593 cuts=0
+//│ @ctml-search calls=11473 cuts=0
 //│ nPiece: ((P ∧ {i: Str}) ∧ {a: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}}) ∧ {b: LNil}
 
 /** Source placements for piece m. */
@@ -434,7 +434,7 @@ val mPiece = P("m",
   LCons(LCons([0, 1], LCons([0, 2], LCons([0, 3], LCons([1, 3], LNil())))),
     LCons(LCons([1, 0], LCons([2, 0], LCons([3, 0], LCons([3, 0 - 1], LNil())))),
       LNil())))
-//│ @ctml-search calls=4988 cuts=0
+//│ @ctml-search calls=4726 cuts=0
 //│ mPiece: ((P ∧ {i: Str}) ∧ {a: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}) ∧ {b: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}}
 
 /** Source placements for piece l. */
@@ -445,7 +445,7 @@ val lPiece = P("l",
   LCons(LCons([1, 0 - 1], LCons([1, 0], LCons([1, 1], LCons([1, 2], LNil())))),
     LCons(LCons([1, 0], LCons([2, 0], LCons([3, 0], LCons([1, 1], LNil())))),
       LNil())))
-//│ @ctml-search calls=7315 cuts=0
+//│ @ctml-search calls=6879 cuts=0
 //│ lPiece: ((P ∧ {i: Str}) ∧ {a: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}}) ∧ {b: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}}
 
 /** Source placements for piece k. */
@@ -454,7 +454,7 @@ val kPiece = P("k",
     LNil()),
   LCons(LCons([1, 0], LCons([1, 1], LCons([1, 2], LCons([2, 2], LNil())))),
     LNil()))
-//│ @ctml-search calls=3757 cuts=0
+//│ @ctml-search calls=3606 cuts=0
 //│ kPiece: ((P ∧ {i: Str}) ∧ {a: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}) ∧ {b: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}
 
 /** Source placements for piece j. */
@@ -465,7 +465,7 @@ val jPiece = P("j",
         LNil()))),
   LCons(LCons([1, 0], LCons([2, 0], LCons([3, 0], LCons([2, 2], LNil())))),
     LNil()))
-//│ @ctml-search calls=8654 cuts=0
+//│ @ctml-search calls=8281 cuts=0
 //│ jPiece: ((P ∧ {i: Str}) ∧ {a: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}}}) ∧ {b: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}
 
 /** Source placements for piece i. */
@@ -476,7 +476,7 @@ val iPiece = P("i",
         LNil()))),
   LCons(LCons([0, 1], LCons([1, 0], LCons([1, 0 - 1], LCons([1, 0 - 2], LNil())))),
     LNil()))
-//│ @ctml-search calls=8510 cuts=0
+//│ @ctml-search calls=8137 cuts=0
 //│ iPiece: ((P ∧ {i: Str}) ∧ {a: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}}}) ∧ {b: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}
 
 /** Source placements for piece h. */
@@ -487,7 +487,7 @@ val hPiece = P("h",
         LNil()))),
   LCons(LCons([0, 1], LCons([1, 0], LCons([1, 0 - 1], LCons([2, 0 - 1], LNil())))),
     LNil()))
-//│ @ctml-search calls=8686 cuts=0
+//│ @ctml-search calls=8313 cuts=0
 //│ hPiece: ((P ∧ {i: Str}) ∧ {a: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}}}) ∧ {b: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}
 
 /** Source placements for piece g. */
@@ -498,7 +498,7 @@ val gPiece = P("g",
       LCons(LCons([0, 1], LCons([0, 2], LCons([1, 2], LCons([1, 3], LNil())))),
         LCons(LCons([1, 0], LCons([2, 0], LCons([2, 0 - 1], LCons([3, 0 - 1], LNil())))),
           LNil())))))
-//│ @ctml-search calls=6369 cuts=3
+//│ @ctml-search calls=6027 cuts=3
 //│ gPiece: ((P ∧ {i: Str}) ∧ {a: LNil}) ∧ {b: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}}}}
 
 /** Source placements for piece f. */
@@ -509,7 +509,7 @@ val fPiece = P("f",
         LNil()))),
   LCons(LCons([0, 1], LCons([0, 2], LCons([0, 3], LCons([1, 0], LNil())))),
     LNil()))
-//│ @ctml-search calls=8654 cuts=0
+//│ @ctml-search calls=8281 cuts=0
 //│ fPiece: ((P ∧ {i: Str}) ∧ {a: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}}}) ∧ {b: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}}) ∧ {tail: LNil}}
 
 /** Source placements for piece e. */
@@ -520,7 +520,7 @@ val ePiece = P("e",
   LCons(LCons([0, 1], LCons([1, 1], LCons([1, 2], LNil()))),
     LCons(LCons([1, 0], LCons([1, 0 - 1], LCons([2, 0 - 1], LNil()))),
       LNil())))
-//│ @ctml-search calls=5555 cuts=0
+//│ @ctml-search calls=5248 cuts=0
 //│ ePiece: ((P ∧ {i: Str}) ∧ {a: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}) ∧ {b: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}
 
 /** Source placements for piece d. */
@@ -530,7 +530,7 @@ val dPiece = P("d",
       LNil())),
   LCons(LCons([1, 0], LCons([2, 0], LCons([2, 1], LNil()))),
     LNil()))
-//│ @ctml-search calls=4614 cuts=0
+//│ @ctml-search calls=4433 cuts=0
 //│ dPiece: ((P ∧ {i: Str}) ∧ {a: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}) ∧ {b: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}
 
 /** Source placements for piece c. */
@@ -541,7 +541,7 @@ val cPiece = P("c",
       LCons(LCons([1, 0 - 1], LCons([1, 0], LCons([1, 1], LNil()))),
         LCons(LCons([1, 0], LCons([1, 1], LCons([2, 0], LNil()))),
           LNil())))))
-//│ @ctml-search calls=4679 cuts=3
+//│ @ctml-search calls=4448 cuts=3
 //│ cPiece: ((P ∧ {i: Str}) ∧ {a: LNil}) ∧ {b: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}}}
 
 /** Source placements for piece b. */
@@ -552,7 +552,7 @@ val bPiece = P("b",
         LNil()))),
   LCons(LCons([1, 0], LCons([1, 1], LCons([1, 2], LNil()))),
     LNil()))
-//│ @ctml-search calls=6386 cuts=0
+//│ @ctml-search calls=6130 cuts=0
 //│ bPiece: ((P ∧ {i: Str}) ∧ {a: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}}}) ∧ {b: (LCons ∧ {head: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}}) ∧ {tail: LNil}}
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -602,11 +602,11 @@ data class Chr(c: Str)
 data class DocStr(s: Chars)
 /** A preformatted character list. */
 data class PStr(s: Chars)
-//│ @ctml-search calls=41 cuts=0
+//│ @ctml-search calls=35 cuts=0
 //│ Chr: ∀α. {α ≤ Str} ⟹ α → (Chr ∧ {c: α})
-//│ @ctml-search calls=128 cuts=0
+//│ @ctml-search calls=127 cuts=0
 //│ DocStr: ∀β. {β ≤ Chars} ⟹ β → (DocStr ∧ {s: β})
-//│ @ctml-search calls=128 cuts=0
+//│ @ctml-search calls=127 cuts=0
 //│ PStr: ∀γ. {γ ≤ Chars} ⟹ γ → (PStr ∧ {s: γ})
 
 /** Start an annotation. */
@@ -619,7 +619,7 @@ data class NoAnnot(t, i: Int)
 //│ AnnotStart: Unit → AnnotStart
 //│ @ctml-search calls=0 cuts=0
 //│ AnnotEnd: Unit → AnnotEnd
-//│ @ctml-search calls=119 cuts=0
+//│ @ctml-search calls=101 cuts=0
 //│ NoAnnot: ∀α, β. {β ≤ Int} ⟹ α → β → ((NoAnnot ∧ {t: α}) ∧ {i: β})
 
 /** The negative flag in the source document-reduction result. */
@@ -651,17 +651,17 @@ data class Above(d1, b: Bool, d2)
 //│ Empty: Unit → Empty
 //│ @ctml-search calls=0 cuts=0
 //│ NoDoc: Unit → NoDoc
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ NilAbove: ∀α. α → (NilAbove ∧ {d: α})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ TextBeside: ∀β, γ. β → γ → ((TextBeside ∧ {a: β}) ∧ {d: γ})
-//│ @ctml-search calls=113 cuts=0
+//│ @ctml-search calls=95 cuts=0
 //│ Nest: ∀δ, ε. {δ ≤ Int} ⟹ δ → ε → ((Nest ∧ {i: δ}) ∧ {d: ε})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ Union: ∀ζ, η. ζ → η → ((Union ∧ {d1: ζ}) ∧ {d2: η})
-//│ @ctml-search calls=272 cuts=0
+//│ @ctml-search calls=235 cuts=0
 //│ Beside: ∀θ, ι, κ. {ι ≤ Bool} ⟹ θ → ι → κ → (((Beside ∧ {d1: θ}) ∧ {b: ι}) ∧ {d2: κ})
-//│ @ctml-search calls=272 cuts=0
+//│ @ctml-search calls=235 cuts=0
 //│ Above: ∀λ, μ, ν. {μ ≤ Bool} ⟹ λ → μ → ν → (((Above ∧ {d1: λ}) ∧ {b: μ}) ∧ {d2: ν})
 
 /** The space fragment used for one-line rendering and separation. */
@@ -677,7 +677,7 @@ val nlText = NoAnnot(Chr("\n"), 1)
 fun annotSize(p) = if p is
   NoAnnot(_, l) then l
   else 0
-//│ @ctml-search calls=2151 cuts=0
+//│ @ctml-search calls=1803 cuts=0
 //│ annotSize: ∀α, β. {β ≥ ({α ≤ ({i: β} ∧ NoAnnot) ∧ {t: ⊤}} ⟹ ⊥) ∧ ({α ≤ ¬((NoAnnot ∧ {t: ⊤}) ∧ {i: ⊤})} ⟹ Int), α ≤ (({i: β} ∧ NoAnnot) ∧ {t: ⊤}) ∨ ¬({β ≥ Int} ⟹ (NoAnnot ∧ {t: ⊤}) ∧ {i: ⊤})} ⟹ α → β
 
 /** Keep the reduced right document when the left document is empty. */
@@ -688,7 +688,7 @@ fun eliminateEmpty(cons, p, g, q) = if p is
       [NotEmpty(), q1] then cons(p, g, q1)
       [IsEmpty(), _] then p
   ]
-//│ @ctml-search calls=18386 cuts=0
+//│ @ctml-search calls=18055 cuts=0
 //│ eliminateEmpty: ∀α, β, γ, δ, ε, ζ, η. {δ ≤ ¬({β ≤ Empty, ε ≥ δ} ⟹ ⊥) ∨ ¬({α ≤ ¬({δ ≤ ⟨NotEmpty, η⟩} ⟹ ¬(β → γ → η → ζ)) ∨ ¬({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩, ζ ≥ β} ⟹ ⊥), β ≤ ¬Empty, ε ≥ ⟨NotEmpty, ζ ∨ (({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β))⟩, ζ ≥ ({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β)} ⟹ ¬(¬({α ≤ β → γ → η → ζ} ⟹ ¬⟨NotEmpty, η⟩) ∨ ¬({ζ ≥ β} ⟹ ¬(⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩)))), α ≤ ¬({β ≤ Empty, ε ≥ δ} ⟹ ⊥) ∨ ¬({δ ≤ ¬({α ≤ β → γ → η → ζ} ⟹ ¬⟨NotEmpty, η⟩) ∨ ¬({ζ ≥ β} ⟹ ¬(⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩)), β ≤ ¬Empty, ε ≥ ⟨NotEmpty, ζ ∨ (({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β))⟩, ζ ≥ ({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β)} ⟹ ¬(¬({δ ≤ ⟨NotEmpty, η⟩} ⟹ ¬(β → γ → η → ζ)) ∨ ¬({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩, ζ ≥ β} ⟹ ⊥))), β ≤ ¬({ε ≥ δ} ⟹ ¬Empty) ∨ ¬({α ≤ ¬({δ ≤ ⟨NotEmpty, η⟩} ⟹ ¬(β → γ → η → ζ)) ∨ ¬({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩, ζ ≥ β} ⟹ ⊥), δ ≤ ¬({α ≤ β → γ → η → ζ} ⟹ ¬⟨NotEmpty, η⟩) ∨ ¬({ζ ≥ β} ⟹ ¬(⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩)), ε ≥ ⟨NotEmpty, ζ ∨ (({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β))⟩, ζ ≥ ({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β)} ⟹ Empty), ζ ≥ ({β ≤ Empty, ε ≥ δ} ⟹ ⊥) ∧ ({α ≤ ¬({δ ≤ ⟨NotEmpty, η⟩} ⟹ ¬(β → γ → η → ζ)) ∨ ¬({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩, ζ ≥ β} ⟹ ⊥), δ ≤ ¬({α ≤ β → γ → η → ζ} ⟹ ¬⟨NotEmpty, η⟩) ∨ ¬({ζ ≥ β} ⟹ ¬(⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩)), β ≤ ¬Empty, ε ≥ ⟨NotEmpty, ζ ∨ (({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β))⟩} ⟹ ({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β)), ε ≥ ({β ≤ Empty} ⟹ δ) ∧ ({α ≤ ¬({δ ≤ ⟨NotEmpty, η⟩} ⟹ ¬(β → γ → η → ζ)) ∨ ¬({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩, ζ ≥ β} ⟹ ⊥), δ ≤ ¬({α ≤ β → γ → η → ζ} ⟹ ¬⟨NotEmpty, η⟩) ∨ ¬({ζ ≥ β} ⟹ ¬(⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩)), β ≤ ¬Empty, ζ ≥ ({α ≤ β → γ → η → ζ, δ ≤ ⟨NotEmpty, η⟩} ⟹ ⊥) ∧ ({δ ≤ ⟨IsEmpty, ⊤⟩ ∧ ¬⟨NotEmpty, ⊤⟩} ⟹ β)} ⟹ ⟨NotEmpty, ζ⟩)} ⟹ α → β → γ → δ → ε
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -713,7 +713,7 @@ fun text(s) = TextBeside(NoAnnot(DocStr(s), listLen(s)), Empty())
 
 /** Construct a single-character document. */
 fun char(c) = TextBeside(NoAnnot(Chr(c), 1), Empty())
-//│ @ctml-search calls=355 cuts=0
+//│ @ctml-search calls=353 cuts=0
 //│ char: ∀α. {α ≤ Str} ⟹ α → ((TextBeside ∧ {a: (NoAnnot ∧ {t: Chr ∧ {c: α}}) ∧ {i: Int}}) ∧ {d: Empty})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -736,7 +736,7 @@ fun above_(p, g, q) = if
   q is Empty() then p
   g is Empty() then q
   else Above(p, g, q)
-//│ @ctml-search calls=9531 cuts=17
+//│ @ctml-search calls=9281 cuts=17
 //│ above_: ∀α, β, γ, δ. {δ ≥ ({γ ≤ Empty} ⟹ α) ∧ ({β ≤ ¬({δ ≥ γ} ⟹ ¬Empty) ∨ ¬({δ ≥ ((Above ∧ {d1: α}) ∧ {b: β}) ∧ {d2: γ}} ⟹ ¬Bool), γ ≤ ¬Empty} ⟹ ({β ≤ Empty} ⟹ γ) ∧ ({β ≤ Bool} ⟹ ((Above ∧ {d1: α}) ∧ {b: β}) ∧ {d2: γ})), γ ≤ ¬({δ ≥ α} ⟹ ¬Empty) ∨ ¬({β ≤ ¬({δ ≥ γ} ⟹ ¬Empty) ∨ ¬({δ ≥ ((Above ∧ {d1: α}) ∧ {b: β}) ∧ {d2: γ}} ⟹ ¬Bool), δ ≥ ({β ≤ Empty} ⟹ γ) ∧ ({β ≤ Bool} ⟹ ((Above ∧ {d1: α}) ∧ {b: β}) ∧ {d2: γ})} ⟹ Empty), β ≤ ¬({γ ≤ Empty, δ ≥ α} ⟹ ⊥) ∨ ¬({γ ≤ ¬Empty, δ ≥ ({β ≤ Empty} ⟹ γ) ∧ ({β ≤ Bool} ⟹ ((Above ∧ {d1: α}) ∧ {b: β}) ∧ {d2: γ})} ⟹ ¬(¬({δ ≥ γ} ⟹ ¬Empty) ∨ ¬({δ ≥ ((Above ∧ {d1: α}) ∧ {b: β}) ∧ {d2: γ}} ⟹ ¬Bool)))} ⟹ α → β → γ → δ
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -762,7 +762,7 @@ fun nilBeside(g, p) = if
 
 /** Construct a list of n spaces. */
 fun indent(n) = if n <= 0 then LNil() else LCons(" ", indent(n - 1))
-//│ @ctml-search calls=510 cuts=0
+//│ @ctml-search calls=467 cuts=0
 //│ indent: ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: α}) ∨ LNil} ⟹ Int → (((LCons ∧ {head: Str}) ∧ {tail: α}) ∨ LNil)
 
 :fixme // FIXME: mkNest has no inferred type.
@@ -774,7 +774,7 @@ fun nilAboveNest(g, k, q) = if
     if g then NilAbove(mkNest(k, q))
     else if 0 < k then TextBeside(NoAnnot(DocStr(indent(k)), k), q)
     else NilAbove(mkNest(k, q))
-//│ @ctml-search calls=324 cuts=0
+//│ @ctml-search calls=289 cuts=0
 //│ ═══[TYPE ERROR] Variable 'mkNest' has no type.
 
 /** Reduce a document with unprocessed composition nodes. */
@@ -785,13 +785,13 @@ data class PlaceBeside(p, g: Bool, q)
 data class PlaceAbove(p, g: Bool, q)
 /** Attach a vertical suffix at the given remaining indent. */
 data class PlaceAboveNest(p, g: Bool, k: Int, q)
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Reduce: ∀α. α → (Reduce ∧ {doc: α})
-//│ @ctml-search calls=272 cuts=0
+//│ @ctml-search calls=235 cuts=0
 //│ PlaceBeside: ∀β, γ, δ. {γ ≤ Bool} ⟹ β → γ → δ → (((PlaceBeside ∧ {p: β}) ∧ {g: γ}) ∧ {q: δ})
-//│ @ctml-search calls=272 cuts=0
+//│ @ctml-search calls=235 cuts=0
 //│ PlaceAbove: ∀ε, ζ, η. {ζ ≤ Bool} ⟹ ε → ζ → η → (((PlaceAbove ∧ {p: ε}) ∧ {g: ζ}) ∧ {q: η})
-//│ @ctml-search calls=570 cuts=0
+//│ @ctml-search calls=509 cuts=0
 //│ PlaceAboveNest: ∀θ, ι, κ, λ. {ι ≤ Bool, κ ≤ Int} ⟹ θ → ι → κ → λ → ((((PlaceAboveNest ∧ {p: θ}) ∧ {g: ι}) ∧ {k: κ}) ∧ {q: λ})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -887,9 +887,9 @@ fun easyDisplay(nlSpaceText, choose, txt, done, x) =
 data class AtLineStart(doc)
 /** A document fragment that follows text on the same line. */
 data class WithinLine(doc)
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ AtLineStart: ∀α. α → (AtLineStart ∧ {doc: α})
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ WithinLine: ∀β. β → (WithinLine ∧ {doc: β})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -954,7 +954,7 @@ fun fits(n, param) = if
     Beside(_, _, _) then raiseError("fits Beside")
     Union(_, _) then raiseError("fits Union")
     Nest(_, _) then raiseError("fits Nest")
-//│ @ctml-search calls=20001 cuts=22
+//│ @ctml-search calls=20001 cuts=47
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: nonEmptySet has no inferred type.
@@ -979,9 +979,9 @@ fun nicest(w, r, p, q) = nicest1(w, r, 0, p, q)
 data class Get(w: Int, doc)
 /** Choose a layout after processing sl columns on a line. */
 data class Get1(w: Int, sl: Int, doc)
-//│ @ctml-search calls=113 cuts=0
+//│ @ctml-search calls=95 cuts=0
 //│ Get: ∀α, β. {α ≤ Int} ⟹ α → β → ((Get ∧ {w: α}) ∧ {doc: β})
-//│ @ctml-search calls=295 cuts=0
+//│ @ctml-search calls=258 cuts=0
 //│ Get1: ∀γ, δ, ε. {δ ≤ Int, γ ≤ Int} ⟹ γ → δ → ε → (((Get1 ∧ {w: γ}) ∧ {sl: δ}) ∧ {doc: ε})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -1052,11 +1052,11 @@ if char("a") is TextBeside(NoAnnot(Chr(c), width), Empty()) then [c as Str, widt
 annotSize(nlText) as Int
 if text(LCons("a", LNil())) is TextBeside(NoAnnot(DocStr(cs), width), Empty()) then
   [cs as Chars, width as Int]
-//│ @ctml-search calls=1243 cuts=0
+//│ @ctml-search calls=1146 cuts=0
 //│ ⟨Str, Int⟩
-//│ @ctml-search calls=1772 cuts=0
+//│ @ctml-search calls=1138 cuts=0
 //│ Int
-//│ @ctml-search calls=2316 cuts=0
+//│ @ctml-search calls=2212 cuts=0
 //│ ⟨Chars, Int⟩
 
 :fixme // FIXME: printDoc has no inferred type.

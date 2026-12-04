@@ -131,11 +131,11 @@ for tail in ("T", "Bool"):
 closed-field family. It also makes RSA `and_` inference faster at a fixed local check budget.
 The definition still exceeds Nofib's operation budget and rejects a valid singleton.
 
-The checker enables sharing by default. Use `:ctml-cfg no-share-complement-checks` to disable it
-and `:ctml-cfg share-complement-checks` to re-enable it in the same worksheet. The checker shares
+To reproduce the comparison, select `:ctml-cfg no-share-optional-checks` for the original
+measurements and `:ctml-cfg share-complement-checks` for the shared measurements. The latter shares
 the Boolean subtype premise of [union complement merging](combine/join.scala) and
 [intersection subtraction](subtyping/negation.scala). Both sites can use the same answer.
-Other optional checks and required solving keep their ordinary search.
+In this mode, other optional checks and required solving keep their ordinary search.
 
 ### Solver calls and elapsed time
 
@@ -176,7 +176,7 @@ Adding failed subtraction checks brought the standalone judgment to 7,095. Reusi
 successes as well gave the same counts on these judgments and a smaller additional gain on
 real terms. The empty ANSI call went from 22,429 to 22,105.
 
-The [table](subtyping/complement.scala) belongs to one operation. Its key includes both types
+The [table](subtyping/optionalChecks.scala) belongs to one operation. Its key includes both types
 with binder names and provenance, the ordered declarations and bounds, the hypothesis scope,
 level, and path-dependent trail. A completed failure only declines the optional simplification.
 A query that allocated a fresh name, encountered a cut, or went through an inconclusive
@@ -250,3 +250,48 @@ definitions `showEvaluation` and `showPiece`.
 One warm full-suite run per mode with four active JVM processors and no golden rewrites took
 25.43 seconds without sharing and 26.58 seconds with sharing. This pair does not establish
 a wall-clock improvement for the whole suite.
+
+## 2026-12-04 — Sharing all optional subtype checks
+
+The checker shares completed optional subtype queries by default. All callers of
+[checkSubtypeResult](subtyping/constraining.scala) participate, including join and meet
+subsumption, equality and guard endpoint checks. Use `:ctml-cfg no-share-optional-checks`
+to disable sharing, or `:ctml-cfg share-complement-checks` for the complement-only behavior
+of baseline `d90803989`. Use `:ctml-cfg share-optional-checks` to restore the default.
+
+A replay uses the same ordered clause scope, hypotheses, operand syntax and provenance,
+level, path and budget mode. The [table](subtyping/optionalChecks.scala) stores the full
+`Proven` or `NotProved` outcome so guard consumers can distinguish a completed failure from
+an inconclusive search. The eligibility and budget rules from the complement experiment apply.
+An operation that stops at its global limit can explore a different prefix with sharing.
+
+| Fixed-budget comparison across 111 existing worksheets | Complement only | All optional |
+| --- | ---: | ---: |
+| Solver calls, 3,414 operations | 8,551,682 | 8,062,360 |
+| Nofib solver calls | 7,299,829 | 7,087,299 |
+| Operation-budget exhaustions | 230 | 228 |
+| Warm suite time, median of three runs per mode | 24.75 s | 26.87 s |
+
+Of the 356 operations initially using 1,000 through 20,000 calls, 346 improved. Their total
+fell 10.9%. The nested match in `ctmlMatchWrapping` fell from 205,136 to 99,961 calls and
+`f7(1)` from 158,983 to 86,582. The suite times used the same JVM server with four active
+processors, the same budgets, and precomputed goldens for each mode. In separate paired
+inference timings, `f7(1)` improved from 421 to 306 ms and a three-way classifier from
+17.9 to 14.8 ms. A 43-call expression incurred extra lookup cost, going from 1.30 to 1.76 ms.
+
+- ANSI's empty `readChar` caller returns `Str` in 19,936 calls, down from 22,105. Asking
+  for `Int` still produces a type error.
+- Mate's nested pattern on the result of `forcesColoured` finishes in 17,988 calls, down
+  from 25,493. The result can be used as `Int`. The checker rejects its use as `Str`.
+- The lazy `filterLz` definition finishes in 16,337 calls, down from 29,301 with the same
+  printed scheme. Forcing the empty or singleton result still exhausts 20,000 calls.
+- Pretty's `ppAboves` still exhausts 20,000. At exhaustion the maximum observed goal grew
+  from 352 to 3,896 nodes. Its median inference time grew from 263 ms to 1,611 ms.
+
+The exact cache frequently misses on the same operands in different states. Of the optional
+solver calls on the RSA `and_` definition, 136,321 of 148,681 were attributed to such misses.
+For the empty lazy-map caller at a 100,000-call budget the count was 88,586 of 99,898.
+Each solver call was attributed to its closest enclosing optional check. Knowing which
+declarations, bounds, hypotheses and trail entries a search consulted would help distinguish
+irrelevant state differences from those that change the answer. The guard regression in
+`ctmlComplementSharing.mls` demonstrates how a change of scope can reverse the answer.

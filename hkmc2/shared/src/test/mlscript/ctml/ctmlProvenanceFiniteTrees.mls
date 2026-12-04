@@ -8,17 +8,17 @@ data class PNil()
 
 /** A child and the remainder of its ordered list. */
 data class PCons(head, tail)
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ PCons: ∀α, β. α → β → ((PCons ∧ {head: α}) ∧ {tail: β})
 
 /** A string-labeled node and its children. */
 data class PNode(label, children)
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ PNode: ∀α, β. α → β → ((PNode ∧ {label: α}) ∧ {children: β})
 
 /** Construct a binary node without prescribing a recursive invariant. */
 fun binary(left, right) = PNode("node", PCons(left, PCons(right, PNil())))
-//│ @ctml-search calls=509 cuts=0
+//│ @ctml-search calls=503 cuts=0
 //│ binary: ∀α, β. α → β → ((PNode ∧ {label: Str}) ∧ {children: (PCons ∧ {head: α}) ∧ {tail: (PCons ∧ {head: β}) ∧ {tail: PNil}}})
 
 val leaf = PNode("leaf", PNil())
@@ -27,11 +27,11 @@ val child = binary(pair, leaf)
 val tree = binary(child, pair)
 //│ @ctml-search calls=60 cuts=0
 //│ leaf: (PNode ∧ {label: Str}) ∧ {children: PNil}
-//│ @ctml-search calls=280 cuts=0
+//│ @ctml-search calls=256 cuts=0
 //│ pair: (PNode ∧ {label: Str}) ∧ {children: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: PNil}}) ∧ {tail: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: PNil}}) ∧ {tail: PNil}}}
-//│ @ctml-search calls=580 cuts=0
+//│ @ctml-search calls=519 cuts=0
 //│ child: (PNode ∧ {label: Str}) ∧ {children: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: PNil}}) ∧ {tail: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: PNil}}) ∧ {tail: PNil}}}}) ∧ {tail: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: PNil}}) ∧ {tail: PNil}}}
-//│ @ctml-search calls=1252 cuts=0
+//│ @ctml-search calls=1035 cuts=0
 //│ tree: (PNode ∧ {label: Str}) ∧ {children: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: PNil}}) ∧ {tail: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: PNil}}) ∧ {tail: PNil}}}}) ∧ {tail: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: PNil}}) ∧ {tail: PNil}}}}) ∧ {tail: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: PNil}}) ∧ {tail: (PCons ∧ {head: (PNode ∧ {label: Str}) ∧ {children: PNil}}) ∧ {tail: PNil}}}}) ∧ {tail: PNil}}}
 
 // The invariant is a result assertion; ordinary source definitions remain unannotated.

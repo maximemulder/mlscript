@@ -3,11 +3,11 @@
 // Intersecting tuple requirements combines their components, including nested requirements.
 
 fun pairRequirements(x: [Int, Top] & [Top, Str]) = x
-//│ @ctml-search calls=48 cuts=0
+//│ @ctml-search calls=38 cuts=0
 //│ pairRequirements: ∀α. {α ≤ ⟨Int, Str⟩} ⟹ α → α
 
 fun tripleRequirements(x: [Int, Top] & [Top, [Int, Top]] & [Top, [Top, Int]]) = x
-//│ @ctml-search calls=73 cuts=0
+//│ @ctml-search calls=54 cuts=0
 //│ tripleRequirements: ∀α. {α ≤ ⟨Int, ⟨Int, Int⟩⟩} ⟹ α → α
 
 // Component intersections preserve shared type variables.
@@ -15,7 +15,7 @@ fun tripleRequirements(x: [Int, Top] & [Top, [Int, Top]] & [Top, [Top, Int]]) = 
 declare fun polymorphicPair[A, B]: A -> B -> ([A, Top] & [Top, B])
 fun pairFrom(a, b) = polymorphicPair(a, b)
 //│ polymorphicPair: ∀A, B. A → B → (⟨A, ⊤⟩ ∧ ⟨⊤, B⟩)
-//│ @ctml-search calls=53 cuts=0
+//│ @ctml-search calls=47 cuts=0
 //│ pairFrom: ∀α, β. α → β → ⟨α, β⟩
 
 pairFrom(1, "hello") as [Int, Str]
@@ -72,7 +72,7 @@ fun emptySecond(x: [Top, Int] & [Bool, Str]) = x
 val pair =
   let x = 1
   [x, true]
-//│ @ctml-search calls=10 cuts=0
+//│ @ctml-search calls=9 cuts=0
 //│ pair: ⟨Int, Bool⟩
 
 // Each tuple component is checked.

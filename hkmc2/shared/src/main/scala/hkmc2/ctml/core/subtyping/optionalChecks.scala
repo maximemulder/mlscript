@@ -2,7 +2,6 @@ package hkmc2.ctml.core.subtyping
 
 import scala.collection.mutable
 
-import hkmc2.ctml.config.config
 import hkmc2.ctml.core.structural.SyntaxDag
 import hkmc2.ctml.core.var_.freshVarPosition
 import hkmc2.ctml.types.*
@@ -10,13 +9,10 @@ import hkmc2.utils.Identity
 
 /** Check the subtype premise of excluded middle or non-contradiction for an optional merge. */
 private[core] def checkComplement(sub: Type, sup: Type)(using ctx: SubContext): Boolean =
-  ctx.trail.search match
-    case Some(session) if config.shareComplementChecks && !config.debug.enabled =>
-      session.complements.check(sub, sup)
-    case _ => checkSubtype(sub, sup)
+  checkSubtypeResult(sub, sup, complement = true) == SubtypeCheck.Proven
 
-/** Completed Boolean answers from sibling branches within a single search session. */
-private[core] class ComplementChecks(session: SearchSession):
+/** Completed optional proof queries from sibling branches within a single search session. */
+private[subtyping] class OptionalChecks(session: SearchSession):
   /** Literal syntax IDs retain provenance even for equally named quantified variables. */
   private val syntax = SyntaxDag.forSearch()
 
@@ -61,9 +57,9 @@ private[core] class ComplementChecks(session: SearchSession):
 
   /** Completed answer and its logical cost. Unbounded queries have a separate key and cost
    *  zero on replay, so the exponential cost of an unshared search need never be represented. */
-  private val completed = mutable.HashMap.empty[Goal, (Boolean, Long)]
+  private val completed = mutable.HashMap.empty[Goal, (SubtypeCheck, Long)]
 
-  /** Number of complement queries answered from the table. */
+  /** Number of optional queries answered from the table. */
   var hits = 0
 
   /** Number of distinct completed queries retained. */
@@ -71,16 +67,16 @@ private[core] class ComplementChecks(session: SearchSession):
 
   /** Preserve the local optional budget across a hit, including charges from nested hits.
    *  A smaller remaining budget may cut search partway through, so run that query normally. */
-  def check(sub: Type, sup: Type)(using ctx: SubContext): Boolean =
+  def check(sub: Type, sup: Type)(using ctx: SubContext): SubtypeCheck =
     val budget = ctx.trail.checking.getOrElse(CheckingBudget())
     val key = Goal(syntax.index(sub), syntax.index(sup), scope(ctx.clauses),
       Identity(ctx.hypotheses), ctx.level, ctx.trail.copy(checking = None, search = None),
       budget.limit.isDefined)
     completed.get(key) match
-      case Some((proven, cost)) if budget.limit.forall(limit => cost <= limit - budget.steps) =>
+      case Some((result, cost)) if budget.limit.forall(limit => cost <= limit - budget.steps) =>
         budget.steps += cost
         hits += 1
-        proven
+        result
       case _ =>
         val steps = budget.steps
         val cuts = session.cuts
@@ -88,11 +84,11 @@ private[core] class ComplementChecks(session: SearchSession):
         val fresh = freshVarPosition
         val active = if ctx.trail.checking.nonEmpty then ctx
           else ctx.mapTrail(_.copy(checking = Some(budget)))
-        val result = checkSubtypeResult(sub, sup)(using active)
-        // A returned Boolean may hide a nested cut. Replaying an allocating query would also
+        val result = runSubtypeCheck(sub, sup)(using active)
+        // A completed query may hide a nested cut. Replaying an allocating query would also
         // skip changes to the name supply observed by later branches.
         if result != SubtypeCheck.Inconclusive && cuts == session.cuts &&
             incomplete == session.inconclusiveEvents && fresh == freshVarPosition then
           val cost = if budget.limit.isDefined then budget.steps - steps else 0L
-          completed.update(key, (result == SubtypeCheck.Proven, cost))
-        result == SubtypeCheck.Proven
+          completed.update(key, (result, cost))
+        result

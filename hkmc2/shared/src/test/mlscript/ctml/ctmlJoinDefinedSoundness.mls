@@ -2,7 +2,7 @@
 :ctml-cfg ex-falso
 
 data class Seed(value)
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Seed: ∀α. α → (Seed ∧ {value: α})
 
 val mixedRecord = Seed(1) as ({value: Int | Str})
@@ -11,16 +11,16 @@ val mixedRecord = Seed(1) as ({value: Int | Str})
 
 // The callback application is implemented and checked against its guarded contract.
 val applyGuarded = (f => seed => x => f(x)) as ([C] -> ((([C <:< Int] => Int) & ([C <:< Str] => Int)) -> Int) -> ({value: C}) -> (([C <:< Int] => Int) & ([C <:< Str] => Int)) -> Int)
-//│ @ctml-search calls=152 cuts=0
+//│ @ctml-search calls=116 cuts=0
 //│ applyGuarded: ∀C. ((({C ≤ Int} ⟹ Int) ∧ ({C ≤ Str} ⟹ Int)) → Int) → {value: C} → (({C ≤ Int} ⟹ Int) ∧ ({C ≤ Str} ⟹ Int)) → Int
 
 applyGuarded(x => x, Seed(1), 2) as Int
-//│ @ctml-search calls=176 cuts=0
+//│ @ctml-search calls=175 cuts=0
 //│ Int
 
 // This call beta-reduces to the string argument, so its Int ascription must fail.
 :breakme // FIXME: Joined proof alternatives admit a union that satisfies neither guard.
 :te
 applyGuarded(x => x, mixedRecord, "bad") as Int
-//│ @ctml-search calls=91 cuts=0
+//│ @ctml-search calls=86 cuts=0
 //│ {{Int ∨ Str ≤ Str} ⟹ Int ≤ Int} ⟹ Int

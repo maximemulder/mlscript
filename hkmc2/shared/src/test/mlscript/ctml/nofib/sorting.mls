@@ -37,7 +37,7 @@ fun compareList(xs, ys) = if
 :fixme // FIXME: compareList has no inferred type.
 /** Test whether the left list comes after the right list. */
 fun gtList(a, b) = if compareList(a, b) is GT() then true else false
-//│ @ctml-search calls=138 cuts=0
+//│ @ctml-search calls=124 cuts=0
 //│ ═══[TYPE ERROR] Variable 'compareList' has no type.
 
 :fixme // FIXME: gtList has no inferred type.
@@ -49,7 +49,7 @@ fun leList(a, b) = if gtList(a, b) then false else true
 :fixme // FIXME: compareList has no inferred type.
 /** Test whether the left list comes before the right list. */
 fun ltList_(a, b) = if compareList(a, b) is LT() then true else false
-//│ @ctml-search calls=138 cuts=0
+//│ @ctml-search calls=124 cuts=0
 //│ ═══[TYPE ERROR] Variable 'compareList' has no type.
 
 :fixme // FIXME: ltList_ has no inferred type.
@@ -61,7 +61,7 @@ fun geList(a, b) = if ltList_(a, b) then false else true
 :fixme // FIXME: compareList has no inferred type.
 /** Test whether two character lists are equal. */
 fun eqList(a, b) = if compareList(a, b) is EQ() then true else false
-//│ @ctml-search calls=138 cuts=0
+//│ @ctml-search calls=124 cuts=0
 //│ ═══[TYPE ERROR] Variable 'compareList' has no type.
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -103,7 +103,7 @@ fun linesEmpty(s) = if
       LNil() then LNil()
       LCons(_, s__) then linesEmpty(s__)
     LCons(l, tt)
-//│ @ctml-search calls=2588 cuts=174
+//│ @ctml-search calls=2538 cuts=174
 //│ linesEmpty: LNil → LNil
 
 linesEmpty(LNil()) as LNil
@@ -121,7 +121,7 @@ fun hash(str) = foldl(
   bigIntFrom(0),
   str
 )
-//│ @ctml-search calls=342 cuts=0
+//│ @ctml-search calls=339 cuts=0
 //│ hash: ∀α. {α ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → BigInt
 
 :fixme // FIXME: gtList has no inferred type.
@@ -138,18 +138,18 @@ fun quickSort(xs) = if xs is
       LNil() then LNil()
       LCons(h, t) then if gtList(h, x) then LCons(h, lscomp2(t)) else lscomp2(t)
     append(quickSort(lscomp1(xs_)), LCons(x, quickSort(lscomp2(xs_))))
-//│ @ctml-search calls=1786 cuts=0
+//│ @ctml-search calls=1752 cuts=0
 //│ ═══[TYPE ERROR] Variable 'gtList' has no type.
 
 /** Prepend an element to the selected half of a partition. */
 fun select(p, x, ts_fs) = if ts_fs is [ts, fs] then
   if p(x) then [LCons(x, ts), fs] else [ts, LCons(x, fs)]
-//│ @ctml-search calls=894 cuts=0
+//│ @ctml-search calls=818 cuts=0
 //│ select: ∀α, β, γ. (α → Bool) → α → ⟨β, γ⟩ → (⟨(LCons ∧ {head: α}) ∧ {tail: β}, γ⟩ ∨ ⟨β, (LCons ∧ {head: α}) ∧ {tail: γ}⟩)
 
 /** Partition a list with the source right fold. */
 fun partition(p, xs) = foldr((x, y) => select(p, x, y), [LNil(), LNil()], xs)
-//│ @ctml-search calls=2794 cuts=0
+//│ @ctml-search calls=2576 cuts=0
 //│ partition: ∀α, β, γ. {γ ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: γ}), β ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: β})} ⟹ (α → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → ((⟨(LCons ∧ {head: α}) ∧ {tail: β}, γ⟩ ∨ ⟨β, (LCons ∧ {head: α}) ∧ {tail: γ}⟩) ∨ ⟨LNil, LNil⟩)
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -175,7 +175,7 @@ fun quickerSort(xss) = if xss is
         if leList(y, x) then split(x, LCons(y, lo), hi, ys_)
         else split(x, lo, LCons(y, hi), ys_)
     split(x, LNil(), LNil(), xs)
-//│ @ctml-search calls=1785 cuts=0
+//│ @ctml-search calls=1723 cuts=0
 //│ ═══[TYPE ERROR] Variable 'leList' has no type.
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -201,7 +201,7 @@ data class Tip()
 data class Branch(a, l, r)
 //│ @ctml-search calls=0 cuts=0
 //│ Tip: Unit → Tip
-//│ @ctml-search calls=246 cuts=0
+//│ @ctml-search calls=207 cuts=0
 //│ Branch: ∀α, β, γ. α → β → γ → (((Branch ∧ {a: α}) ∧ {l: β}) ∧ {r: γ})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -229,9 +229,9 @@ data class Twig2(a)
 data class Branch2(a, l, r)
 //│ @ctml-search calls=0 cuts=0
 //│ Tip2: Unit → Tip2
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Twig2: ∀α. α → (Twig2 ∧ {a: α})
-//│ @ctml-search calls=246 cuts=0
+//│ @ctml-search calls=207 cuts=0
 //│ Branch2: ∀β, γ, δ. β → γ → δ → (((Branch2 ∧ {a: β}) ∧ {l: γ}) ∧ {r: δ})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -336,7 +336,7 @@ if select(x => x < 3, 2, [LNil(), LNil()]) is [xs, ys] then
 //│ Bool
 //│ @ctml-search calls=139 cuts=0
 //│ BigInt
-//│ @ctml-search calls=427 cuts=0
+//│ @ctml-search calls=399 cuts=0
 //│ LNil ∨ (LCons ∧ {head: Int})
 
 // The empty-input specialization excludes a nonempty character list.

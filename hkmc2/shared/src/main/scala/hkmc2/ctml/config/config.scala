@@ -2,6 +2,15 @@ package hkmc2.ctml.config
 
 import hkmc2.ctml.core.subtyping.ProvenancePolicy
 
+/** Optional subtype queries eligible for sharing within a search operation. */
+enum CheckSharing:
+  /** Run every optional query. */
+  case Off
+  /** Share the subtype premises of union complement merging and intersection subtraction. */
+  case Complements
+  /** Share completed queries from every optional proof caller. */
+  case All
+
 /** Debugging information. */
 class Config:
   /** The global debug print function. */
@@ -38,8 +47,8 @@ class Config:
   /** Whether to print the solver calls and cuts at the end of each search operation. */
   var reportSearchCost = false
 
-  /** Reuse completed union and intersection complement checks within one operation. */
-  var shareComplementChecks = true
+  /** Which completed optional proof queries may be reused within one operation. */
+  var checkSharing = CheckSharing.All
 
   /** The provenance revisit policy, independent of concrete variable equality. */
   var provenancePolicy = ProvenancePolicy.Cut

@@ -53,7 +53,7 @@ type SharedGuard = [X restricts Str] -> Int -> ([Int <:< X] => X)
 
 :te
 SharedInput <:< (Str -> Int)
-//│ @ctml-search calls=15 cuts=0
+//│ @ctml-search calls=14 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment SharedInput ≤ Str → Int.
 //│ Typing error tree:
 //│   SharedInput ≤ Str → Int
@@ -66,7 +66,7 @@ SharedInput <:< (Str -> Int)
 
 :te
 SharedGuard <:< (Int -> Int)
-//│ @ctml-search calls=17 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment SharedGuard ≤ Int → Int.
 //│ Typing error tree:
 //│   SharedGuard ≤ Int → Int
@@ -102,7 +102,7 @@ type ListScheme = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] ->
   LNil | (LCons & {head: Int} & {tail: X})
 //│ @ctml-search calls=0 cuts=0
 //│ LNil: Unit → LNil
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ LCons: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: β})
 //│ IntList = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
 //│ ListScheme = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})
@@ -131,7 +131,7 @@ type WithBase = [X restricts F[X]] -> ([Str <:< X] => Int -> X)
 
 :te
 WithBase <:< (Int -> Rec)
-//│ @ctml-search calls=55 cuts=0
+//│ @ctml-search calls=54 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment WithBase ≤ Int → Rec.
 //│ Typing error tree:
 //│   WithBase ≤ Int → Rec
@@ -186,7 +186,7 @@ chainProducer[Chain] as (Int -> Chain)
 
 // Instantiating at Chain also gives any wider result that contains Chain.
 ChainProducer <:< (Int -> (Chain | Str))
-//│ @ctml-search calls=145 cuts=0
+//│ @ctml-search calls=139 cuts=0
 //│ OK
 
 chainProducer[Chain] as (Int -> (Chain | Str))
@@ -195,7 +195,7 @@ chainProducer[Chain] as (Int -> (Chain | Str))
 
 :te
 (Int | {next: (Chain | Str)}) <:< (Chain | Str)
-//│ @ctml-search calls=101 cuts=0
+//│ @ctml-search calls=95 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int ∨ {next: Chain ∨ Str} ≤ Chain ∨ Str.
 //│ Typing error tree:
 //│   Int ∨ {next: Chain ∨ Str} ≤ Chain ∨ Str
@@ -235,7 +235,7 @@ chainProducer[Chain] as (Int -> (Chain | Str))
 
 :te
 chainProducer[Chain | Str] as (Int -> (Chain | Str))
-//│ @ctml-search calls=991 cuts=0
+//│ @ctml-search calls=928 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Int → ({Int ∨ {next: Chain ∨ Str} ≤ Chain ∨ Str} ⟹ Chain ∨ Str) ≤ Int → (Chain ∨ Str).
 //│ Typing error tree:
 //│   Int → ({Int ∨ {next: Chain ∨ Str} ≤ Chain ∨ Str} ⟹ Chain ∨ Str) ≤ Int → (Chain ∨ Str)

@@ -11,11 +11,11 @@ data class NS(l, r)
 data class EW(l, r)
 /** A region of uniform colour. */
 data class Leaf(colour: Int)
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ NS: ∀α, β. α → β → ((NS ∧ {l: α}) ∧ {r: β})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ EW: ∀γ, δ. γ → δ → ((EW ∧ {l: γ}) ∧ {r: δ})
-//│ @ctml-search calls=41 cuts=0
+//│ @ctml-search calls=35 cuts=0
 //│ Leaf: ∀ε. {ε ≤ Int} ⟹ ε → (Leaf ∧ {colour: ε})
 
 /** Recursive region tree invariant for assertions. */
@@ -77,7 +77,7 @@ val right = [1, 0]
 
 /** Compare two raster points componentwise. */
 fun equalp(p1, p2) = if p1 is [x1, x2] and p2 is [y1, y2] then (x1 == y1) && (x2 == y2)
-//│ @ctml-search calls=221 cuts=0
+//│ @ctml-search calls=210 cuts=0
 //│ equalp: ⟨⊤, ⊤⟩ → ⟨⊤, ⊤⟩ → Bool
 
 /** Map a column index to the real axis. */
@@ -92,17 +92,17 @@ fun nq(y) = numAdd(qmn, numMul(numFromInt(y), delta_q))
 
 /** Squared magnitude of the complex state. */
 fun radius(x, y) = numAdd(numMul(x, x), numMul(y, y))
-//│ @ctml-search calls=74 cuts=0
+//│ @ctml-search calls=71 cuts=0
 //│ radius: Num → Num → Num
 
 /** Real part of the next iterate. */
 fun new_x(x, y, p) = numAdd(numSub(numMul(x, x), numMul(y, y)), p)
-//│ @ctml-search calls=115 cuts=0
+//│ @ctml-search calls=107 cuts=0
 //│ new_x: Num → Num → Num → Num
 
 /** Imaginary part of the next iterate. */
 fun new_y(x, y, q) = numAdd(numMul(numMul(2.0, x), y), q)
-//│ @ctml-search calls=87 cuts=0
+//│ @ctml-search calls=79 cuts=0
 //│ new_y: Num → Num → Num → Num
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -124,12 +124,12 @@ fun check_radius(p, q, k, x, y) =
     kp == num_cols then 0
     numGt(r, numFromInt(m)) then kp
     else check_radius(p, q, kp, xn, yn)
-//│ @ctml-search calls=1224 cuts=0
+//│ @ctml-search calls=1204 cuts=0
 //│ check_radius: Num → Num → Int → Num → Num → Int
 
 /** Compute the colour at a particular raster index. */
 fun point_colour(xy) = if xy is [x, y] then check_radius(np(x), nq(y), 0, 0.0, 0.0)
-//│ @ctml-search calls=119 cuts=0
+//│ @ctml-search calls=115 cuts=0
 //│ point_colour: ⟨Int, Int⟩ → Int
 
 /** Return the shared perimeter colour or -1 for a nonuniform perimeter. */
@@ -159,7 +159,7 @@ fun check_perim(x1y1, x2y2) =
               check_line([x2 - 1, y2], left) and check_line([x1, y2 - 1], up) then col1
           else 0 - 1
         else 0 - 1
-//│ @ctml-search calls=4788 cuts=0
+//│ @ctml-search calls=4507 cuts=0
 //│ check_perim: ⟨Int, Int⟩ → ⟨Int, Int⟩ → Int
 
 /** Split a nonuniform rectangle on its longer axis. */
@@ -174,7 +174,7 @@ fun build_tree(x1y1, x2y2) =
         NS(build_tree(x1y1, [split_x, y2]), build_tree([split_x + 1, y1], x2y2))
       else EW(build_tree(x1y1, [x2, split_y]), build_tree([x1, split_y + 1], x2y2))
     else Leaf(rec_col)
-//│ @ctml-search calls=11685 cuts=5
+//│ @ctml-search calls=8723 cuts=5
 //│ build_tree: ∀α, β, γ, δ. {δ ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β}), γ ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β}), β ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β}), α ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β})} ⟹ ⟨Int, Int⟩ → ⟨Int, Int⟩ → ((Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: γ}) ∧ {r: δ}) ∨ ((NS ∧ {l: α}) ∧ {r: β}))
 
 point_colour([0, 0]) as Int
@@ -193,7 +193,7 @@ build_tree([0, 0], [1, 1]) as (Leaf | NS | EW)
 //│ (Leaf ∨ NS) ∨ EW
 
 build_tree([0, 0], [1, 1]) as MandTree
-//│ @ctml-search calls=2224 cuts=5
+//│ @ctml-search calls=1498 cuts=5
 //│ {MandTree ≥ (Leaf ∧ {colour: Int}) ∨ ((EW ∧ {l: ∀α. {α ≥ Leaf ∧ {colour: Int}, α ≥ (EW ∧ {l: α}) ∧ {r: α}, α ≥ (NS ∧ {l: α}) ∧ {r: α}} ⟹ α}) ∧ {r: ∀α. {α ≥ Leaf ∧ {colour: Int}, α ≥ (EW ∧ {l: α}) ∧ {r: α}, α ≥ (NS ∧ {l: α}) ∧ {r: α}} ⟹ α}) ∨ ((NS ∧ {l: ∀α. {α ≥ Leaf ∧ {colour: Int}, α ≥ (EW ∧ {l: α}) ∧ {r: α}, α ≥ (NS ∧ {l: α}) ∧ {r: α}} ⟹ α}) ∧ {r: ∀α. {α ≥ Leaf ∧ {colour: Int}, α ≥ (EW ∧ {l: α}) ∧ {r: α}, α ≥ (NS ∧ {l: α}) ∧ {r: α}} ⟹ α})} ⟹ MandTree
 
 :fixme // FIXME: finite has no inferred type.

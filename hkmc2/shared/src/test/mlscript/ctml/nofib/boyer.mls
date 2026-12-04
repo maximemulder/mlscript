@@ -15,32 +15,32 @@ data class Var(i: Symbol)
 data class Fun(i: Symbol, args, lemmas)
 /** The value paired with a failed substitution lookup. */
 data class Missing()
-//│ @ctml-search calls=41 cuts=0
+//│ @ctml-search calls=35 cuts=0
 //│ Symbol: ∀α. {α ≤ Str} ⟹ α → (Symbol ∧ {name: α})
-//│ @ctml-search calls=41 cuts=0
+//│ @ctml-search calls=35 cuts=0
 //│ Var: ∀β. {β ≤ Symbol} ⟹ β → (Var ∧ {i: β})
-//│ @ctml-search calls=265 cuts=0
+//│ @ctml-search calls=227 cuts=0
 //│ Fun: ∀γ, δ, ε. {γ ≤ Symbol} ⟹ γ → δ → ε → (((Fun ∧ {i: γ}) ∧ {args: δ}) ∧ {lemmas: ε})
 //│ @ctml-search calls=0 cuts=0
 //│ Missing: Unit → Missing
 
 /** Construct an application whose delayed lemma table is empty. */
 fun noLemmas(id, args) = Fun(id, args, delay(() => LNil()))
-//│ @ctml-search calls=413 cuts=0
+//│ @ctml-search calls=407 cuts=0
 //│ noLemmas: ∀α, β. α → ({α ≤ Symbol} ⟹ β → (((Fun ∧ {i: α}) ∧ {args: β}) ∧ {lemmas: Delayed ∧ {resume: Unit → LNil}}))
 
 /** Recognize a function application with the given symbol. */
 fun isApplicationOf(id, term) = if term is Fun(f, _, _) then f === id else false
-//│ @ctml-search calls=5271 cuts=20
+//│ @ctml-search calls=3810 cuts=20
 //│ isApplicationOf: ∀α. ⊤ → α → (({α ≤ ((Fun ∧ {i: ⊤}) ∧ {args: ⊤}) ∧ {lemmas: ⊤}} ⟹ Bool) ∧ ({α ≤ ¬(((Fun ∧ {i: ⊤}) ∧ {args: ⊤}) ∧ {lemmas: ⊤})} ⟹ Bool))
 
 /** Compare two terms. */
 data class EqualTerms(a, b)
 /** Compare the common prefix of two argument lists. */
 data class EqualArguments(a, b)
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ EqualTerms: ∀α, β. α → β → ((EqualTerms ∧ {a: α}) ∧ {b: β})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ EqualArguments: ∀γ, δ. γ → δ → ((EqualArguments ∧ {a: γ}) ∧ {b: δ})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -80,9 +80,9 @@ fun termInList(term, terms) = if terms is
 data class UnifyTerm(term, pat, subst)
 /** Unify corresponding arguments from two lists. */
 data class UnifyArguments(terms, patterns, subst)
-//│ @ctml-search calls=246 cuts=0
+//│ @ctml-search calls=207 cuts=0
 //│ UnifyTerm: ∀α, β, γ. α → β → γ → (((UnifyTerm ∧ {term: α}) ∧ {pat: β}) ∧ {subst: γ})
-//│ @ctml-search calls=246 cuts=0
+//│ @ctml-search calls=207 cuts=0
 //│ UnifyArguments: ∀δ, ε, ζ. δ → ε → ζ → (((UnifyArguments ∧ {terms: δ}) ∧ {patterns: ε}) ∧ {subst: ζ})
 
 :fixme // FIXME: equal has no inferred type.
@@ -113,16 +113,16 @@ fun applySubst(subst, term) = if term is
     if find(id, subst) is [found, value] then
       if found then value else Var(id)
   Fun(f, args, lemmas) then Fun(f, map(x => applySubst(subst, x), args), lemmas)
-//│ @ctml-search calls=232 cuts=0
+//│ @ctml-search calls=226 cuts=0
 //│ ═══[TYPE ERROR] Variable 'find' has no type.
 
 /** Rewrite a term from the bottom up. */
 data class RewriteTerm(term)
 /** Try a strict list of rewrite rules in order. */
 data class RewriteWithLemmas(term, lemmas)
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ RewriteTerm: ∀α. α → (RewriteTerm ∧ {term: α})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ RewriteWithLemmas: ∀β, γ. β → γ → ((RewriteWithLemmas ∧ {term: β}) ∧ {lemmas: γ})
 
 :fixme // FIXME: applySubst has no inferred type.
@@ -141,7 +141,7 @@ fun rewrite(task) = if task is
         if unify(UnifyTerm(term, lhs, LNil())) is [unified, subst] then
           if unified then rewrite(RewriteTerm(applySubst(subst, rhs)))
           else rewrite(RewriteWithLemmas(term, rest))
-//│ @ctml-search calls=17498 cuts=235
+//│ @ctml-search calls=16348 cuts=235
 //│ ═══[TYPE ERROR] Variable 'applySubst' has no type.
 
 /** The source symbol A. */
@@ -347,14 +347,14 @@ val zeropId = Symbol("ZEROP")
 
 isApplicationOf(trueId, noLemmas(trueId, LNil())) as Bool
 isApplicationOf(trueId, Var(trueId)) as Bool
-//│ @ctml-search calls=475 cuts=0
+//│ @ctml-search calls=452 cuts=0
 //│ Bool
 //│ @ctml-search calls=77 cuts=0
 //│ Bool
 
 if noLemmas(zeroId, LNil()) is Fun(id, args, rules) then
   [id as Symbol, [args as LNil, force(rules) as LNil]]
-//│ @ctml-search calls=866 cuts=0
+//│ @ctml-search calls=803 cuts=0
 //│ ⟨Symbol, ⟨LNil, LNil⟩⟩
 
 :te
@@ -396,7 +396,7 @@ fun tautologyp(term, trueTerms, falseTerms) = if
           tautologyp(e, trueTerms, LCons(cond, falseTerms))
         else false
   else false
-//│ @ctml-search calls=557 cuts=0
+//│ @ctml-search calls=454 cuts=0
 //│ ═══[TYPE ERROR] Variable 'falsep' has no type.
 
 :fixme // FIXME: tautologyp has no inferred type.
@@ -407,17 +407,17 @@ fun tautp(term) = tautologyp(rewrite(RewriteTerm(term)), LNil(), LNil())
 
 /** Form a one-argument application list. */
 fun args1(a) = LCons(a, LNil())
-//│ @ctml-search calls=103 cuts=0
+//│ @ctml-search calls=101 cuts=0
 //│ args1: ∀α. α → ((LCons ∧ {head: α}) ∧ {tail: LNil})
 
 /** Form a two-argument application list. */
 fun args2(a, b) = LCons(a, LCons(b, LNil()))
-//│ @ctml-search calls=310 cuts=0
+//│ @ctml-search calls=304 cuts=0
 //│ args2: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: (LCons ∧ {head: β}) ∧ {tail: LNil}})
 
 /** Form a three-argument application list. */
 fun args3(a, b, c) = LCons(a, LCons(b, LCons(c, LNil())))
-//│ @ctml-search calls=661 cuts=0
+//│ @ctml-search calls=649 cuts=0
 //│ args3: ∀α, β, γ. α → β → γ → ((LCons ∧ {head: α}) ∧ {tail: (LCons ∧ {head: β}) ∧ {tail: (LCons ∧ {head: γ}) ∧ {tail: LNil}}})
 
 /** Construct ONE with its delayed rule rewriting it to ADD1 ZERO. */
@@ -425,12 +425,12 @@ fun one(zero) = Fun(oneId, LNil(), delay(() => LCons(
   [one(zero), noLemmas(add1Id, args1(zero))],
   LNil()
 )))
-//│ @ctml-search calls=1298 cuts=0
+//│ @ctml-search calls=1205 cuts=0
 //│ one: ∀α, β. {β ≥ ((Fun ∧ {i: Symbol ∧ {name: Str}}) ∧ {args: LNil}) ∧ {lemmas: Delayed ∧ {resume: Unit → ((LCons ∧ {head: ⟨β, ((Fun ∧ {i: Symbol ∧ {name: Str}}) ∧ {args: (LCons ∧ {head: α}) ∧ {tail: LNil}}) ∧ {lemmas: Delayed ∧ {resume: Unit → LNil}}⟩}) ∧ {tail: LNil})}}} ⟹ α → (((Fun ∧ {i: Symbol ∧ {name: Str}}) ∧ {args: LNil}) ∧ {lemmas: Delayed ∧ {resume: Unit → ((LCons ∧ {head: ⟨β, ((Fun ∧ {i: Symbol ∧ {name: Str}}) ∧ {args: (LCons ∧ {head: α}) ∧ {tail: LNil}}) ∧ {lemmas: Delayed ∧ {resume: Unit → LNil}}⟩}) ∧ {tail: LNil})}})
 
 if one(noLemmas(zeroId, LNil())) is Fun(_, _, rules) then
   if force(rules) is LCons([lhs, rhs], rest) then [lhs as Fun, [rhs as Fun, rest as LNil]]
-//│ @ctml-search calls=1118 cuts=0
+//│ @ctml-search calls=1057 cuts=0
 //│ ⟨Fun, ⟨Fun, LNil⟩⟩
 
 :fixme // FIXME: tautp has no inferred type.

@@ -21,7 +21,7 @@ fun last(ls) =
 fun copyLz(n, x) = delay(() =>
   if n === 0 then LzNil() else LzCons(x, copyLz(n - 1, x))
 )
-//│ @ctml-search calls=548 cuts=0
+//│ @ctml-search calls=534 cuts=0
 //│ copyLz: ∀α, β. {β ≥ Delayed ∧ {resume: Unit → (((LzCons ∧ {head: α}) ∧ {tail: β}) ∨ LzNil)}} ⟹ Int → α → (Delayed ∧ {resume: Unit → (((LzCons ∧ {head: α}) ∧ {tail: β}) ∨ LzNil)})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -60,7 +60,7 @@ val startSeed =
         LCons(1, LCons(1, LCons(1, LCons(1, LCons(1, LCons(0,
           LCons(1, LCons(1, LCons(1, LCons(1, LCons(1, LCons(0,
             LNil())))))))))))))))))))))))))))
-//│ @ctml-search calls=5910 cuts=0
+//│ @ctml-search calls=5832 cuts=0
 //│ startSeed: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: (LCons ∧ {head: Int}) ∧ {tail: LNil}}}}}}}}}}}}}}}}}}}}}}}}}}}
 
 :fixme // FIXME: lzfy has no inferred type.
@@ -92,7 +92,7 @@ fun elt(top_, middle, bottom) = if
       tot < 2 || 3 < tot then 0
       tot === 3 then 1
       else e
-//│ @ctml-search calls=1526 cuts=0
+//│ @ctml-search calls=1437 cuts=0
 //│ elt: ∀α. ⟨Int, ⟨Int, Int⟩⟩ → ⟨Int, ⟨α, Int⟩⟩ → ⟨Int, ⟨Int, Int⟩⟩ → (α ∨ Int)
 
 :fixme // FIXME: init has no inferred type.
@@ -125,12 +125,12 @@ fun star(x) = if
   x === 0 then nofibStringToList("  ")
   x === 1 then nofibStringToList(" o")
   else raiseError("match error")
-//│ @ctml-search calls=697 cuts=0
+//│ @ctml-search calls=629 cuts=0
 //│ star: ⊤ → (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α}))
 
 /** Insert a separator between two lists, preserving source association. */
 fun glue(s, xs, ys) = append(xs, append(s, ys))
-//│ @ctml-search calls=1367 cuts=0
+//│ @ctml-search calls=1276 cuts=0
 //│ glue: ∀α, β, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z}), α ≥ β} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y) → Z
 
 glue(LCons("n", LNil()), LCons("a", LNil()), LCons("b", LNil())) as (LNil | (LCons & {head: Str}))
@@ -199,7 +199,7 @@ force(copyLz(2, 5)) as (LzNil | (LzCons & {head: Int}))
 (if force(copyLz(2, 5)) is
   LzNil() then 0
   LzCons(h, t) then h) as Int
-//│ @ctml-search calls=4540 cuts=61
+//│ @ctml-search calls=4022 cuts=61
 //│ Int
 
 :te

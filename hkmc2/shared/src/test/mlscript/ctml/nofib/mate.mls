@@ -75,7 +75,7 @@ val white = White()
 data class Some(value)
 /** An optional result without a value. */
 data class None()
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Some: ∀α. α → (Some ∧ {value: α})
 //│ @ctml-search calls=0 cuts=0
 //│ None: Unit → None
@@ -109,15 +109,15 @@ data class MoveInFull(piece: Piece, origin: Square, move: Move)
 data class Solution(move: MoveInFull, replies)
 /** A mating move with opposing replies grouped by their rendered solution. */
 data class Soln(move: MoveInFull, replies)
-//│ @ctml-search calls=457 cuts=0
+//│ @ctml-search calls=456 cuts=0
 //│ Board: ∀α, β. {β ≤ Forces, α ≤ Forces} ⟹ α → β → ((Board ∧ {white: α}) ∧ {black: β})
-//│ @ctml-search calls=804 cuts=0
+//│ @ctml-search calls=693 cuts=0
 //│ Move: ∀γ, δ, ε. {δ ≤ OptionalPiece, ε ≤ OptionalPiece, γ ≤ Square} ⟹ γ → δ → ε → (((Move ∧ {destination: γ}) ∧ {capture: δ}) ∧ {promotion: ε})
-//│ @ctml-search calls=387 cuts=0
+//│ @ctml-search calls=341 cuts=0
 //│ MoveInFull: ∀ζ, η, θ. {η ≤ Square, θ ≤ Move, ζ ≤ Piece} ⟹ ζ → η → θ → (((MoveInFull ∧ {piece: ζ}) ∧ {origin: η}) ∧ {move: θ})
-//│ @ctml-search calls=113 cuts=0
+//│ @ctml-search calls=95 cuts=0
 //│ Solution: ∀ι, κ. {ι ≤ MoveInFull} ⟹ ι → κ → ((Solution ∧ {move: ι}) ∧ {replies: κ})
-//│ @ctml-search calls=113 cuts=0
+//│ @ctml-search calls=95 cuts=0
 //│ Soln: ∀λ, μ. {λ ≤ MoveInFull} ⟹ λ → μ → ((Soln ∧ {move: λ}) ∧ {replies: μ})
 
 /** Sort by partitioning in forward mode. */
@@ -128,13 +128,13 @@ data class Part(pivot, ls, smaller, greaterEqual, rest)
 data class ReverseSort(ls, rest)
 /** Partition around the pivot in reverse mode. */
 data class ReversePart(pivot, ls, smallerEqual, greater, rest)
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ Sort: ∀α, β. α → β → ((Sort ∧ {ls: α}) ∧ {rest: β})
-//│ @ctml-search calls=910 cuts=0
+//│ @ctml-search calls=810 cuts=0
 //│ Part: ∀γ, δ, ε, ζ, η. γ → δ → ε → ζ → η → (((((Part ∧ {pivot: γ}) ∧ {ls: δ}) ∧ {smaller: ε}) ∧ {greaterEqual: ζ}) ∧ {rest: η})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ ReverseSort: ∀θ, ι. θ → ι → ((ReverseSort ∧ {ls: θ}) ∧ {rest: ι})
-//│ @ctml-search calls=910 cuts=0
+//│ @ctml-search calls=810 cuts=0
 //│ ReversePart: ∀κ, λ, μ, ν, ξ. κ → λ → μ → ν → ξ → (((((ReversePart ∧ {pivot: κ}) ∧ {ls: λ}) ∧ {smallerEqual: μ}) ∧ {greater: ν}) ∧ {rest: ξ})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -178,12 +178,12 @@ fun kindOrder(k) = if k is
   Bishop() then 4
   Knight() then 5
   Pawn() then 6
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=22
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Order black before white. */
 fun colourOrder(c) = if c is Black() then 1 else 2
-//│ @ctml-search calls=206 cuts=0
+//│ @ctml-search calls=190 cuts=0
 //│ colourOrder: ∀α. α → (({α ≤ Black} ⟹ Int) ∧ ({α ≤ ¬Black} ⟹ Int))
 
 :fixme // FIXME: kindOrder has no inferred type.
@@ -198,7 +198,7 @@ fun pieceCompare(p1, p2) = if p1 is [c1, k1] and p2 is [c2, k2] then
 fun squareCompare(s1, s2) = if s1 is [f1, r1] and s2 is [f2, r2] then
   let ro = r1 - r2
   if ro === 0 then f1 - f2 else ro
-//│ @ctml-search calls=332 cuts=0
+//│ @ctml-search calls=320 cuts=0
 //│ squareCompare: ⟨Int, Int⟩ → ⟨Int, Int⟩ → Int
 
 :fixme // FIXME: pieceCompare has no inferred type.
@@ -210,7 +210,7 @@ fun optPieceCompare(op1, op2) = if op1 is
   Some(p1) and op2 is
     None() then 1
     Some(p2) then pieceCompare(p1, p2)
-//│ @ctml-search calls=102 cuts=0
+//│ @ctml-search calls=86 cuts=0
 //│ ═══[TYPE ERROR] Variable 'pieceCompare' has no type.
 
 :fixme // FIXME: optPieceCompare has no inferred type.
@@ -240,7 +240,7 @@ fun moveInFullCompare(mif1, mif2) =
 fun maybe(d, f, x) = if x is
   None() then d
   Some(v) then f(v)
-//│ @ctml-search calls=3575 cuts=6
+//│ @ctml-search calls=3005 cuts=6
 //│ maybe: ∀α, β, γ, δ, ε. {δ ≥ ({γ ≤ None} ⟹ α) ∧ ({β ≤ ε → δ, γ ≤ {value: ε} ∧ Some} ⟹ ⊥), γ ≤ ¬({δ ≥ α} ⟹ ¬None) ∨ ¬({β ≤ ε → δ} ⟹ ¬({value: ε} ∧ Some)), β ≤ ¬({γ ≤ None, δ ≥ α} ⟹ ⊥) ∨ ¬({γ ≤ {value: ε} ∧ Some} ⟹ ¬(ε → δ))} ⟹ α → β → γ → δ
 
 /** Recognize an ASCII uppercase code unit. */
@@ -267,7 +267,7 @@ fun toLower(c) =
 fun words(s) = if leaveWhile(x => x === " ", s) is
   LNil() then LNil()
   s_ and break_(x => x === " ", s_) is [w, rest] then LCons(w, words(rest))
-//│ @ctml-search calls=9481 cuts=0
+//│ @ctml-search calls=8712 cuts=0
 //│ words: LNil → LNil
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -294,7 +294,7 @@ fun negate(value) = if value then false else true
 
 /** Render the side's name. */
 fun showColour(c) = nofibStringToList(if c is Black() then "Black" else "White")
-//│ @ctml-search calls=748 cuts=0
+//│ @ctml-search calls=672 cuts=0
 //│ showColour: ∀α. {α ≤ ¬({α ≤ Black} ⟹ ¬Black) ∨ ¬({α ≤ ¬Black} ⟹ Black)} ⟹ α → (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β}))
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -319,7 +319,7 @@ fun kindToChar(k) = if k is
   Bishop() then "B"
   Knight() then "N"
   Pawn() then "P"
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=22
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: kindToChar has no inferred type.
@@ -341,7 +341,7 @@ fun showBoard(bd) =
       Some(p) then LCons(" ", LCons(pieceToChar(p), s))
     foldr(consFile, LNil(), enumFromTo(1, 8))
   unlines(map(showRank, reverse(enumFromTo(1, 8))))
-//│ @ctml-search calls=4854 cuts=0
+//│ @ctml-search calls=4851 cuts=0
 //│ ═══[TYPE ERROR] Variable 'pieceToChar' has no type.
 
 :fixme // FIXME: kindToChar has no inferred type.
@@ -418,30 +418,30 @@ fun kingSquare(c, bd) = if bd is Board(wkss, bkss) and c is
 
 /** Return the opposite side. */
 fun opponent(c) = if c is White() then black else white
-//│ @ctml-search calls=602 cuts=0
+//│ @ctml-search calls=558 cuts=0
 //│ opponent: ∀α, β. {β ≥ ({α ≤ White} ⟹ Black) ∧ ({α ≤ ¬White} ⟹ White), α ≤ ¬({β ≥ Black} ⟹ ¬White) ∨ ¬({β ≥ White} ⟹ White)} ⟹ α → β
 
 /** Project the colour of a piece. */
 fun colourOf(ck) = if ck is [c, _] then c
-//│ @ctml-search calls=57 cuts=0
+//│ @ctml-search calls=53 cuts=0
 //│ colourOf: ∀α. ⟨α, ⊤⟩ → α
 
 /** Project the kind of a piece. */
 fun kindOf(ck) = if ck is [_, k] then k
-//│ @ctml-search calls=58 cuts=0
+//│ @ctml-search calls=54 cuts=0
 //│ kindOf: ∀α. ⟨⊤, α⟩ → α
 
 /** Check the inclusive file and rank bounds. */
 fun onboard(pq) = if pq is [p, q] then
   1 <= p && p <= 8 && 1 <= q && q <= 8
-//│ @ctml-search calls=212 cuts=0
+//│ @ctml-search calls=208 cuts=0
 //│ onboard: ⟨Int, Int⟩ → Bool
 
 /** Select one side's force list. */
 fun forcesColoured(c, bd) = if bd is Board(wkss, bkss) and c is
   White() then wkss
   Black() then bkss
-//│ @ctml-search calls=1319 cuts=0
+//│ @ctml-search calls=1252 cuts=0
 //│ forcesColoured: ∀α, β, γ, δ. {α ≤ ¬({δ ≥ β} ⟹ ¬White) ∨ ¬({δ ≥ γ} ⟹ ¬Black), δ ≥ ({α ≤ White} ⟹ β) ∧ ({α ≤ Black} ⟹ γ)} ⟹ α → (({black: γ} ∧ {white: β}) ∧ Board) → δ
 
 /** The board before placing any pieces. */
@@ -504,7 +504,7 @@ fun sift(c, bd, ms, sqs) = if sqs is
         if colourOf(p) === c then sift(c, bd, ms, rest)
         else sift(c, bd, LCons(Move(sq, Some(p), None()), ms), rest)
     else sift(c, bd, ms, rest)
-//│ @ctml-search calls=7535 cuts=6
+//│ @ctml-search calls=6600 cuts=6
 //│ ═══[TYPE ERROR] Variable 'pieceAt' has no type.
 
 :fixme // FIXME: pieceAt has no inferred type.
@@ -520,7 +520,7 @@ fun moveLine(bd, c, sq, inc, cont) =
         else cont(ms)
     else cont(ms)
   ms => ml(sq, ms)
-//│ @ctml-search calls=4988 cuts=11
+//│ @ctml-search calls=4574 cuts=11
 //│ ═══[TYPE ERROR] Variable 'pieceAt' has no type.
 
 :fixme // FIXME: moveLine has no inferred type.
@@ -598,7 +598,7 @@ fun pawnmoves(c, pq, bd) = if pq is [p, q] then
       lscomp2(LCons(pieceAt(bd, sq), LNil()))
   let caps = concat(lscomp1(LCons([p + 1, q + fwd], LCons([p - 1, q + fwd], LNil()))))
   append(movs, caps)
-//│ @ctml-search calls=683 cuts=0
+//│ @ctml-search calls=680 cuts=0
 //│ ═══[TYPE ERROR] Variable 'pieceAt' has no type.
 
 :fixme // FIXME: bishopmoves has no inferred type.
@@ -660,10 +660,10 @@ fun rawmoves(c, ksq, bd) = if ksq is [k, sq] then
     Knight() then knightmoves
     Pawn() then pawnmoves
   m(c, sq, bd)
-//│ @ctml-search calls=17 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ ═══[TYPE ERROR] Variable 'kingmoves' has no type.
 
-:fixme // FIXME: Inference exhausts the solver budget.
+:fixme // FIXME: rawmoves has no inferred type.
 /** Fold over pieces and destinations in the source order, retaining legal moves. */
 fun moveDetailsFor(c, bd) =
   /** Prepend all legal moves for this piece to the moves for subsequent pieces. */
@@ -672,12 +672,12 @@ fun moveDetailsFor(c, bd) =
     fun keep(rm, rest) = maybe(x => x, h => t => LCons(h, t), tryMove(c, ksq, rm, bd))(rest)
     foldr(keep, ms, rawmoves(c, ksq, bd))
   foldr(collect, LNil(), forcesColoured(c, bd))
-//│ @ctml-search calls=20001 cuts=0
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=19669 cuts=0
+//│ ═══[TYPE ERROR] Variable 'rawmoves' has no type.
 
 /** Recognize an empty line or one beginning with the two comment characters. */
 fun comment(s) = (s is LNil()) || listEq(take(2, s), nofibStringToList("--"))
-//│ @ctml-search calls=4454 cuts=8
+//│ @ctml-search calls=4419 cuts=8
 //│ comment: ∀α. {α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ¬LNil} ⟹ LNil)) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X)} ⟹ α → Bool
 
 comment(LCons("-", LNil())) as Bool
@@ -694,7 +694,7 @@ fun last(ls) = if ls is
 
 /** Parse the JavaScript integer prefix of the assembled character list. */
 fun intOfString(s) = nofibParseInt(nofibListToString(s))
-//│ @ctml-search calls=130 cuts=0
+//│ @ctml-search calls=92 cuts=0
 //│ intOfString: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Num
 
 :fixme // FIXME: last has no inferred type.
@@ -706,7 +706,7 @@ fun parseGoal(ls) = if ls is
     let n = intOfString(last(ws))
     [c, n]
   else raiseError("parseGoal")
-//│ @ctml-search calls=5 cuts=0
+//│ @ctml-search calls=4 cuts=0
 //│ ═══[TYPE ERROR] Variable 'last' has no type.
 
 /** Parse an empty square or the piece at the given file and rank. */
@@ -722,14 +722,14 @@ fun parseSquare(r, f, c) = if c === "-" then LNil() else
     ch === "p" then pawn
     else raiseError("match error")
   LCons([[clr, kin], [f, r]], LNil())
-//│ @ctml-search calls=3055 cuts=0
+//│ @ctml-search calls=2042 cuts=0
 //│ parseSquare: ∀α, β. α → β → Str → (((LCons ∧ {head: ⟨⟨Black ∨ White, ((((Pawn ∨ Knight) ∨ Bishop) ∨ Rook) ∨ Queen) ∨ King⟩, ⟨β, α⟩⟩}) ∧ {tail: LNil}) ∨ LNil)
 
 /** Parse the nonspace characters in a rank, pairing them with files one through eight. */
 fun parseRank(r, x) =
   concat(zipWith((a, b) => parseSquare(r, a, b), enumFromTo(1, 8),
     filter(pp => negate(pp === " "), x)))
-//│ @ctml-search calls=2882 cuts=0
+//│ @ctml-search calls=2578 cuts=0
 //│ parseRank: ∀α, β, Y. {β ≤ Str, Y ≥ LNil ∨ ((LCons ∧ {head: ⟨⟨Black ∨ White, ((((Pawn ∨ Knight) ∨ Bishop) ∨ Rook) ∨ Queen) ∨ King⟩, ⟨Int, α⟩⟩}) ∧ {tail: Y})} ⟹ α → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X) → Y
 
 :fixme // FIXME: putPieceAt has no inferred type.
@@ -738,7 +738,7 @@ fun parseBoard(ls) =
   /** Place one parsed piece. */
   fun addPiece(psq, x) = if psq is [p, sq] then putPieceAt(sq, p, x)
   foldr(addPiece, emptyBoard, concat(zipWith(parseRank, reverse(enumFromTo(1, 8)), ls)))
-//│ @ctml-search calls=2524 cuts=0
+//│ @ctml-search calls=2485 cuts=0
 //│ ═══[TYPE ERROR] Variable 'putPieceAt' has no type.
 
 :fixme // FIXME: parseGoal has no inferred type.
@@ -748,7 +748,7 @@ fun parseProblem(s) =
     let bd = parseBoard(bdtxt)
     let gl = parseGoal(gltxt)
     [bd, gl]
-//│ @ctml-search calls=5 cuts=0
+//│ @ctml-search calls=4 cuts=0
 //│ ═══[TYPE ERROR] Variable 'parseGoal' has no type.
 
 :fixme // FIXME: parseProblem has no inferred type.
@@ -807,16 +807,16 @@ fun search(task, bd, c, n) = if task is
 
 /** Produce one space per positive indentation column. */
 fun tab(n) = if n <= 0 then LNil() else LCons(" ", tab(n - 1))
-//│ @ctml-search calls=510 cuts=0
+//│ @ctml-search calls=467 cuts=0
 //│ tab: ∀α. {α ≥ ((LCons ∧ {head: Str}) ∧ {tail: α}) ∨ LNil} ⟹ Int → (((LCons ∧ {head: Str}) ∧ {tail: α}) ∨ LNil)
 
 /** Render a mating move and its compacted replies. */
 data class ShowSolution(solution, turn)
 /** Render the alternatives at a turn. */
 data class ShowReplies(replies, turn)
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ ShowSolution: ∀α, β. α → β → ((ShowSolution ∧ {solution: α}) ∧ {turn: β})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ ShowReplies: ∀γ, δ. γ → δ → ((ShowReplies ∧ {replies: γ}) ∧ {turn: δ})
 
 :fixme // FIXME: showMoves has no inferred type.
@@ -846,9 +846,9 @@ fun render(task) = if task is
 data class Compact(solution)
 /** Group one reply with any existing replies that render to the same continuation. */
 data class InsertCompact(reply, groups)
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Compact: ∀α. α → (Compact ∧ {solution: α})
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ InsertCompact: ∀β, γ. β → γ → ((InsertCompact ∧ {reply: β}) ∧ {groups: γ})
 
 :fixme // FIXME: render has no inferred type.
@@ -877,7 +877,7 @@ fun compact(task) = if task is
           negate(ltList(a, b, strLt, gt)) then LCons([mifs, cs_], ic(rest))
           else raiseError("compare error")
     ic(ls)
-//│ @ctml-search calls=5439 cuts=0
+//│ @ctml-search calls=5361 cuts=0
 //│ ═══[TYPE ERROR] Variable 'render' has no type.
 
 :fixme // FIXME: render has no inferred type.
@@ -934,14 +934,14 @@ parseSquare(3, 5, "p") as (LNil | (LCons & {head: [Piece, Square]} & {tail: LNil
 
 maybe(0, x => x + 1, Some(2)) as Int
 maybe(0, x => x + 1, None()) as Int
-//│ @ctml-search calls=10984 cuts=0
+//│ @ctml-search calls=9698 cuts=0
 //│ Int
-//│ @ctml-search calls=1949 cuts=0
+//│ @ctml-search calls=1906 cuts=0
 //│ Int
 
 :te
 maybe(0, x => x + 1, Some("two")) as Int
-//│ @ctml-search calls=1640 cuts=0
+//│ @ctml-search calls=1551 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
 //│ Typing error tree:
 //│   α ≤ β → γ
@@ -978,12 +978,11 @@ forcesColoured(white, sampleBoard) as LCons
 //│ @ctml-search calls=631 cuts=0
 //│ LCons
 
-:fixme // FIXME: Refining the selected forces with a nested pattern exhausts bounded inference.
 if forcesColoured(white, sampleBoard) is LCons([King(), [file, rank]], LNil()) then
   file + rank
 else 0
-//│ @ctml-search calls=20001 cuts=439
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=17988 cuts=933
+//│ ∀α, β, γ. {(({black: β} ∧ {white: α}) ∧ Board) → α ≤ ((Board ∧ {white: (LCons ∧ {head: ⟨King, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}) ∧ {black: (LCons ∧ {head: ⟨Pawn, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}) → γ, γ ≤ ((({head: ⟨King, ⟨⊤, Int⟩⟩} ∧ LCons) ∧ {tail: LNil}) ∧ {head: ⟨⊤, ⟨Int, ⊤⟩⟩} ∧ (LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil}) ∨ ¬((LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil}), α ≤ (((((({head: ⟨King, ⟨⊤, Int⟩⟩} ∧ LCons) ∧ {tail: LNil}) ∧ {head: ⟨⊤, ⟨Int, ⊤⟩⟩} ∧ (LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil}) ∨ ¬((LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil})) ∧ (¬({White ≤ Black} ⟹ β) ∨ {head: ⟨King, ⟨⊤, Int⟩⟩})) ∧ (¬({White ≤ Black} ⟹ β) ∨ LCons)) ∧ (¬({White ≤ Black} ⟹ β) ∨ {tail: LNil}), γ ≥ α, α ≥ (LCons ∧ {head: ⟨King, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}, β ≥ (LCons ∧ {head: ⟨Pawn, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}} ⟹ ({γ ≤ ({head: ⟨King, ⟨Int, Int⟩⟩} ∧ LCons) ∧ {tail: LNil}} ⟹ Int) ∧ ({γ ≤ ¬((LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil})} ⟹ Int)
 
 val sampleMove = MoveInFull([white, knight], [3, 3], Move([1, 2], None(), None()))
 sampleMove as MoveInFull
@@ -1022,7 +1021,7 @@ Move([5, "4"], None(), None())
 
 :te
 Move([5, 4], Some([white, "pawn"]), None())
-//│ @ctml-search calls=109 cuts=0
+//│ @ctml-search calls=81 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
 //│ Typing error tree:
 //│   α ≤ β → γ
@@ -1058,7 +1057,7 @@ Move([5, 4], Some([white, "pawn"]), None())
 
 :te
 Board(LCons([white, [5, 3]], LNil()), LNil())
-//│ @ctml-search calls=115 cuts=0
+//│ @ctml-search calls=87 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {β ≤ Forces, α ≤ Forces} ⟹ α → β → ((Board ∧ {white: α}) ∧ {black: β}) ≤ γ → δ.
 //│ Typing error tree:
 //│   ∀α, β. {β ≤ Forces, α ≤ Forces} ⟹ α → β → ((Board ∧ {white: α}) ∧ {black: β}) ≤ γ → δ

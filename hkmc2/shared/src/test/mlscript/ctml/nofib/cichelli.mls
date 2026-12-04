@@ -43,7 +43,7 @@ val keys =
 fun enumFromToLz(a, b) = delay(() =>
   if a <= b then LzCons(a, enumFromToLz(a + 1, b)) else LzNil()
 )
-//│ @ctml-search calls=670 cuts=0
+//│ @ctml-search calls=655 cuts=0
 //│ enumFromToLz: ∀α. {α ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Int}) ∧ {tail: α}))}} ⟹ Int → Int → (Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Int}) ∧ {tail: α}))})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -71,9 +71,9 @@ data class K(s: Chars, c1: Str, c2: Str, i: Int)
 data class Some(value)
 /** A missing value. */
 data class None()
-//│ @ctml-search calls=1121 cuts=0
+//│ @ctml-search calls=1091 cuts=0
 //│ K: ∀α, β, γ, δ. {β ≤ Str, δ ≤ Int, γ ≤ Str, α ≤ Chars} ⟹ α → β → γ → δ → ((((K ∧ {s: α}) ∧ {c1: β}) ∧ {c2: γ}) ∧ {i: δ})
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Some: ∀ε. ε → (Some ∧ {value: ε})
 //│ @ctml-search calls=0 cuts=0
 //│ None: Unit → None
@@ -84,12 +84,12 @@ type Bound = None | (Some & {value: Int})
 
 /** The minimum, maximum, and set of hashes already assigned. */
 data class H(f: Bound, s: Bound, ls: Hashes)
-//│ @ctml-search calls=809 cuts=0
+//│ @ctml-search calls=739 cuts=0
 //│ H: ∀α, β, γ. {β ≤ Bound, γ ≤ Hashes, α ≤ Bound} ⟹ α → β → γ → (((H ∧ {f: α}) ∧ {s: β}) ∧ {ls: γ})
 
 /** Produce the first and last characters in order, including duplicates. */
 fun ends(k) = if k is K(_, a, z, _) then LCons(a, LCons(z, LNil()))
-//│ @ctml-search calls=959 cuts=0
+//│ @ctml-search calls=901 cuts=0
 //│ ends: ∀α, β. (((({c2: β} ∧ {c1: α}) ∧ K) ∧ {s: ⊤}) ∧ {i: ⊤}) → ((LCons ∧ {head: α}) ∧ {tail: (LCons ∧ {head: β}) ∧ {tail: LNil}})
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -125,7 +125,7 @@ fun histo(ls) = foldr(histins, LNil(), ls)
 
 /** Test whether every element of xs is in ys. */
 fun subset(xs, ys) = all(x => inList(x, ys), xs)
-//│ @ctml-search calls=400 cuts=0
+//│ @ctml-search calls=322 cuts=0
 //│ subset: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool
 
 // The element type occurs only in an input list. The inferred function accepts the lists
@@ -166,14 +166,14 @@ val numberofkeys = listLen(keys)
 fun minm(x, y) = if x is
   None() then y
   Some(value) then if value < y then value else y
-//│ @ctml-search calls=4010 cuts=0
+//│ @ctml-search calls=3077 cuts=0
 //│ minm: ∀α, β, γ. {β ≤ ¬({α ≤ None} ⟹ ⊥) ∨ ¬({α ≤ {value: γ ∧ Int} ∧ Some} ⟹ ¬Int), α ≤ None ∨ ¬({β ≤ Int} ⟹ ¬({value: γ ∧ Int} ∧ Some)), γ ≥ ({α ≤ None} ⟹ β) ∧ ({β ≤ Int, α ≤ {value: γ ∧ Int} ∧ Some} ⟹ β)} ⟹ α → β → γ
 
 /** Take the larger value, treating a missing bound as y. */
 fun maxm(x, y) = if x is
   None() then y
   Some(value) then intMax(value, y)
-//│ @ctml-search calls=3989 cuts=0
+//│ @ctml-search calls=3056 cuts=0
 //│ maxm: ∀α, β, γ. {β ≤ ¬({α ≤ None} ⟹ ⊥) ∨ ¬({α ≤ {value: γ ∧ Int} ∧ Some} ⟹ ¬Int), α ≤ None ∨ ¬({β ≤ Int} ⟹ ¬({value: γ ∧ Int} ∧ Some)), γ ≥ ({α ≤ None} ⟹ β) ∧ ({β ≤ Int, α ≤ {value: γ ∧ Int} ∧ Some} ⟹ β)} ⟹ α → β → γ
 
 :fixme // FIXME: assoc has no inferred type.
@@ -185,17 +185,17 @@ fun hash(cvs, k) = if k is K(_, a, z, n) then n + assoc(a, cvs) + assoc(z, cvs)
 /** Prepend x to the matching partition. */
 fun select(p, x, ts_fs) = if ts_fs is [ts, fs] then
   if p(x) then [LCons(x, ts), fs] else [ts, LCons(x, fs)]
-//│ @ctml-search calls=894 cuts=0
+//│ @ctml-search calls=818 cuts=0
 //│ select: ∀α, β, γ. (α → Bool) → α → ⟨β, γ⟩ → (⟨(LCons ∧ {head: α}) ∧ {tail: β}, γ⟩ ∨ ⟨β, (LCons ∧ {head: α}) ∧ {tail: γ}⟩)
 
 /** Partition a list while preserving order within each partition. */
 fun partition_(p, ls) = foldr((x, y) => select(p, x, y), [LNil(), LNil()], ls)
-//│ @ctml-search calls=2794 cuts=0
+//│ @ctml-search calls=2576 cuts=0
 //│ partition_: ∀α, β, γ. {γ ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: γ}), β ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: β})} ⟹ (α → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → ((⟨(LCons ∧ {head: α}) ∧ {tail: β}, γ⟩ ∨ ⟨β, (LCons ∧ {head: α}) ∧ {tail: γ}⟩) ∨ ⟨LNil, LNil⟩)
 
 /** Preserve the source benchmark's identity frequency ordering. */
 fun freqsorted(x) = x
-//│ @ctml-search calls=6 cuts=0
+//│ @ctml-search calls=4 cuts=0
 //│ freqsorted: ∀α. α → α
 
 :fixme // FIXME: union has no inferred type.
@@ -206,7 +206,7 @@ fun blocked_(ds, ls) = if ls is
     let ds_ = union(ds, ends(k))
     if partition_(x => subset(ends(x), ds_), ks) is [det, rest] then
       LCons(k, append(det, blocked_(ds_, rest)))
-//│ @ctml-search calls=2894 cuts=18
+//│ @ctml-search calls=2888 cuts=18
 //│ ═══[TYPE ERROR] Variable 'union' has no type.
 
 :fixme // FIXME: blocked_ has no inferred type.
@@ -231,9 +231,9 @@ val maxval = listLen(freqtab)
 data class NotEver(i: Int)
 /** A successful search with its leaf count and result. */
 data class YesIts(i: Int, t)
-//│ @ctml-search calls=41 cuts=0
+//│ @ctml-search calls=35 cuts=0
 //│ NotEver: ∀α. {α ≤ Int} ⟹ α → (NotEver ∧ {i: α})
-//│ @ctml-search calls=113 cuts=0
+//│ @ctml-search calls=95 cuts=0
 //│ YesIts: ∀β, γ. {β ≤ Int} ⟹ β → γ → ((YesIts ∧ {i: β}) ∧ {t: γ})
 
 :fixme // FIXME: numberofkeys has no inferred type.
@@ -244,7 +244,7 @@ fun hinsert(h, hh) = if hh is H(lo, hi, hs) then
   if inList(h, hs) || numberofkeys < 1 + hi_ - lo_
   then None()
   else Some(H(Some(lo_), Some(hi_), LCons(h, hs)))
-//│ @ctml-search calls=2695 cuts=0
+//│ @ctml-search calls=2633 cuts=0
 //│ ═══[TYPE ERROR] Variable 'numberofkeys' has no type.
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -408,7 +408,7 @@ minm(None(), 0) as Int
 maxm(Some(2), 0) as Int
 //│ @ctml-search calls=114 cuts=0
 //│ Bool
-//│ @ctml-search calls=253 cuts=0
+//│ @ctml-search calls=246 cuts=0
 //│ Int
-//│ @ctml-search calls=736 cuts=0
+//│ @ctml-search calls=685 cuts=0
 //│ Int

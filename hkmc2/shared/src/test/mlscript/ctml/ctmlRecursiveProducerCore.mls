@@ -8,7 +8,7 @@ type P = [X restricts (Nil | (Cons & {head: Int} & {tail: X}))] ->
 declare fun p: P
 //│ @ctml-search calls=0 cuts=0
 //│ Nil: Unit → Nil
-//│ @ctml-search calls=94 cuts=0
+//│ @ctml-search calls=75 cuts=0
 //│ Cons: ∀α, β. α → β → ((Cons ∧ {head: α}) ∧ {tail: β})
 //│ R = ∀X. {X ≥ Nil ∨ ((Cons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
 //│ P = ∀X. {X ≥ Nil ∨ ((Cons ∧ {head: Int}) ∧ {tail: X})} ⟹ Int → (Nil ∨ ((Cons ∧ {head: Int}) ∧ {tail: X}))
@@ -41,7 +41,7 @@ type WithBase = [X restricts (Nil | (Cons & {head: Int} & {tail: X}))] ->
 
 :te
 WithBase <:< (Int -> R)
-//│ @ctml-search calls=160 cuts=0
+//│ @ctml-search calls=142 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment WithBase ≤ Int → R.
 //│ Typing error tree:
 //│   WithBase ≤ Int → R
@@ -104,7 +104,7 @@ both[Root, {back: Root}] as (Int -> ({left: Root} & {right: {back: Root}}))
 
 :te
 Pair <:< (Int -> ({left: Str} & {right: {back: Root}}))
-//│ @ctml-search calls=78 cuts=0
+//│ @ctml-search calls=70 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Pair ≤ Int → ({left: Str} ∧ {right: {back: Root}}).
 //│ Typing error tree:
 //│   Pair ≤ Int → ({left: Str} ∧ {right: {back: Root}})
@@ -142,11 +142,11 @@ type Z3 = Third & {back: Root3}
 type Y3 = Second & {middle: Z3}
 type Result3 = Int -> ({x: Root3} & {y: Y3} & {z: Z3})
 Ring3 <:< Result3
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ First: ∀α. α → (First ∧ {next: α})
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Second: ∀β. β → (Second ∧ {middle: β})
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Third: ∀γ. γ → (Third ∧ {back: γ})
 //│ Ring3 = ∀X, Y, Z. {Nil ∨ (First ∧ {next: Y}) ≤ X, Second ∧ {middle: Z} ≤ Y, Third ∧ {back: X} ≤ Z} ⟹ Int → (({x: X} ∧ {y: Y}) ∧ {z: Z})
 //│ Root3 = Nil ∨ (First ∧ {next: Second ∧ {middle: Third ∧ {back: Nil ∨ First}}})
@@ -192,7 +192,7 @@ Ring3 <:< (Int -> ({x: AtX} & {y: AtY} & {z: AtZ}))
 //│ AtZ = ∀T. {T ≥ Third ∧ {back: Nil ∨ (First ∧ {next: Second ∧ {middle: T}})}} ⟹ T
 //│ AtY = Second ∧ {middle: AtZ}
 //│ AtX = Nil ∨ (First ∧ {next: AtY})
-//│ @ctml-search calls=3303 cuts=0
+//│ @ctml-search calls=3279 cuts=0
 //│ OK
 
 // A tuple folded at the middle coordinate exposes all three witnesses to the result.
@@ -204,16 +204,16 @@ Ring3 <:< (Int -> ({z: MidZ} & {x: MidX} & {y: MidY}))
 //│ MidY = ∀T. {T ≥ Second ∧ {middle: Third ∧ {back: Nil ∨ (First ∧ {next: T})}}} ⟹ T
 //│ MidX = Nil ∨ (First ∧ {next: MidY})
 //│ MidZ = Third ∧ {back: MidX}
-//│ @ctml-search calls=10924 cuts=0
+//│ @ctml-search calls=10525 cuts=0
 //│ OK
-//│ @ctml-search calls=10594 cuts=0
+//│ @ctml-search calls=10345 cuts=0
 //│ OK
 
 // The x coordinate of every admissible tuple includes the Nil seed.
 
 :te
 Ring3 <:< (Int -> ({x: Str}))
-//│ @ctml-search calls=193 cuts=0
+//│ @ctml-search calls=160 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment Ring3 ≤ Int → {x: Str}.
 //│ Typing error tree:
 //│   Ring3 ≤ Int → {x: Str}
@@ -257,7 +257,7 @@ type W4 = Fourth & {last: Root4}
 type Z4 = Third & {back: W4}
 type Y4 = Second & {middle: Z4}
 Ring4 <:< (Int -> ({x: Root4} & {y: Y4} & {z: Z4} & {w: W4}))
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Fourth: ∀α. α → (Fourth ∧ {last: α})
 //│ Ring4 = ∀X, Y, Z, W. {Nil ∨ (First ∧ {next: Y}) ≤ X, Second ∧ {middle: Z} ≤ Y, Third ∧ {back: W} ≤ Z, Fourth ∧ {last: X} ≤ W} ⟹ Int → ((({x: X} ∧ {y: Y}) ∧ {z: Z}) ∧ {w: W})
 //│ Root4 = Nil ∨ (First ∧ {next: Second ∧ {middle: Third ∧ {back: Fourth ∧ {last: Nil ∨ First}}}})
@@ -300,7 +300,7 @@ Split <:< (Int -> R)
 declare fun choose[A]: (Unit -> A) -> (Unit -> A) -> A
 fun grow(n) = choose(() => Nil(), () => Cons(n, grow(n + 1)))
 //│ choose: ∀A. (Unit → A) → (Unit → A) → A
-//│ @ctml-search calls=592 cuts=0
+//│ @ctml-search calls=529 cuts=0
 //│ grow: ∀α. {α ≥ Nil ∨ ((Cons ∧ {head: Int}) ∧ {tail: α})} ⟹ Int → (Nil ∨ ((Cons ∧ {head: Int}) ∧ {tail: α}))
 
 grow(1) as R

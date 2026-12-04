@@ -11,35 +11,35 @@ type Colours = [X restricts (LNil | (LCons & {head: [Int, [Int, Int]]} & {tail: 
 
 /** Image width, height, maximum colour and row-major colour list. */
 data class Pixmap(a: Int, b: Int, c: Int, d: Colours)
-//│ @ctml-search calls=875 cuts=0
+//│ @ctml-search calls=823 cuts=0
 //│ Pixmap: ∀α, β, γ, δ. {β ≤ Int, δ ≤ Colours, γ ≤ Int, α ≤ Int} ⟹ α → β → γ → δ → ((((Pixmap ∧ {a: α}) ∧ {b: β}) ∧ {c: γ}) ∧ {d: δ})
 
 /** Package the raster with its dimensions. */
 fun createPixmap(width, height, max, colours) = Pixmap(width, height, max, colours)
-//│ @ctml-search calls=1429 cuts=0
+//│ @ctml-search calls=1417 cuts=0
 //│ createPixmap: ∀α, β, γ, δ. {δ ≤ Colours} ⟹ α → β → γ → ({γ ≤ Int, β ≤ Int, α ≤ Int} ⟹ δ → ((((Pixmap ∧ {a: α}) ∧ {b: β}) ∧ {c: γ}) ∧ {d: δ}))
 
 /** Real and imaginary parts of a complex number. */
 data class Complex(r: Num, i: Num)
-//│ @ctml-search calls=142 cuts=0
+//│ @ctml-search calls=123 cuts=0
 //│ Complex: ∀α, β. {β ≤ Num, α ≤ Num} ⟹ α → β → ((Complex ∧ {r: α}) ∧ {i: β})
 
 /** Compute the Euclidean magnitude. */
 fun comp_magnitude(c) = if c is Complex(a, b) then numSqrt(numAdd(numMul(a, a), numMul(b, b)))
-//│ @ctml-search calls=333 cuts=0
+//│ @ctml-search calls=295 cuts=0
 //│ comp_magnitude: (({i: Num} ∧ {r: Num}) ∧ Complex) → Num
 
 /** Multiply two complex numbers. */
 fun comp_times(x, y) = if
   x is Complex(a, b) and y is Complex(c, d) then
     Complex(numSub(numMul(a, c), numMul(b, d)), numAdd(numMul(a, d), numMul(b, c)))
-//│ @ctml-search calls=900 cuts=0
+//│ @ctml-search calls=766 cuts=0
 //│ comp_times: (({i: Num} ∧ {r: Num}) ∧ Complex) → (({i: Num} ∧ {r: Num}) ∧ Complex) → ((Complex ∧ {r: Num}) ∧ {i: Num})
 
 /** Add two complex numbers. */
 fun comp_plus(x, y) = if
   x is Complex(a, b) and y is Complex(c, d) then Complex(numAdd(a, c), numAdd(b, d))
-//│ @ctml-search calls=816 cuts=0
+//│ @ctml-search calls=682 cuts=0
 //│ comp_plus: (({i: Num} ∧ {r: Num}) ∧ Complex) → (({i: Num} ∧ {r: Num}) ∧ Complex) → ((Complex ∧ {r: Num}) ∧ {i: Num})
 
 :fixme // FIXME: Closing the recursive orbit exhausts the solver budget.
@@ -56,7 +56,7 @@ mandel(Complex(0.0, 0.0))
 
 /** Test whether a complex number has passed the escape radius. */
 fun diverge(cmplx, radius) = numGt(comp_magnitude(cmplx), radius)
-//│ @ctml-search calls=87 cuts=0
+//│ @ctml-search calls=60 cuts=0
 //│ diverge: (({i: Num} ∧ {r: Num}) ∧ Complex) → Num → Bool
 
 comp_magnitude(Complex(3.0, 4.0)) as Num

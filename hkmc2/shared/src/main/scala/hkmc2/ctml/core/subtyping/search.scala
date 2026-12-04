@@ -49,8 +49,8 @@ class SearchSession:
   /** Allocation multiplicities grouped by provenance, rather than concrete identity. */
   private val allocations = mutable.Map.empty[VarProvenance, Int]
 
-  /** Completed complement queries shared only within this operation. */
-  private[core] lazy val complements = ComplementChecks(this)
+  /** Completed optional proof queries shared only within this operation. */
+  private[subtyping] lazy val optionalChecks = OptionalChecks(this)
 
   /** Detect incomplete branches even when a caller recovers and returns a Boolean answer. */
   private[subtyping] var inconclusiveEvents = 0
@@ -91,13 +91,13 @@ class SearchSession:
       s"groups=${allocations.size} max-per-group=${allocations.values.maxOption.getOrElse(0)} " +
       s"exact=$exactRepeats abstract=$abstractRepeats cuts=$cuts " +
       s"max-clauses=$maxClauses max-goal-nodes=$maxGoalNodes" +
-      (if config.shareComplementChecks && complements.hits > 0 then
-        s" complement-hits=${complements.hits} stored=${complements.size}" else "")
+      (if config.checkSharing != CheckSharing.Off && optionalChecks.hits > 0 then
+        s" check-hits=${optionalChecks.hits} stored=${optionalChecks.size}" else "")
 
 /** Give an operation a session when sharing, provenance, budgets or profiling require it. */
 def withSearchSession[T](f: SubContext => T)(using ctx: SubContext): T =
   if ctx.trail.search.isDefined ||
-      (!config.shareComplementChecks && config.provenancePolicy == ProvenancePolicy.Off &&
+      (config.checkSharing == CheckSharing.Off && config.provenancePolicy == ProvenancePolicy.Off &&
         !config.profileSearch && !config.reportSearchCost &&
         config.searchSteps.isEmpty && config.checkSteps.isEmpty &&
         !ctx.trail.checking.exists(_.limit.nonEmpty)) then f(ctx)

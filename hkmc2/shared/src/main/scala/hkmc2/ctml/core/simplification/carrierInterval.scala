@@ -13,12 +13,15 @@ import hkmc2.ctml.types.*
  *  with monotone F, F(C) ≤ C: every pre-fixed X contains C, hence F(C) ≤ F(X) ≤ X.
  *  This permits checking a list by following its concrete fields against one unfolding. */
 private[simplification] def fitsCarrier(source: Type, target: Type)(using ctx: SubContext): Boolean =
-  /** Extract the expression defining a carrier under the exact single lower guard. */
+  /** The pre-fixed points shared by several lower guards are those of their union. */
   def generator(scheme: Type): Option[(TypeVar, Type)] = scheme match
-    case TUniv(x, TConstrained(TVar(y), g)) if x == y =>
-      val (l, h) = if g.dir == Direction.Sub then (g.left, g.right) else (g.right, g.left)
-      val positive = l.getVarPolarities(x) == Polarities.fromPolarity(Polarity.Positive)
-      Option.when(h == TVar(x) && positive)((x, l))
+    case TUniv(x, guarded) =>
+      val (body, guards) = guarded.getConstrainedComponents
+      if body != TVar(x) || guards.isEmpty then None
+      else
+        val lowers = guards.flatMap(_.boundOf(x, Direction.Super))
+        if lowers.size != guards.size then None
+        else Some((x, lowers.reduceLeft(TJointType(JointMode.Union, _, _))))
     case _ => None
 
   lazy val expansions = IdentityHashMap[Type, Option[Type]]()
@@ -29,7 +32,8 @@ private[simplification] def fitsCarrier(source: Type, target: Type)(using ctx: S
       val definition = h match
         case TVar(v) if v.isRigid && v.hasEqualBounds => v.lowerBound
         case other => other
-      generator(definition).map((x, layer) => layer.substitute(x, h))
+      generator(definition).collect:
+        case (x, layer) if !layer.getVarPolarities(x).negative => layer.substitute(x, h)
     )
 
   // A projected interval may have both a carrier and structural observations as upper bounds.
@@ -50,8 +54,8 @@ private[simplification] def fitsCarrier(source: Type, target: Type)(using ctx: S
       case (l @ TJointType(JointMode.Inter, _, _), _) if
           l.exactComponents(JointMode.Inter).exists(sameTypeSyntax(_, h)) => true
       case (_, _: TUniv | TVar(_)) if unfold(h).isDefined =>
-        val atCarrier = generator(l).fold(l)((x, layer) => layer.substitute(x, h))
-        included(atCarrier, unfold(h).get)
+        val layer = unfold(h).get
+        generator(l).exists((x, g) => included(g.substitute(x, h), layer)) || included(l, layer)
       case (_, TVar(v)) if v.isRigid && v.hasEqualBounds => included(l, v.lowerBound)
       case (TVar(v), _) => included(v.upperBound, h)
       case (TJointType(JointMode.Union, a, b), _) => included(a, h) && included(b, h)

@@ -94,9 +94,12 @@ solutions, so equality alone cannot force an independent component as its witnes
 `interval.scala` proves common consequences of propagation, including function domains and
 results and witnesses already present for a quantified guard. It also allows a bounded read-only
 subtyping query. For a positive recursive alias `C = ∀X. (F(X) ≤ X) ⇒ X`, `carrierInterval.scala`
-uses `F(C) ≤ C` to check concrete list and stream fields against one unfolding at a time. A failed check leaves the
-obligation explicit. Rewriting a surviving inequality uses only the ambient context and residual facts independent of `X`. If two inequalities
-are both being rewritten, neither can justify discarding the other.
+uses `F(C) ≤ C` to check concrete list and stream fields against one unfolding at a time.
+Multiple lower guards on the binder define F by their union. A source returning its own binder
+under lower guards G can instantiate at C when `G(C) ≤ F(C)`. G can use its binder in either
+variance. A failed check leaves the obligation explicit. Rewriting a surviving inequality uses
+only the ambient context and residual facts independent of `X`. If two inequalities are both
+being rewritten, neither can justify discarding the other.
 
 ## Invariants and contexts
 

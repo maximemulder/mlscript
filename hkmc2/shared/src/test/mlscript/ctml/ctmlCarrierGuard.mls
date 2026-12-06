@@ -1,0 +1,73 @@
+:ctml
+
+// The private witness A lies between a producer of integer-terminated chains and a consumer that
+// also accepts Boolean leaves. The producer supplies one lower bound per alternative.
+declare fun split: [A] -> ([([X] -> ([Int <:< X] => ([{next: X} <:< X] => X))) <:< A] => ([A <:< ([X restricts (Int | Bool | {next: X})] -> X)] => Int -> Bool))
+//│ split: ∀A. {∀X. {Int ≤ X, {next: X} ≤ X} ⟹ X ≤ A, A ≤ ∀X. {X ≥ (Int ∨ Bool) ∨ {next: X}} ⟹ X} ⟹ Int → Bool
+
+split(0)
+//│ @ctml-search calls=682 cuts=0
+//│ Bool
+
+// Writing the producer's alternatives as one lower bound gives the same result.
+declare fun joined: [A] -> ([([X restricts (Int | {next: X})] -> X) <:< A] => ([A <:< ([X restricts (Int | Bool | {next: X})] -> X)] => Int -> Bool))
+//│ joined: ∀A. {∀X. {X ≥ Int ∨ {next: X}} ⟹ X ≤ A, A ≤ ∀X. {X ≥ (Int ∨ Bool) ∨ {next: X}} ⟹ X} ⟹ Int → Bool
+
+joined(0)
+//│ @ctml-search calls=681 cuts=0
+//│ Bool
+
+// An upper bound on X can exclude every producer witness. It must survive.
+declare fun extraGuard: [A] -> ([([X] -> ([Int <:< X] => ([{next: X} <:< X] => ([X <:< Bot] => X)))) <:< A] => ([A <:< ([X restricts (Int | Bool | {next: X})] -> X)] => Int -> Bool))
+//│ extraGuard: ∀A. {∀X. {Int ≤ X, {next: X} ≤ X, X ≤ ⊥} ⟹ X ≤ A, A ≤ ∀X. {X ≥ (Int ∨ Bool) ∨ {next: X}} ⟹ X} ⟹ Int → Bool
+
+:te
+extraGuard(0)
+//│ @ctml-search calls=165 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀A. {∀X. {Int ≤ X, {next: X} ≤ X, X ≤ ⊥} ⟹ X ≤ A, A ≤ ∀X. {X ≥ (Int ∨ Bool) ∨ {next: X}} ⟹ X} ⟹ Int → Bool ≤ Int → α.
+//│ Typing error tree:
+//│   ∀A. {∀X. {Int ≤ X, {next: X} ≤ X, X ≤ ⊥} ⟹ X ≤ A, A ≤ ∀X. {X ≥ (Int ∨ Bool) ∨ {next: X}} ⟹ X} ⟹ Int → Bool ≤ Int → α
+//│     {∀X. {Int ≤ X, {next: X} ≤ X, X ≤ ⊥} ⟹ X ≤ β, β ≤ ∀X. {X ≥ (Int ∨ Bool) ∨ {next: X}} ⟹ X} ⟹ Int → Bool ≤ Int → α
+//│       ∀X. {Int ≤ X, {next: X} ≤ X, X ≤ ⊥} ⟹ X ≤ β
+//│         ∀X. {Int ≤ X, {next: X} ≤ X, X ≤ ⊥} ⟹ X ≤ ∀X. {X ≥ (Int ∨ Bool) ∨ {next: X}} ⟹ X
+//│           {∀X. {X ≥ Int, X ≥ {next: X}} ⟹ X ≤ ⊥} ⟹ ∀X. {X ≥ Int, X ≥ {next: X}} ⟹ X ≤ ∀X. {X ≥ (Int ∨ Bool) ∨ {next: X}} ⟹ X
+//│             {∀X. {X ≥ Int, X ≥ {next: X}} ⟹ X ≤ ⊥} ⟹ ∀X. {X ≥ Int, X ≥ {next: X}} ⟹ X ≤ {γ ≥ (Int ∨ Bool) ∨ {next: γ}} ⟹ γ
+//│               {∀X. {X ≥ Int, X ≥ {next: X}} ⟹ X ≤ ⊥} ⟹ ∀X. {X ≥ Int, X ≥ {next: X}} ⟹ X ≤ γ
+//│                 ∀X. {X ≥ Int, X ≥ {next: X}} ⟹ X ≤ ⊥
+//│                   {δ ≥ Int, δ ≥ {next: δ}} ⟹ δ ≤ ⊥
+//│                     {δ ≥ {next: δ}} ⟹ δ ≤ ⊥
+//│                       δ ≤ ⊥
+//│                         Int ∨ {next: δ} ≤ ⊥
+//│                           Int ≤ ⊥
+//│                 ⊤ ≤ γ
+//│                   ⊤ ≤ Int ∨ Bool
+//│                     ⊤ ≤ Int
+//│                     ⊤ ≤ Bool
+//│                     ¬Int ≤ Int ∨ Bool
+//│                       ¬Int ≤ Int
+//│                       ¬Int ≤ Bool
+//│                       ¬Int ∧ ¬Bool ≤ Int ∨ Bool
+//│                         ¬Int ∧ ¬Bool ≤ Int
+//│                           ¬Int ≤ Int
+//│                           ¬Bool ≤ Int
+//│                         ¬Int ∧ ¬Bool ≤ Bool
+//│                           ¬Int ≤ Bool
+//│                           ¬Bool ≤ Bool
+//│                   ⊤ ≤ {next: γ}
+
+// The consumer writes all three alternatives separately, with both guard orientations.
+declare fun splitTarget: [A] -> ([([X restricts (Int | {next: X})] -> X) <:< A] => ([A <:< ([Y] -> ([{next: Y} <:< Y] => ([Y >:> Bool] => ([Int <:< Y] => Y))))] => Int -> Bool))
+//│ splitTarget: ∀A. {∀X. {X ≥ Int ∨ {next: X}} ⟹ X ≤ A, A ≤ ∀Y. {{next: Y} ≤ Y, Y ≥ Bool, Int ≤ Y} ⟹ Y} ⟹ Int → Bool
+
+splitTarget(0)
+//│ @ctml-search calls=99 cuts=0
+//│ Bool
+
+// The producer uses its carrier as a callback argument. Instantiating it at the consumer only
+// requires the callback to accept Bot. The target is covariant in its next field.
+declare fun callback: [A] -> ([([X] -> ([Int <:< X] => ([{cb: X -> Int} <:< X] => ([{next: X} <:< X] => X)))) <:< A] => ([A <:< ([Y restricts (Int | {cb: Bot -> Int} | {next: Y})] -> Y)] => Int -> Bool))
+//│ callback: ∀A. {∀X. {Int ≤ X, {cb: X → Int} ≤ X, {next: X} ≤ X} ⟹ X ≤ A, A ≤ ∀Y. {Y ≥ (Int ∨ {cb: ⊥ → Int}) ∨ {next: Y}} ⟹ Y} ⟹ Int → Bool
+
+callback(0)
+//│ @ctml-search calls=258 cuts=0
+//│ Bool

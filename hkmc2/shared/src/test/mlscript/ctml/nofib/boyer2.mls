@@ -135,21 +135,21 @@ fun lispmember(term, terms) = if terms is
 fun isTruthConstant(term, name) = if term is
   Conss(Atom(LCons(c, LNil())), Nill()) then c === name
   else false
-//│ @ctml-search calls=3240 cuts=25
-//│ isTruthConstant: ∀α. α → ⊤ → (({α ≤ (Conss ∧ {hd: Atom ∧ {chars: (LCons ∧ {head: ⊤}) ∧ {tail: LNil}}}) ∧ {tl: Nill}} ⟹ Bool) ∧ ({α ≤ ¬((Conss ∧ {hd: Atom ∧ {chars: (LCons ∧ {head: ⊤}) ∧ {tail: LNil}}}) ∧ {tl: Nill})} ⟹ Bool))
+//│ @ctml-search calls=1983 cuts=25
+//│ isTruthConstant: ⊤ → ⊤ → Bool
 
 /** Recognize the conditional symbol. */
 fun isIf(term) = if term is
   Atom(LCons(i, LCons(f, LNil()))) then if i === "i" then f === "f" else false
   else false
-//│ @ctml-search calls=4441 cuts=29
-//│ isIf: ∀α. α → (({α ≤ Atom ∧ {chars: (LCons ∧ {head: ⊤}) ∧ {tail: (LCons ∧ {head: ⊤}) ∧ {tail: LNil}}}} ⟹ Bool) ∧ ({α ≤ ¬(Atom ∧ {chars: (LCons ∧ {head: ⊤}) ∧ {tail: (LCons ∧ {head: ⊤}) ∧ {tail: LNil}}})} ⟹ Bool))
+//│ @ctml-search calls=3369 cuts=29
+//│ isIf: ((Atom ∧ {chars: (LCons ∧ {head: ⊤}) ∧ {tail: (LCons ∧ {head: ⊤}) ∧ {tail: LNil}}}) ∨ ¬(Atom ∧ {chars: (LCons ∧ {head: ⊤}) ∧ {tail: (LCons ∧ {head: ⊤}) ∧ {tail: LNil}}})) → Bool
 
 isTruthConstant(Conss(Atom(LCons("t", LNil())), Nill()), "t") as Bool
 isIf(Atom(LCons("i", LCons("f", LNil())))) as Bool
-//│ @ctml-search calls=1324 cuts=0
+//│ @ctml-search calls=257 cuts=0
 //│ Bool
-//│ @ctml-search calls=1835 cuts=0
+//│ @ctml-search calls=319 cuts=0
 //│ Bool
 
 :fixme // FIXME: lispmember has no inferred type.
@@ -235,14 +235,14 @@ fun strToToken(input) = if input is
 fun isToken(c, token) = if token is
   LCons(h, LNil()) then h === c
   else false
-//│ @ctml-search calls=1444 cuts=18
-//│ isToken: ∀α. ⊤ → α → (({α ≤ (LCons ∧ {head: ⊤}) ∧ {tail: LNil}} ⟹ Bool) ∧ ({α ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})} ⟹ Bool))
+//│ @ctml-search calls=1008 cuts=18
+//│ isToken: ⊤ → (((LCons ∧ {head: ⊤}) ∧ {tail: LNil}) ∨ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})) → Bool
 
 isToken("(", LCons("(", LNil())) as Bool
 isToken("(", LCons("(", LCons("x", LNil()))) as Bool
-//│ @ctml-search calls=191 cuts=0
+//│ @ctml-search calls=69 cuts=0
 //│ Bool
-//│ @ctml-search calls=385 cuts=0
+//│ @ctml-search calls=126 cuts=0
 //│ Bool
 
 :fixme // FIXME: Inference exhausts the solver budget.

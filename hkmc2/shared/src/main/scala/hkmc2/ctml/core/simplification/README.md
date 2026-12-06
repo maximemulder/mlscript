@@ -130,9 +130,11 @@ mentions `X` beneath its tail field and must keep that dependency.
 A bounded arrow can use its quantified input at several instances. For example,
 `∀X. {X ≤ A ∨ B} ⇒ X → (({X ≤ A} ⇒ R) ∧ ({X ≤ B} ⇒ R))` simplifies to `(A ∨ B) → R`.
 The two instances supply `A → R` and `B → R`. Conversely, the ordinary arrow returns `R` under
-the outer guard, so it satisfies both result promises. The rule works for any finite nonempty
-cover whose domains and common result are independent of `X`. Coverage compares the operands
-of both unions up to reordering, regrouping, and repetition.
+the outer guard, so it satisfies both result promises. For nested promises the input must satisfy
+every guard on the path to a result. On a path with domain `D` and outer bound `U`, instantiate at
+`U ∧ D`. The paths suffice when their union covers `U`, which is top for an unbounded input.
+Every guard domain and the common result must be independent of `X`. The structural check uses
+union inclusion, intersection and complementary alternatives without consulting caller bounds.
 
 A joint is checked for an operand equal to the other operand's effective bound both before and
 after recursively simplifying its operands. The first check preserves the exact shape of the

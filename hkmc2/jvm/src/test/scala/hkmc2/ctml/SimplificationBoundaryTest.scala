@@ -62,6 +62,27 @@ class SimplificationBoundaryTest extends AnyFunSuite:
     assert(scheme(TTop).simplify()(using classes) != TLam(TTop, int))
     assert(scheme(domain).simplify()(using classes, NoInlineVars(Set(x))).isInstanceOf[TUniv])
 
+  test("coverage pays every guard on a path at the same instance"):
+    /** Introduce the promise for one branch of the input. */
+    def arm(input: Type, result: Type): Type =
+      TConstrained(result, Constraint(TVar(x), Direction.Sub, input))
+    val domain = TJointType(JointMode.Union, int, str)
+    val branches = TJointType(JointMode.Inter, arm(int, int), arm(str, int))
+    /** Package the promises with the full input domain. */
+    def bounded(promises: Type): Type =
+      TUniv(x, arm(domain, TLam(TVar(x), promises))).simplify()(using classes)
+    assert(bounded(arm(domain, branches)) == TLam(domain, int))
+    assert(bounded(arm(int, branches)) != TLam(domain, int))
+    val exhaustive = TJointType(JointMode.Inter, branches, arm(TNeg(domain), int))
+    assert(TUniv(x, TLam(TVar(x), exhaustive)).simplify()(using classes) == TLam(TTop, int))
+    val wider = TJointType(JointMode.Union, int, TVar(a))
+    val caller = classes.declTypeVar(a, TypeVarKind.Flex)
+    val clipped = TUniv(x, arm(domain, TLam(TVar(x),
+      TJointType(JointMode.Inter, arm(wider, int), arm(str, int)))))
+    assert(clipped.simplify()(using caller) == TLam(domain, int))
+    val partial = TUniv(x, TLam(TVar(x), arm(TVar(a), int)))
+    assert(partial.simplify()(using caller) != TLam(TTop, int))
+
   test("level simplification retains the interval from the returned type"):
     checkResult(inner.processLevel(inner.level, interval, SubClauses.empty))
 

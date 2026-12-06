@@ -99,3 +99,47 @@ type BoolCases = [A] -> A -> (([A <:< Bool] => Int) & ([A <:< ~Bool] => Int))
 Use <:< (BoolCases -> Bool -> Int)
 //│ @ctml-search calls=23 cuts=0
 //│ OK
+
+// An inferred alias brings the declared promises through level simplification.
+declare fun exhaustive[A]: A -> (([A <:< Int] => Int) & ([A <:< ~Int] => Int))
+//│ exhaustive: ∀A. A → (({A ≤ Int} ⟹ Int) ∧ ({A ≤ ¬Int} ⟹ Int))
+
+val allInputs = exhaustive
+//│ @ctml-search calls=25 cuts=0
+//│ allInputs: ⊤ → Int
+
+allInputs(source(())) as Int
+//│ @ctml-search calls=13 cuts=0
+//│ Int
+
+declare fun partial[A]: A -> (([A <:< Int] => Int) & ([A <:< Str] => Int))
+//│ partial: ∀A. A → (({A ≤ Int} ⟹ Int) ∧ ({A ≤ Str} ⟹ Int))
+
+val someInputs = partial
+//│ @ctml-search calls=27 cuts=0
+//│ someInputs: ∀A. A → (({A ≤ Int} ⟹ Int) ∧ ({A ≤ Str} ⟹ Int))
+
+:te
+someInputs(true) as Int
+//│ @ctml-search calls=16 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
+//│ Typing error tree:
+//│   α ≤ Int
+//│     ({β ≤ Int} ⟹ Int) ∧ ({β ≤ Str} ⟹ Int) ≤ Int
+//│       β ≤ Int
+//│         Bool ≤ Int
+//│       {β ≤ Str} ⟹ Int ≤ Int
+//│         β ≤ Str
+//│           Bool ≤ Str
+
+declare fun nested[A]: [A <:< (Int | Str | Bool)] => A ->
+  (([A <:< Int] => Int) & ([A <:< (Str | Bool)] => (([A <:< Str] => Int) & ([A <:< Bool] => Int))))
+//│ nested: ∀A. {A ≤ (Int ∨ Str) ∨ Bool} ⟹ A → (({A ≤ Int} ⟹ Int) ∧ ({A ≤ Str ∨ Bool} ⟹ ({A ≤ Str} ⟹ Int) ∧ ({A ≤ Bool} ⟹ Int)))
+
+val threeInputs = nested
+//│ @ctml-search calls=379 cuts=0
+//│ threeInputs: ((Int ∨ Str) ∨ Bool) → Int
+
+threeInputs(threeCases(())) as Int
+//│ @ctml-search calls=15 cuts=0
+//│ Int

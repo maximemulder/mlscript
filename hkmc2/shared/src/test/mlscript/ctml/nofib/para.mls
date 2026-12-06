@@ -65,8 +65,8 @@ fun tails(xs) = scan1((a, s) => LCons(a, s), a => LCons(a, LNil()), xs)
 
 /** Test whether a list has exactly one element. */
 fun single(xs) = if xs is LCons(a, LNil()) then true else false
-//│ @ctml-search calls=1240 cuts=18
-//│ single: ∀α. α → (({α ≤ (LCons ∧ {head: ⊤}) ∧ {tail: LNil}} ⟹ Bool) ∧ ({α ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})} ⟹ Bool))
+//│ @ctml-search calls=862 cuts=18
+//│ single: (((LCons ∧ {head: ⊤}) ∧ {tail: LNil}) ∨ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})) → Bool
 
 :fixme // FIXME: fold1 has no inferred type.
 /** Select the least costly element, taking the later one on ties. */
@@ -196,8 +196,8 @@ fun null__(q) = if q is [LNil(), LNil()] then true else false
 
 /** Test whether exactly one side of the deque has exactly one element. */
 fun single_(q) = if q is [x, y] then (null_(x) && single(y)) || (single(x) && null_(y))
-//│ @ctml-search calls=16487 cuts=43
-//│ single_: ∀α, β. {β ≤ ¬({β ≤ (LCons ∧ {head: ⊤}) ∧ {tail: LNil}} ⟹ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})) ∨ ¬({β ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})} ⟹ (LCons ∧ {head: ⊤}) ∧ {tail: LNil}), α ≤ ¬({α ≤ (LCons ∧ {head: ⊤}) ∧ {tail: LNil}} ⟹ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})) ∨ ¬({α ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})} ⟹ (LCons ∧ {head: ⊤}) ∧ {tail: LNil})} ⟹ ⟨α, β⟩ → Bool
+//│ @ctml-search calls=120 cuts=0
+//│ single_: ⟨⊤, ⊤⟩ → Bool
 
 /** The empty deque. */
 val nil_ = [LNil(), LNil()]
@@ -228,25 +228,23 @@ fun snoc_(a, q) = if q is [y, x] then
 //│ @ctml-search calls=510 cuts=0
 //│ snoc_: ∀α, β, γ. α → ⟨β, γ⟩ → (⟨γ, (LCons ∧ {head: α}) ∧ {tail: LNil}⟩ ∨ ⟨β, (LCons ∧ {head: α}) ∧ {tail: γ}⟩)
 
-:fixme // FIXME: Inference exhausts the solver budget.
 /** Drop the front, rebalancing from the back when the front runs out. */
 fun tail_(q) = if q is [x, y] then
   if
     null_(x) then [LNil(), LNil()]
     single(x) and splitAt(intDiv(listLen(y), 2), y) is [y0, y1] then [reverse(y1), y0]
     else [tail(x), y]
-//│ @ctml-search calls=20001 cuts=0
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=10198 cuts=0
+//│ tail_: ∀α, β, γ, δ, ε. {δ ≥ γ, α ≤ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X)} ⟹ ⟨({tail: ε} ∧ {head: ⊤}) ∧ LCons, α⟩ → (⟨∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y, ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y⟩ ∨ ⟨ε, α⟩)
 
-:fixme // FIXME: Inference exhausts the solver budget.
 /** Drop the back, rebalancing from the front when the back runs out. */
 fun init_(q) = if q is [y, x] then
   if
     null_(x) then [LNil(), LNil()]
     single(x) and splitAt(intDiv(listLen(y), 2), y) is [y0, y1] then [y0, reverse(y1)]
     else [y, tail(x)]
-//│ @ctml-search calls=20001 cuts=24
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=13770 cuts=0
+//│ init_: ∀α, β, γ, δ, ε. {δ ≥ γ, α ≤ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X)} ⟹ ⟨α, ({tail: ε} ∧ {head: ⊤}) ∧ LCons⟩ → (⟨∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y, ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y⟩ ∨ ⟨α, ε⟩)
 
 :fixme // FIXME: fold1 has no inferred type.
 /** Join nonempty groups with a separator between adjacent groups. */
@@ -359,8 +357,33 @@ fun stepr(w, state) = if state is [ps, [tw, tl]] then
       let r = head_(r_rs)
       if bf(p, q) <= bf(q, r) then myAdd(p, r_rs) else cons_(p, qr_rs)
   [trim(leave_nofit(myAdd(new_(last_(ps)), ps))), [tot_width, tot_len]]
-//│ @ctml-search calls=527 cuts=0
-//│ ═══[TYPE ERROR] Variable 'tail_' has no type.
+//│ @ctml-search calls=764 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ε ≥ β, ζ ≤ υ → η, η ≤ Int, τ ≤ (ξ → ζ) ∧ (υ → θ), θ ≤ ε → ι, ι ≤ Int, π ≤ ⟨ρ ∧ μ, σ ∧ ν⟩, κ ≤ α → λ, ο ≤ ξ → κ, β ≥ δ ∨ γ, α ≤ ⟨({tail: ⊤} ∧ {head: δ}) ∧ LCons, ({tail: ⊤} ∧ {head: γ}) ∧ LCons⟩} ⟹ α → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, μ⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: μ}, ν⟩) ∨ λ) ≤ φ → χ.
+//│ Typing error tree:
+//│   ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ε ≥ β, ζ ≤ υ → η, η ≤ Int, τ ≤ (ξ → ζ) ∧ (υ → θ), θ ≤ ε → ι, ι ≤ Int, π ≤ ⟨ρ ∧ μ, σ ∧ ν⟩, κ ≤ α → λ, ο ≤ ξ → κ, β ≥ δ ∨ γ, α ≤ ⟨({tail: ⊤} ∧ {head: δ}) ∧ LCons, ({tail: ⊤} ∧ {head: γ}) ∧ LCons⟩} ⟹ α → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, μ⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: μ}, ν⟩) ∨ λ) ≤ φ → χ
+//│     {5624 ≥ 5621, 5625 ≤ υ → 5626, 5626 ≤ Int, τ ≤ (ξ → 5625) ∧ (υ → 5627), 5627 ≤ 5624 → 5628, 5628 ≤ Int, π ≤ ⟨ρ ∧ ω, σ ∧ 5632⟩, 5629 ≤ ψ → 5630, ο ≤ ξ → 5629, 5621 ≥ 5623 ∨ 5622, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5632⟩) ∨ 5630) ≤ φ → χ
+//│       {5625 ≤ υ → 5626, 5626 ≤ Int, τ ≤ (ξ → 5625) ∧ (υ → 5627), 5627 ≤ 5624 → 5628, 5628 ≤ Int, π ≤ ⟨ρ ∧ ω, σ ∧ 5632⟩, 5629 ≤ ψ → 5630, ο ≤ ξ → 5629, 5621 ≥ 5623 ∨ 5622, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5632⟩) ∨ 5630) ≤ φ → χ
+//│         {5626 ≤ Int, τ ≤ (ξ → 5625) ∧ (υ → 5627), 5627 ≤ 5624 → 5628, 5628 ≤ Int, π ≤ ⟨ρ ∧ ω, σ ∧ 5632⟩, 5629 ≤ ψ → 5630, ο ≤ ξ → 5629, 5621 ≥ 5623 ∨ 5622, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5632⟩) ∨ 5630) ≤ φ → χ
+//│           {τ ≤ (ξ → 5625) ∧ (υ → 5627), 5627 ≤ 5624 → 5628, 5628 ≤ Int, π ≤ ⟨ρ ∧ ω, σ ∧ 5632⟩, 5629 ≤ ψ → 5630, ο ≤ ξ → 5629, 5621 ≥ 5623 ∨ 5622, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5632⟩) ∨ 5630) ≤ φ → χ
+//│             {5627 ≤ 5624 → 5628, 5628 ≤ Int, π ≤ ⟨ρ ∧ ω, σ ∧ 5632⟩, 5629 ≤ ψ → 5630, ο ≤ ξ → 5629, 5621 ≥ 5623 ∨ 5622, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5632⟩) ∨ 5630) ≤ φ → χ
+//│               {5628 ≤ Int, π ≤ ⟨ρ ∧ ω, σ ∧ 5632⟩, 5629 ≤ ψ → 5630, ο ≤ ξ → 5629, 5621 ≥ 5623 ∨ 5622, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5632⟩) ∨ 5630) ≤ φ → χ
+//│                 {π ≤ ⟨ρ ∧ ω, σ ∧ 5632⟩, 5629 ≤ ψ → 5630, ο ≤ ξ → 5629, 5621 ≥ 5623 ∨ 5622, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5632⟩) ∨ 5630) ≤ φ → χ
+//│                   {5629 ≤ ψ → 5630, ο ≤ ξ → 5629, 5621 ≥ 5623 ∨ 5622, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5632⟩) ∨ 5630) ≤ φ → χ
+//│                     {ο ≤ ξ → 5629, 5621 ≥ 5623 ∨ 5622, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5632⟩) ∨ 5630) ≤ φ → χ
+//│                       {5621 ≥ 5623 ∨ 5622, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5632⟩) ∨ 5630) ≤ φ → χ
+//│                         {ψ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5632⟩) ∨ 5630) ≤ φ → χ
+//│                           ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5632⟩) ∨ 5630) ≤ φ → χ
+//│                             φ ≤ ψ
+//│                               φ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩
+//│                                 ⟨∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5617}) ∧ {tail: Y})} ⟹ Y, ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5615}) ∧ {tail: Y})} ⟹ Y⟩ ∨ ⟨5618, 5614⟩ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩
+//│                                   ⟨∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5617}) ∧ {tail: Y})} ⟹ Y, ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5615}) ∧ {tail: Y})} ⟹ Y⟩ ≤ ⟨({tail: ⊤} ∧ {head: 5623}) ∧ LCons, ({tail: ⊤} ∧ {head: 5622}) ∧ LCons⟩
+//│                                     ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5617}) ∧ {tail: Y})} ⟹ Y ≤ ({tail: ⊤} ∧ {head: 5623}) ∧ LCons
+//│                                       ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5617}) ∧ {tail: Y})} ⟹ Y ≤ {tail: ⊤} ∧ {head: 5623}
+//│                                         ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5617}) ∧ {tail: Y})} ⟹ Y ≤ {tail: ⊤}
+//│                                           {5636 ≥ LNil ∨ ((LCons ∧ {head: 5617}) ∧ {tail: 5636})} ⟹ 5636 ≤ {tail: ⊤}
+//│                                             5636 ≤ {tail: ⊤}
+//│                                               LNil ∨ ((LCons ∧ {head: 5617}) ∧ {tail: 5636}) ≤ {tail: ⊤}
+//│                                                 LNil ≤ {tail: ⊤}
 
 :fixme // FIXME: tile has no inferred type.
 /** Compute candidate layouts for each suffix, then recover the optimal lines. */
@@ -418,7 +441,7 @@ ceildiv(64, 2) as Int
 null__(nil_) as Bool
 //│ @ctml-search calls=8 cuts=0
 //│ Bool
-//│ @ctml-search calls=185 cuts=0
+//│ @ctml-search calls=58 cuts=0
 //│ Bool
 //│ @ctml-search calls=15 cuts=0
 //│ Int

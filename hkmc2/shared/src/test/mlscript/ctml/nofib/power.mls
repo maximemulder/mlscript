@@ -20,7 +20,7 @@ type Series = [X restricts (Delayed & {resume: () -> (Pz | (Pc & {f: Num} & {s: 
 //│ Series = ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X
 
 delay(() => Pc(1.0, delay(() => Pz()))) as Series
-//│ @ctml-search calls=598 cuts=0
+//│ @ctml-search calls=687 cuts=21
 //│ Series
 
 :te
@@ -41,7 +41,7 @@ fun list() = delay(() => Pc(1.0, list()))
 
 // The inferred infinite producer satisfies the recursive series contract.
 list() as Series
-//│ @ctml-search calls=290 cuts=0
+//│ @ctml-search calls=332 cuts=0
 //│ Series
 
 /** The series for x. */
@@ -71,7 +71,7 @@ fun dotMult(c, ps) = delay(() => if force(ps) is
   Pz() then Pz()
   Pc(f, tail) then Pc(numMul(c, f), dotMult(c, tail))
 )
-//│ @ctml-search calls=10553 cuts=36
+//│ @ctml-search calls=10495 cuts=36
 //│ dotMult: ∀α, β, γ, δ, ε, ζ. {α ≤ ¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({β ≤ Num, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬(β → ε → ζ)), β ≤ (¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}, ε ≤ Delayed ∧ {resume: Unit → γ}, ζ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬Num)) ∧ (¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({α ≤ β → ε → ζ, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬Num)), ε ≤ ¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({β ≤ Num, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}, ζ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(Delayed ∧ {resume: Unit → γ})), γ ≤ (¬({δ ≥ Pz} ⟹ ¬Pz) ∨ ¬({β ≤ Num, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}, ε ≤ Delayed ∧ {resume: Unit → γ}, ζ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(({f: Num} ∧ {s: ε}) ∧ Pc))) ∧ (¬({δ ≥ Pz} ⟹ ¬Pz) ∨ ¬({α ≤ β → ε → ζ, β ≤ Num, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬(({f: Num} ∧ {s: ε}) ∧ Pc))), ζ ≥ ({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∧ ({β ≤ Num, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}, ε ≤ Delayed ∧ {resume: Unit → γ}} ⟹ Delayed ∧ {resume: Unit → δ}), δ ≥ (({γ ≤ Pz} ⟹ Pz) ∧ ({β ≤ Num, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, ε ≤ Delayed ∧ {resume: Unit → γ}, ζ ≥ Delayed ∧ {resume: Unit → δ}} ⟹ (Pc ∧ {f: Num}) ∧ {s: ζ})) ∨ (({γ ≤ Pz} ⟹ Pz) ∧ ({α ≤ β → ε → ζ, β ≤ Num, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: ζ})), α ≥ β → (Delayed ∧ {resume: Unit → γ}) → (Delayed ∧ {resume: Unit → δ})} ⟹ α
 
 :fixme // FIXME: Inference exhausts the solver budget.

@@ -109,7 +109,7 @@ data class UnitValue()
 
 if Thunk(Lam(LCons("x", LNil()), Con(3)), LNil()) is Thunk(Lam(name, Con(i)), env) then
   [name as Name, [i as Int, env as LNil]]
-//│ @ctml-search calls=2826 cuts=0
+//│ @ctml-search calls=2510 cuts=0
 //│ ⟨Name, ⟨Int, LNil⟩⟩
 
 :te
@@ -288,7 +288,7 @@ fun eval(task) = if task is
         value => if equal(CompareTerm(value, Con(0))) then eval(Eval(a)) else eval(Eval(b)))
     Con(i) then myReturn(Con(i))
     Incr() then myBind(incr, _ => myReturn(Con(0)))
-//│ @ctml-search calls=16975 cuts=98
+//│ @ctml-search calls=16842 cuts=98
 //│ ═══[TYPE ERROR] Variable 'lookupVar' has no type.
 
 /** Evaluate a term in a supplied environment. */
@@ -342,11 +342,11 @@ raiseError(errorMessage(42)) as Bot
 /** Parenthesize a term at or below the surrounding precedence. */
 fun bracket(ambient, own, text) =
   if own <= ambient then LCons("(", append(text, LCons(")", LNil()))) else text
-//│ @ctml-search calls=1403 cuts=0
+//│ @ctml-search calls=1421 cuts=0
 //│ bracket: ∀α, β. {β ≥ Str, α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X} ⟹ Int → Int → α → (α ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ Z}))
 
 bracket(1, 0, LCons("x", LNil())) as Name
-//│ @ctml-search calls=1417 cuts=0
+//│ @ctml-search calls=1656 cuts=0
 //│ Name
 
 /** Print a term at the given precedence. */
@@ -392,17 +392,17 @@ fun print(task) = if task is
 /** Build the self-application used twice by the source fixed-point term. */
 val lfxx = Lam(LCons("x", LNil()), App(Var(LCons("F", LNil())),
   App(Var(LCons("x", LNil())), Var(LCons("x", LNil())))))
-//│ @ctml-search calls=1025 cuts=0
+//│ @ctml-search calls=1117 cuts=0
 //│ lfxx: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}}
 
 /** The fixed-point term in the object language. */
 val fixTerm = Lam(LCons("F", LNil()), App(lfxx, lfxx))
-//│ @ctml-search calls=998 cuts=0
+//│ @ctml-search calls=1021 cuts=0
 //│ fixTerm: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: (App ∧ {a: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}}}) ∧ {b: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}}}}
 
 /** The decrement in the recursive summation term. */
 val nMinus1 = Add(Var(LCons("n", LNil())), Con(0 - 1))
-//│ @ctml-search calls=328 cuts=0
+//│ @ctml-search calls=351 cuts=0
 //│ nMinus1: (Add ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Con ∧ {i: Int}}
 
 /** A summation body taking its recursive call as an argument. */
@@ -410,7 +410,7 @@ val partialSum0 =
   let n = LCons("n", LNil())
   let sum = LCons("s", LCons("u", LCons("m", LNil())))
   Lam(sum, Lam(n, IfZero(Var(n), Con(0), Add(Var(n), App(Var(sum), nMinus1)))))
-//│ @ctml-search calls=5407 cuts=0
+//│ @ctml-search calls=4948 cuts=0
 //│ partialSum0: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}) ∧ {t: (Lam ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {t: ((IfZero ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Con ∧ {i: Int}}) ∧ {c: (Add ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: (App ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}}}) ∧ {b: (Add ∧ {a: Var ∧ {s: (LCons ∧ {head: Str}) ∧ {tail: LNil}}}) ∧ {b: Con ∧ {i: Int}}}}}}}
 
 /** Tie the recursive knot in the object language. */
@@ -421,7 +421,7 @@ val sum0 = App(fixTerm, partialSum0)
 /** Render the direct evaluator's result with its constructor label. */
 fun showTerm(t) = if t is Con(i) then
   append(nofibStringToList("Con "), nofibStringToList(stringOfInt(i)))
-//│ @ctml-search calls=684 cuts=0
+//│ @ctml-search calls=638 cuts=0
 //│ showTerm: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ ({i: Int} ∧ Con) → Z
 
 :fixme // FIXME: print has no inferred type.

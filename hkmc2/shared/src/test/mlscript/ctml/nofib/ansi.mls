@@ -15,7 +15,7 @@ val cls = nofibStringToList("L")
 fun goto(x, y) = LCons("E", LCons("[",
   append(nofibStringToList(stringOfFloat(y)),
     LCons(";", append(nofibStringToList(stringOfFloat(x)), LCons("H", LNil()))))))
-//│ @ctml-search calls=2377 cuts=0
+//│ @ctml-search calls=2231 cuts=0
 //│ goto: Num → Num → ((LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z}})
 
 /** Prefix text with a cursor position. */
@@ -25,7 +25,7 @@ fun at(pos, s) = if pos is [x, y] then append(goto(x, y), s)
 
 /** Enclose text in the source highlight controls. */
 fun highlight(s) = append(nofibStringToList("ESC[7m"), append(s, nofibStringToList("ESC[0m")))
-//│ @ctml-search calls=961 cuts=0
+//│ @ctml-search calls=899 cuts=0
 //│ highlight: ∀α, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z}), α ≥ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Z
 
 /** End the program with an empty display suffix. */
@@ -113,7 +113,7 @@ type StrList = [X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X
 
 writeString(LCons("x", LNil()), _ => LNil(), LNil()) as StrList
 writeString(LNil(), x => LCons(x, LNil()), "y") as StrList
-//│ @ctml-search calls=273 cuts=0
+//│ @ctml-search calls=299 cuts=0
 //│ StrList
 //│ @ctml-search calls=375 cuts=0
 //│ StrList
@@ -121,7 +121,7 @@ writeString(LNil(), x => LCons(x, LNil()), "y") as StrList
 // The declared append result includes the empty list for every input.
 :te
 writeString(LCons("x", LNil()), _ => LNil(), LNil()) as LCons
-//│ @ctml-search calls=117 cuts=0
+//│ @ctml-search calls=129 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ LCons.
 //│ Typing error tree:
 //│   α ≤ LCons
@@ -223,7 +223,7 @@ fun replyColumn(reply) = numSub(40.0, divideToNum(listLen(reply), 2))
 //│ replyColumn: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Num
 
 replyColumn(LCons("x", LNil())) as Num
-//│ @ctml-search calls=96 cuts=0
+//│ @ctml-search calls=118 cuts=0
 //│ Num
 
 :te
@@ -288,7 +288,7 @@ fun program(input) = writes(
   ), x),
   input
 )
-//│ @ctml-search calls=4155 cuts=0
+//│ @ctml-search calls=4136 cuts=0
 //│ ═══[TYPE ERROR] Variable 'pressAnyKey' has no type.
 
 :fixme // FIXME: program has no inferred type.

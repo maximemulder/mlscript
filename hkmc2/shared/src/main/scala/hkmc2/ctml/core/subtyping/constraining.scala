@@ -314,6 +314,11 @@ private def subtypeRules(sub: Type, sup: Type)(using ctx: SubContext): SubClause
 
 /** Compare universals after transparent aliases expose the whole target. */
 private def subtypeBinders(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
+  (sub, sup) match
+    // Each quantified target may require its own source instance and carrier assumptions.
+    case (_: TUniv, TJointType(JointMode.Inter, l: TUniv, r: TUniv)) =>
+      return ctx.all(subtype(sub, l), subtype(sub, r))
+    case _ =>
   sub match
     case scheme: TUniv =>
       leastCarrierInstances(scheme) match
@@ -663,13 +668,33 @@ def subtypeUnivSub(sub: TUniv, sup: Type)(using ctx: SubContext): SubClauses =
 /** Compare the quantified source by result distribution or ordinary instantiation. */
 private def instantiateUnivSub(sub: TUniv, sup: Type)(using ctx: SubContext): SubClauses =
   val (variables, body) = sub.getUnivComponents
-  withAlternative(distributeForall(variables, body, sup).map(subtype(_, sup))):
-    val opening = ctx.mapTrail(trail => trail.copy(
-      flow = trail.flow ++ variables.map(_.provenance.root)))
-    opening.withSubtypingLevel((ctx) =>
-      val (instance, outs) = instantiateUniv(variables, body, TypeVarKind.Flex)(using ctx)
-      subtypeSeq(instance, sup, outs)(using ctx)
-    )
+  val target = sup match
+    case arrow: TLam if body.isInstanceOf[TConstrained] => liftResultBinder(arrow)
+    case _ => None
+  withAlternative(target.map(subtype(sub, _))):
+    withAlternative(distributeForall(variables, body, sup).map(subtype(_, sup))):
+      val opening = ctx.mapTrail(trail => trail.copy(
+        flow = trail.flow ++ variables.map(_.provenance.root)))
+      opening.withSubtypingLevel((ctx) =>
+        val (instance, outs) = instantiateUniv(variables, body, TypeVarKind.Flex)(using ctx)
+        subtypeSeq(instance, sup, outs)(using ctx)
+      )
+
+/** Move a returned polymorphic function's binder outside its arrow before instantiating a
+ *  guarded source. A source witness shared with its guards can then depend on the arbitrary
+ *  target instance. The domain stays fixed: P → ∀X.R is equivalent to ∀X.(P → R) for fresh X.
+ *  Guarded carriers have their own introduction rule which keeps their assumptions in scope. */
+private def liftResultBinder(target: TLam)(using SubContext): Option[TUniv] =
+  /** Look through result arrows and transparent aliases for a polymorphic function. */
+  def lift(t: Type, seen: Set[TypeVar]): Option[TUniv] = t match
+    case scheme: TUniv if scheme.getUnivComponents._2.isInstanceOf[TLam] => Some(scheme)
+    case TVar(x) if !seen(x) && x.isRigid && x.hasEqualBounds => lift(x.upperBound, seen + x)
+    case TLam(param, ret) =>
+      lift(ret, seen).map: scheme =>
+        val fresh = newFreshVar()
+        TUniv(fresh, TLam(param, scheme.body.substitute(scheme.var_, TVar(fresh))))
+    case _ => None
+  lift(target, Set.empty)
 
 /** Follow target results, field payloads, guard bodies and Boolean operands to a universal.
  *  Transparent rigid aliases expose their definition. Visiting each alias once bounds the walk
@@ -761,16 +786,6 @@ private def withAlternative(check: => Option[SubClauses], preferDischarged: Bool
       catch
         case error: TypeError => candidate.getOrElse(throw inconclusive.getOrElse(error))
         case error: SearchInconclusive if !error.global => candidate.getOrElse(throw error)
-
-/** Constrain a universal type to be a supertype of another type.. */
-def subtypeUnivSup(sub: Type, sup: TUniv)(using ctx: SubContext): SubClauses =
-  val (univVars, univBody) = sup.getUnivComponents
-  val opening = ctx.mapTrail(trail => trail.copy(
-    flow = trail.flow ++ univVars.map(_.provenance.root)))
-  opening.withSubtypingLevel((ctx) =>
-    val (instanceBody, outs) = instantiateUniv(univVars, univBody, TypeVarKind.Rigid)(using ctx)
-    subtypeSeq(sub, instanceBody, outs)(using ctx)
-  )
 
 /** Constrain a constrained type to be a subtype of another type. */
 def subtypeConstrainedSub(constrained: TConstrained, type_ : Type)(using SubContext): SubClauses =

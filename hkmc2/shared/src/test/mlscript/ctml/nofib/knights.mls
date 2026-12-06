@@ -93,7 +93,7 @@ fun sizeQueue(xs) = listLen(xs)
 
 /** Compare the strict queue with the empty list. */
 fun emptyQueue(x) = listEq(x, LNil())
-//│ @ctml-search calls=102 cuts=0
+//│ @ctml-search calls=100 cuts=0
 //│ emptyQueue: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -132,27 +132,29 @@ fun addAllFront(list, q) = append(list, q)
 //│ @ctml-search calls=590 cuts=0
 //│ addAllFront: ∀α, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z})} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Y})} ⟹ Y) → Z
 
-:fixme // FIXME: The append contract rejects the inferred queue and singleton.
 /** Add an entry at the back of a strict queue. */
 fun addBack(x, q) = append(q, LCons(x, LNil()))
-//│ @ctml-search calls=5753 cuts=0
-//│ ═══[TYPE ERROR] Cannot solve judgment LNil ≤ α.
+//│ @ctml-search calls=1067 cuts=0
+//│ addBack: ∀α, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z})} ⟹ α → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Z
+
+listLen(addBack(2, LCons(1, LNil()))) as Int
+//│ @ctml-search calls=490 cuts=0
+//│ Int
+
+:te
+addBack(1, 42)
+//│ @ctml-search calls=18 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
 //│ Typing error tree:
-//│   LNil ≤ α
-//│     LNil ≤ (¬({γ ≤ ⊥, β ≤ ⊥} ⟹ ⊥) ∨ ¬({γ ≤ ¬({ε ≤ δ, α ≤ δ} ⟹ ⊥), ζ ≥ β, β ≤ ¬({ε ≤ δ, α ≤ δ} ⟹ ⊥), ε ≤ ¬({γ ≤ ⊥, β ≤ ⊥} ⟹ ⊥) ∨ ¬({α ≤ δ} ⟹ ¬δ)} ⟹ ¬(¬({γ ≤ ⊥, β ≤ ⊥} ⟹ ⊥) ∨ ¬({ε ≤ δ} ⟹ ¬δ)))) ∧ (¬({β ≤ ¬({ε ≤ ⊥} ⟹ ⊥), β ≤ ⊥} ⟹ ⊥) ∨ ¬({β ≤ ¬({ε ≤ η} ⟹ ⊥)} ⟹ ¬(¬({β ≤ ⊥} ⟹ ⊥) ∨ η))) ∧ (¬({γ ≤ ⊥, β ≤ ⊥} ⟹ ⊥) ∨ ¬({γ ≤ ¬({ε ≤ δ, α ≤ δ} ⟹ ⊥), ζ ≥ β, β ≤ ¬({ε ≤ δ, α ≤ δ} ⟹ ⊥), α ≤ ¬({γ ≤ ⊥, β ≤ ⊥} ⟹ ⊥) ∨ ¬({ε ≤ δ} ⟹ ¬δ)} ⟹ ¬(¬({γ ≤ ⊥, β ≤ ⊥} ⟹ ⊥) ∨ ¬({α ≤ δ} ⟹ ¬δ))))
-//│       LNil ≤ (¬({β ≤ ¬({ε ≤ ⊥} ⟹ ⊥), β ≤ ⊥} ⟹ ⊥) ∨ ¬({β ≤ ¬({ε ≤ η} ⟹ ⊥)} ⟹ ¬(¬({β ≤ ⊥} ⟹ ⊥) ∨ η))) ∧ (¬({γ ≤ ⊥, β ≤ ⊥} ⟹ ⊥) ∨ ¬({γ ≤ ¬({ε ≤ δ, α ≤ δ} ⟹ ⊥), ζ ≥ β, β ≤ ¬({ε ≤ δ, α ≤ δ} ⟹ ⊥), α ≤ ¬({γ ≤ ⊥, β ≤ ⊥} ⟹ ⊥) ∨ ¬({ε ≤ δ} ⟹ ¬δ)} ⟹ ¬(¬({γ ≤ ⊥, β ≤ ⊥} ⟹ ⊥) ∨ ¬({α ≤ δ} ⟹ ¬δ))))
-//│         LNil ≤ ¬({β ≤ ¬({ε ≤ ⊥} ⟹ ⊥), β ≤ ⊥} ⟹ ⊥) ∨ ¬({β ≤ ¬({ε ≤ η} ⟹ ⊥)} ⟹ ¬(¬({β ≤ ⊥} ⟹ ⊥) ∨ η))
-//│           LNil ≤ ¬({β ≤ ¬({ε ≤ ⊥} ⟹ ⊥), β ≤ ⊥} ⟹ ⊥)
-//│             β ≤ ¬({ε ≤ ⊥} ⟹ ⊥)
-//│               ε ≤ ⊥
-//│                 α ≤ ⊥
-//│                   LNil ≤ ⊥
-//│           LNil ≤ ¬({β ≤ ¬({ε ≤ η} ⟹ ⊥)} ⟹ ¬(¬({β ≤ ⊥} ⟹ ⊥) ∨ η))
-//│             β ≤ ¬({ε ≤ η} ⟹ ⊥)
-//│               ε ≤ η
-//│                 α ≤ η
-//│                   LNil ≤ η
-//│                     LNil ≤ ⊥
+//│   α ≤ Int → β
+//│     (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z})} ⟹ Z) ≤ Int → β
+//│       Int ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X
+//│         Int ≤ {δ ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: δ})} ⟹ δ
+//│           Int ≤ δ
+//│             Int ≤ LNil
+//│             Int ≤ (LCons ∧ {head: γ}) ∧ {tail: δ}
+//│               Int ≤ LCons ∧ {head: γ}
+//│                 Int ≤ LCons
 
 /** Add an entry at the front of a strict queue. */
 fun addFront(x, q) = LCons(x, q)
@@ -175,7 +177,7 @@ data class Board(a: Int, b: Int, c: Delayed & {resume: () -> [Int, Int]}, d: Tra
 
 /** Start the trail at the given square. */
 fun createBoard(x, t) = Board(x, 1, delay(() => t), LCons(t, LNil()))
-//│ @ctml-search calls=3400 cuts=22
+//│ @ctml-search calls=1614 cuts=0
 //│ createBoard: ∀α, β. {β ≤ ⟨Int, Int⟩} ⟹ α → ({α ≤ Int} ⟹ β → ((((Board ∧ {a: α}) ∧ {b: Int}) ∧ {c: Delayed ∧ {resume: Unit → β}}) ∧ {d: (LCons ∧ {head: β}) ∧ {tail: LNil}}))
 
 /** Read the board size. */
@@ -191,8 +193,8 @@ fun noPieces(b) = if b is Board(size, n, first, trail) then n
 :ctml-budget 600000
 /** Extend the trail with one square. */
 fun addPiece(t, b) = if b is Board(s, n, f, ts) then Board(s, n + 1, f, LCons(t, ts))
-//│ @ctml-search calls=21588 cuts=0
-//│ addPiece: ∀α, β, γ, δ. {α ≤ ⟨Int, Int⟩, γ ≤ Delayed ∧ {resume: Unit → ⟨Int, Int⟩}, β ≤ Int} ⟹ α → (((({b: Int} ∧ {d: δ}) ∧ {c: γ}) ∧ {a: β}) ∧ Board) → ((((Board ∧ {a: β}) ∧ {b: Int}) ∧ {c: γ}) ∧ {d: (LCons ∧ {head: α}) ∧ {tail: δ}})
+//│ @ctml-search calls=5260 cuts=0
+//│ addPiece: ∀α, β, γ, δ. {δ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: X})} ⟹ X, γ ≤ Delayed ∧ {resume: Unit → ⟨Int, Int⟩}, β ≤ Int} ⟹ α → ({α ≤ ⟨Int, Int⟩} ⟹ (((({b: Int} ∧ {d: δ}) ∧ {c: γ}) ∧ {a: β}) ∧ Board) → ((((Board ∧ {a: β}) ∧ {b: Int}) ∧ {c: γ}) ∧ {d: (LCons ∧ {head: α}) ∧ {tail: δ}}))
 
 :fixme // FIXME: myLast has no inferred type.
 /** Remove the starting square and delay finding the new starting square. */
@@ -533,7 +535,7 @@ fun depthSearch(q, growFn, finFn) = if force(q) is
   LzCons(entry, rest) then
     if finFn(entry) then delay(() => LzCons(entry, depthSearch(rest, growFn, finFn)))
     else depthSearch(addAllFrontLz(growFn(entry), rest), growFn, finFn)
-//│ @ctml-search calls=20001 cuts=20
+//│ @ctml-search calls=20001 cuts=10
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: depthSearch has no inferred type.
@@ -617,7 +619,7 @@ val extended = addPiece([2, 3], started)
 positionPiece(2, extended) as [Int, Int]
 lastPiece(extended) as [Int, Int]
 firstPiece(extended) as [Int, Int]
-//│ @ctml-search calls=456 cuts=0
+//│ @ctml-search calls=809 cuts=3
 //│ extended: (((Board ∧ {a: Int}) ∧ {b: Int}) ∧ {c: Delayed ∧ {resume: Unit → ⟨Int, Int⟩}}) ∧ {d: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: (LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: LNil}}}
 //│ @ctml-search calls=109 cuts=0
 //│ ⟨Int, Int⟩

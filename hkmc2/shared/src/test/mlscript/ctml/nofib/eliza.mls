@@ -39,7 +39,7 @@ fun isSpace(c) = c === " "
 fun words(s) = if leaveWhile(isSpace, s) is
   LNil() then LNil()
   LCons(h, t) and break_(isSpace, LCons(h, t)) is [w, rest] then LCons(w, words(rest))
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=1
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -67,7 +67,7 @@ fun trim(ls) =
   /** Discard trailing punctuation until a retained character is seen. */
   fun cons(x, xs) = if inList(x, nofibStringToList(" .!?,")) and null_(xs) then LNil() else LCons(x, xs)
   foldr(cons, LNil(), leaveWhile(x => inList(x, nofibStringToList(" .!?,")), ls))
-//│ @ctml-search calls=1955 cuts=0
+//│ @ctml-search calls=1939 cuts=0
 //│ trim: LNil → LNil
 
 trim(LNil()) as LNil
@@ -115,7 +115,7 @@ fun makeResponse(cs, us) = if cs is
   LCons(c, t) and (c === "?" || c === ".") then
     append(t, LCons(" ", append(us, LCons(c, LNil()))))
   else cs
-//│ @ctml-search calls=20001 cuts=6
+//│ @ctml-search calls=20001 cuts=59
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Right-associative strict list construction for the source tables. */
@@ -472,7 +472,7 @@ fun main() = map(nofibListToString, testEliza_nofib(20)).toString()
 
 :ctml-budget 600000
 if ucase(LCons("a", LCons("b", LNil()))) is LCons(h, _) then h as Str else ""
-//│ @ctml-search calls=23378 cuts=31
+//│ @ctml-search calls=23490 cuts=31
 //│ ({∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ({head: Str} ∧ LCons) ∧ {tail: ⊤}} ⟹ Str) ∧ ({∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ Str)
 
 :te

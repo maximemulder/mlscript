@@ -1,0 +1,236 @@
+:ctml
+
+data class Stop()
+data class Next(tail)
+//│ @ctml-search calls=0 cuts=0
+//│ Stop: Unit → Stop
+//│ @ctml-search calls=16 cuts=0
+//│ Next: ∀α. α → (Next ∧ {tail: α})
+
+// For every X above Int the payload must belong to X. Choosing X = Int exposes the requirement.
+type IntTail = [X restricts Int] -> (Next & {tail: X})
+//│ IntTail = ∀X. {X ≥ Int} ⟹ Next ∧ {tail: X}
+
+fun intTail(t) = Next(t) as IntTail
+//│ @ctml-search calls=43 cuts=0
+//│ intTail: Int → IntTail
+
+intTail(1)
+//│ @ctml-search calls=5 cuts=0
+//│ IntTail
+
+:te
+Next("x") as IntTail
+//│ @ctml-search calls=20 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntTail.
+//│ Typing error tree:
+//│   α ≤ IntTail
+//│     Next ∧ {tail: β} ≤ IntTail
+//│       Next ∧ {tail: β} ≤ ∀X. {X ≥ Int} ⟹ Next ∧ {tail: X}
+//│         Next ∧ {tail: β} ≤ {γ ≥ Int} ⟹ Next ∧ {tail: γ}
+//│           Next ∧ {tail: β} ≤ Next ∧ {tail: γ}
+//│             Next ∧ {tail: β} ≤ {tail: γ}
+//│               Next ≤ {tail: γ}
+//│               {tail: β} ≤ {tail: γ}
+//│                 β ≤ γ
+//│                   Str ≤ γ
+//│                     Str ≤ Int
+
+:te
+intTail("x")
+//│ @ctml-search calls=2 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → IntTail ≤ Str → α.
+//│ Typing error tree:
+//│   Int → IntTail ≤ Str → α
+//│     Str ≤ Int
+
+// A recursive carrier imposes the same obligation on the tail of each constructed cell.
+type Chain = [X restricts (Stop | (Next & {tail: X}))] -> X
+//│ Chain = ∀X. {X ≥ Stop ∨ (Next ∧ {tail: X})} ⟹ X
+
+fun push(t) = Next(t) as Chain
+//│ @ctml-search calls=235 cuts=0
+//│ push: (∀X. {X ≥ Stop ∨ (Next ∧ {tail: X})} ⟹ X) → Chain
+
+push(Stop())
+push(push(Stop()))
+//│ @ctml-search calls=15 cuts=0
+//│ Chain
+//│ @ctml-search calls=23 cuts=0
+//│ Chain
+
+:te
+Next(42) as Chain
+//│ @ctml-search calls=28 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Chain.
+//│ Typing error tree:
+//│   α ≤ Chain
+//│     Next ∧ {tail: β} ≤ Chain
+//│       Next ∧ {tail: β} ≤ ∀X. {X ≥ Stop ∨ (Next ∧ {tail: X})} ⟹ X
+//│         Next ∧ {tail: β} ≤ {γ ≥ Stop ∨ (Next ∧ {tail: γ})} ⟹ γ
+//│           Next ∧ {tail: β} ≤ γ
+//│             Next ∧ {tail: β} ≤ Stop
+//│               Next ≤ Stop
+//│               {tail: β} ≤ Stop
+//│                 β ≤ ⊥
+//│                   Int ≤ ⊥
+//│             Next ∧ {tail: β} ≤ Next ∧ {tail: γ}
+//│               Next ∧ {tail: β} ≤ {tail: γ}
+//│                 Next ≤ {tail: γ}
+//│                 {tail: β} ≤ {tail: γ}
+//│                   β ≤ γ
+//│                     Int ≤ γ
+//│                       Int ≤ Stop
+//│                       Int ≤ Next ∧ {tail: γ}
+//│                         Int ≤ Next
+
+:te
+push(42)
+//│ @ctml-search calls=7 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (∀X. {X ≥ Stop ∨ (Next ∧ {tail: X})} ⟹ X) → Chain ≤ Int → α.
+//│ Typing error tree:
+//│   (∀X. {X ≥ Stop ∨ (Next ∧ {tail: X})} ⟹ X) → Chain ≤ Int → α
+//│     Int ≤ ∀X. {X ≥ Stop ∨ (Next ∧ {tail: X})} ⟹ X
+//│       Int ≤ {β ≥ Stop ∨ (Next ∧ {tail: β})} ⟹ β
+//│         Int ≤ β
+//│           Int ≤ Stop
+//│           Int ≤ Next ∧ {tail: β}
+//│             Int ≤ Next
+
+// An upper bound on X restricts the arguments a polymorphic callback must accept.
+type CallInt = [X extends Int] -> X -> Int
+//│ CallInt = ∀X. {X ≤ Int} ⟹ X → Int
+
+fun callInt(f) = (x => f(x)) as CallInt
+//│ @ctml-search calls=18 cuts=0
+//│ callInt: (Int → Int) → CallInt
+
+callInt((x: Int) => x)
+//│ @ctml-search calls=32 cuts=0
+//│ CallInt
+
+:te
+callInt((s: Str) => 0)
+//│ @ctml-search calls=9 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (Int → Int) → CallInt ≤ (Str → Int) → α.
+//│ Typing error tree:
+//│   (Int → Int) → CallInt ≤ (Str → Int) → α
+//│     Str → Int ≤ Int → Int
+//│       Int ≤ Str
+
+// The least union of the two independently chosen carriers is Int | Str.
+type Both = [X restricts Int, Y restricts Str] -> (Next & {tail: X | Y})
+//│ Both = ∀X. {X ≥ Int} ⟹ ∀Y. {Y ≥ Str} ⟹ Next ∧ {tail: X ∨ Y}
+
+fun both(t) = Next(t) as Both
+//│ @ctml-search calls=66 cuts=0
+//│ both: (Int ∨ Str) → Both
+
+both(1)
+both("x")
+//│ @ctml-search calls=5 cuts=0
+//│ Both
+//│ @ctml-search calls=5 cuts=0
+//│ Both
+
+:te
+both(Stop())
+//│ @ctml-search calls=14 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (Int ∨ Str) → Both ≤ α → β.
+//│ Typing error tree:
+//│   (Int ∨ Str) → Both ≤ α → β
+//│     α ≤ Int ∨ Str
+//│       Stop ≤ Int ∨ Str
+//│         Stop ≤ Int
+//│         Stop ≤ Str
+
+// This binder occurs at both arrow polarities. The payload must work at each admissible X.
+type EndoCell = [X] -> (Next & {tail: X -> X})
+//│ EndoCell = ∀X. Next ∧ {tail: X → X}
+
+fun endoCell(f) = Next(f) as EndoCell
+//│ @ctml-search calls=56 cuts=0
+//│ endoCell: (∀α. α → α) → EndoCell
+
+fun id(x) = x
+endoCell(id)
+//│ @ctml-search calls=4 cuts=0
+//│ id: ∀α. α → α
+//│ @ctml-search calls=5 cuts=0
+//│ EndoCell
+
+:te
+endoCell((x: Int) => x)
+//│ @ctml-search calls=62 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (∀α. α → α) → EndoCell ≤ (∀β. {β ≤ Int} ⟹ β → β) → γ.
+//│ Typing error tree:
+//│   (∀α. α → α) → EndoCell ≤ (∀β. {β ≤ Int} ⟹ β → β) → γ
+//│     ∀β. {β ≤ Int} ⟹ β → β ≤ ∀α. α → α
+//│       ∀β. {β ≤ Int} ⟹ β → β ≤ δ → δ
+//│         ∀β. {β ≤ Int} ⟹ β → β ≤ (δ ∧ ¬Int) → δ
+//│           {ε ≤ Int} ⟹ ε → ε ≤ (δ ∧ ¬Int) → δ
+//│             ε → ε ≤ (δ ∧ ¬Int) → δ
+//│               δ ∧ ¬Int ≤ ε
+//│                 δ ∧ ¬Int ≤ Int
+//│                   δ ≤ Int
+//│                     ⊤ ≤ Int
+//│                   ¬Int ≤ Int
+
+// A handler must accept every monomorphic endofunction, including Int -> Int.
+type Handler = [X] -> (X -> X) -> Int
+//│ Handler = ∀X. (X → X) → Int
+
+fun useHandler(f) = (k => f(k)) as Handler
+//│ @ctml-search calls=24 cuts=0
+//│ useHandler: (∀α. (α → α) → Int) → Handler
+
+useHandler(k => 1)
+//│ @ctml-search calls=8 cuts=0
+//│ Handler
+
+:te
+useHandler((k: Str -> Str) => 1)
+//│ @ctml-search calls=12 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (∀α. (α → α) → Int) → Handler ≤ ((Str → Str) → Int) → β.
+//│ Typing error tree:
+//│   (∀α. (α → α) → Int) → Handler ≤ ((Str → Str) → Int) → β
+//│     (Str → Str) → Int ≤ ∀α. (α → α) → Int
+//│       (Str → Str) → Int ≤ (γ → γ) → Int
+//│         γ → γ ≤ Str → Str
+//│           Str ≤ γ
+//│             Str ≤ ⊥
+
+// Extrusion must also preserve the distinction between a private witness and a rigid carrier.
+:ctml-cfg extrude-var
+fun extruded(t) = Next(t) as IntTail
+//│ @ctml-search calls=48 cuts=0
+//│ extruded: Int → IntTail
+
+extruded(1)
+//│ @ctml-search calls=5 cuts=0
+//│ IntTail
+
+:te
+extruded("x")
+//│ @ctml-search calls=2 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → IntTail ≤ Str → α.
+//│ Typing error tree:
+//│   Int → IntTail ≤ Str → α
+//│     Str ≤ Int
+
+:te
+Next("x") as IntTail
+//│ @ctml-search calls=21 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntTail.
+//│ Typing error tree:
+//│   α ≤ IntTail
+//│     Next ∧ {tail: β} ≤ IntTail
+//│       Next ∧ {tail: β} ≤ ∀X. {X ≥ Int} ⟹ Next ∧ {tail: X}
+//│         Next ∧ {tail: β} ≤ {γ ≥ Int} ⟹ Next ∧ {tail: γ}
+//│           Next ∧ {tail: β} ≤ Next ∧ {tail: γ}
+//│             Next ∧ {tail: β} ≤ {tail: γ}
+//│               Next ≤ {tail: γ}
+//│               {tail: β} ≤ {tail: γ}
+//│                 β ≤ γ
+//│                   Str ≤ γ
+//│                     Str ≤ Int

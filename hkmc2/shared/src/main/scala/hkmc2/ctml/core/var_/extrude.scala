@@ -31,7 +31,8 @@ private def extrudeType(type_ : Type)(using ctx: SubContext, level: Int, pol: Po
 /** Extrude the type variables of a type. */
 private def extrudeTypeImpl(type_ : Type)(using ctx: SubContext, level: Int, pol: Polarity, cache: ExtrudeCache): (Type, SubClauses) =
   type_ match
-    case TVar(var_) if var_.level > level =>
+    // An opened rigid stays in its proof scope until universal introduction closes the bound.
+    case TVar(var_) if var_.level > level && var_.isFlex =>
       cache.get(var_, pol) match
         case Some(type_) =>
           (type_, SubClauses.empty)

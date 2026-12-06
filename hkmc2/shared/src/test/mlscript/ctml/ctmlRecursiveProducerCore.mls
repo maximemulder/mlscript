@@ -192,7 +192,7 @@ Ring3 <:< (Int -> ({x: AtX} & {y: AtY} & {z: AtZ}))
 //│ AtZ = ∀T. {T ≥ Third ∧ {back: Nil ∨ (First ∧ {next: Second ∧ {middle: T}})}} ⟹ T
 //│ AtY = Second ∧ {middle: AtZ}
 //│ AtX = Nil ∨ (First ∧ {next: AtY})
-//│ @ctml-search calls=3171 cuts=0
+//│ @ctml-search calls=3801 cuts=0
 //│ OK
 
 // A tuple folded at the middle coordinate exposes all three witnesses to the result.
@@ -204,9 +204,9 @@ Ring3 <:< (Int -> ({z: MidZ} & {x: MidX} & {y: MidY}))
 //│ MidY = ∀T. {T ≥ Second ∧ {middle: Third ∧ {back: Nil ∨ (First ∧ {next: T})}}} ⟹ T
 //│ MidX = Nil ∨ (First ∧ {next: MidY})
 //│ MidZ = Third ∧ {back: MidX}
-//│ @ctml-search calls=10483 cuts=0
+//│ @ctml-search calls=11333 cuts=0
 //│ OK
-//│ @ctml-search calls=10303 cuts=0
+//│ @ctml-search calls=10951 cuts=0
 //│ OK
 
 // The x coordinate of every admissible tuple includes the Nil seed.
@@ -337,15 +337,14 @@ declare type Result
 P <:< (Int -> R)
 P <:< (Int -> Result)
 //│ @ctml-search calls=49 cuts=0
-//│ α rigid (1)
 //│ OK
 //│ @ctml-search calls=7 cuts=0
 //│ eff Result ≥ Nil ∨ ((Cons ∧ {head: Int}) ∧ {tail: ∀X. {X ≥ Nil ∨ ((Cons ∧ {head: Int}) ∧ {tail: X})} ⟹ X}), Result ≥ Nil ∨ ((Cons ∧ {head: Int}) ∧ {tail: ∀X. {X ≥ Nil ∨ ((Cons ∧ {head: Int}) ∧ {tail: X})} ⟹ X})
 //│ OK
 
 Seeded <:< IntPair
-//│ @ctml-search calls=219 cuts=0
-//│ α rigid (2), β rigid (2), γ rigid (2), δ rigid (2), eff ε ≥ Int, ε ≥ Int, eff ε ≤ Int, ε ≤ Int, ε flex (1), ζ rigid (2), η rigid (2), eff θ ≥ Int, θ ≥ Int, eff θ ≤ Int, θ ≤ Int, θ flex (1)
+//│ @ctml-search calls=189 cuts=0
+//│ eff α ≥ Int, α ≥ Int, eff α ≤ Int, α ≤ Int, α flex (1), eff β ≥ Int, β ≥ Int, eff β ≤ Int, β ≤ Int, β flex (1)
 //│ OK
 
 type PermutedSeed = [Y, X, P] ->
@@ -353,16 +352,16 @@ type PermutedSeed = [Y, X, P] ->
     P -> ({left: X} & {right: Y}))))
 PermutedSeed <:< IntPair
 //│ PermutedSeed = ∀Y, X, P. {{back: X} ≤ Y, P ∨ {next: Y} ≤ X, P ≤ Int} ⟹ P → ({left: X} ∧ {right: Y})
-//│ @ctml-search calls=166 cuts=0
-//│ α rigid (2), β rigid (2), eff γ ≥ Int, γ ≥ Int, eff γ ≤ Int, γ ≤ Int, γ flex (1), δ rigid (2), ε rigid (2), eff ζ ≥ Int, ζ ≥ Int, eff ζ ≤ Int, ζ ≤ Int, ζ flex (1)
+//│ @ctml-search calls=135 cuts=0
+//│ eff α ≥ Int, α ≥ Int, eff α ≤ Int, α ≤ Int, α flex (1), eff β ≥ Int, β ≥ Int, eff β ≤ Int, β ≤ Int, β flex (1)
 //│ OK
 
 // Close the same cycle at Y, with P fixed to Int by the argument and guard.
 type BackRoot = [T restricts {back: (Int | {next: T})}] -> T
 PermutedSeed <:< (Int -> ({left: (Int | {next: BackRoot})} & {right: BackRoot}))
 //│ BackRoot = ∀T. {T ≥ {back: Int ∨ {next: T}}} ⟹ T
-//│ @ctml-search calls=180 cuts=0
-//│ α rigid (2), eff β ≥ Int, β ≥ Int, eff β ≤ Int, β ≤ Int, β flex (1), γ rigid (2), δ rigid (2), eff ε ≥ Int, ε ≥ Int, eff ε ≤ Int, ε ≤ Int, ε flex (1)
+//│ @ctml-search calls=149 cuts=0
+//│ eff α ≥ Int, α ≥ Int, eff α ≤ Int, α ≤ Int, α flex (1), eff β ≥ Int, β ≥ Int, eff β ≤ Int, β ≤ Int, β flex (1)
 //│ OK
 
 // Observing only Y still checks its buried seed. Widen Int to Int | Str.
@@ -370,7 +369,7 @@ type WideBack = [T restricts {back: ((Int | Str) | {next: T})}] -> T
 PermutedSeed <:< (Int -> ({right: WideBack}))
 //│ WideBack = ∀T. {T ≥ {back: (Int ∨ Str) ∨ {next: T}}} ⟹ T
 //│ @ctml-search calls=667 cuts=0
-//│ α rigid (2), eff β ≥ Int, β ≥ Int, eff β ≤ Int, β ≤ Int, β flex (1)
+//│ eff α ≥ Int, α ≥ Int, eff α ≤ Int, α ≤ Int, α flex (1)
 //│ OK
 
 // Replacing the buried seed with Str excludes the Int admitted by the argument.
@@ -486,6 +485,5 @@ type StrRoot = [T restricts (Str | {rest: {prev: T}})] -> T
 Independent <:< (Int -> ({left: Root} & {right: StrRoot}))
 //│ Independent = ∀X, U, Y, V. {Nil ∨ {next: Y} ≤ X, Str ∨ {rest: V} ≤ U, {back: X} ≤ Y, {prev: U} ≤ V} ⟹ Int → ({left: X} ∧ {right: U})
 //│ StrRoot = ∀T. {T ≥ Str ∨ {rest: {prev: T}}} ⟹ T
-//│ @ctml-search calls=122 cuts=0
-//│ α rigid (1), β rigid (1), γ rigid (1), δ rigid (1)
+//│ @ctml-search calls=99 cuts=0
 //│ OK

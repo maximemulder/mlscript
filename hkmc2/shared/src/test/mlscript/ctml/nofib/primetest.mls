@@ -118,7 +118,7 @@ fun uniform(nns, rrs) = if
     let t = intMod(r, n + 1)
     t == n then LCons(t, uniform(ns, rs))
     else LCons(t, map(x => intMod(x, 65536), rs))
-//│ @ctml-search calls=20001 cuts=23
+//│ @ctml-search calls=20001 cuts=0
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: uniform has no inferred type.
@@ -131,12 +131,12 @@ fun random(n, rs) =
 
 // The prefix of an inferred stream has the corresponding strict list element type.
 takeLz(2, iterate(x => x + 1, 1)) as ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X)
-//│ @ctml-search calls=1202 cuts=2
+//│ @ctml-search calls=1419 cuts=2
 //│ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
 
 :te
 takeLz(2, iterate(x => x + 1, 1)) as ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X)
-//│ @ctml-search calls=535 cuts=0
+//│ @ctml-search calls=590 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X.
 //│ Typing error tree:
 //│   α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
@@ -180,7 +180,7 @@ fun singleTestX(n, kq, x) =
       else witness(ts)
   if kq is [k, q] and takeLz(k, iterate(square, powerMod(x, q, n))) is LCons(t, ts) then
     (t == 1) || (t == (n - 1)) || witness(ts)
-//│ @ctml-search calls=778 cuts=0
+//│ @ctml-search calls=833 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ. {γ ≤ Bool, ε ≤ β → γ, δ ≤ Int, β ≥ α} ⟹ (({tail: α} ∧ {head: ⊤}) ∧ LCons) → Bool ≤ ζ → η.
 //│ Typing error tree:
 //│   ∀α, β, γ. {γ ≤ Bool, ε ≤ β → γ, δ ≤ Int, β ≥ α} ⟹ (({tail: α} ∧ {head: ⊤}) ∧ LCons) → Bool ≤ ζ → η
@@ -262,7 +262,7 @@ powerMod(3, 5, 7) as Int
 findKQ(47) as [Int, Int]
 //│ @ctml-search calls=8 cuts=0
 //│ Int
-//│ @ctml-search calls=269 cuts=0
+//│ @ctml-search calls=354 cuts=0
 //│ Int
 //│ @ctml-search calls=22 cuts=0
 //│ Int
@@ -288,11 +288,11 @@ type IntStream = [X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head
 //│ IntStream = ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Int}) ∧ {tail: X}))}} ⟹ X
 
 rands(111, 47) as IntStream
-//│ @ctml-search calls=297 cuts=0
+//│ @ctml-search calls=339 cuts=0
 //│ IntStream
 
 splitAtLz(1, delay(() => LzCons(7, delay(() => LzNil())))) as [IntList, IntStream]
-//│ @ctml-search calls=3582 cuts=6
+//│ @ctml-search calls=3137 cuts=21
 //│ ⟨IntList, IntStream⟩
 
 :te

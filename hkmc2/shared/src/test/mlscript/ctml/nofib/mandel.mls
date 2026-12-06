@@ -42,7 +42,7 @@ fun comp_plus(x, y) = if
 //│ @ctml-search calls=634 cuts=0
 //│ comp_plus: (({i: Num} ∧ {r: Num}) ∧ Complex) → (({i: Num} ∧ {r: Num}) ∧ Complex) → ((Complex ∧ {r: Num}) ∧ {i: Num})
 
-:fixme // FIXME: Closing the recursive orbit exhausts the solver budget.
+:fixme // FIXME: The inferred orbit accepts only bottom, so it cannot start at a Complex.
 /** Produce the delayed quadratic orbit starting at c. */
 fun mandel(c) =
   /** Delay the current node and the mapped orbit. */
@@ -51,8 +51,22 @@ fun mandel(c) =
   )
   infiniteMandel()
 mandel(Complex(0.0, 0.0))
-//│ @ctml-search calls=20001 cuts=49
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=5086 cuts=20
+//│ mandel: ⊥ → (Delayed ∧ {resume: Unit → {head: ⊥}})
+//│ @ctml-search calls=36 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ⊥ → (Delayed ∧ {resume: Unit → {head: ⊥}}) ≤ α → β.
+//│ Typing error tree:
+//│   ⊥ → (Delayed ∧ {resume: Unit → {head: ⊥}}) ≤ α → β
+//│     α ≤ ⊥
+//│       (Complex ∧ {r: γ}) ∧ {i: δ} ≤ ⊥
+//│         Complex ∧ {r: γ} ≤ ⊥
+//│           Complex ≤ ⊥
+//│           {r: γ} ≤ ⊥
+//│             γ ≤ ⊥
+//│               Num ≤ ⊥
+//│         {i: δ} ≤ ⊥
+//│           δ ≤ ⊥
+//│             Num ≤ ⊥
 
 /** Test whether a complex number has passed the escape radius. */
 fun diverge(cmplx, radius) = numGt(comp_magnitude(cmplx), radius)
@@ -72,10 +86,10 @@ createPixmap(1, 1, 75, LCons([1, [74, 74]], LNil())) as Pixmap
 //│ Num
 //│ @ctml-search calls=83 cuts=0
 //│ Bool
-//│ @ctml-search calls=525 cuts=0
+//│ @ctml-search calls=549 cuts=0
 //│ Pixmap
 
-:fixme // FIXME: mandel has no inferred type.
+:fixme // FIXME: Inference for the escape count exhausts the solver budget.
 /** Count the states within the escape radius, bounded by the supplied limit. */
 fun whenDiverge(limit, radius, c) =
   /** Stop at the first escaped state or at the end of the prefix. */
@@ -85,8 +99,8 @@ fun whenDiverge(limit, radius, c) =
       diverge(x, radius) then 0
       else 1 + walkIt(xs)
   walkIt(takeLzLz(limit, mandel(c)))
-//│ @ctml-search calls=8 cuts=0
-//│ ═══[TYPE ERROR] Variable 'mandel' has no type.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: whenDiverge has no inferred type.
 /** Compute an escape count at each raster position. */
@@ -119,7 +133,7 @@ fun mandelset(x, y, x_, y_, screenX, screenY, lIMIT) =
   let radius = numDiv(numMax(numSub(x_, x), numSub(y_, y)), 2.0)
   let result = parallelMandel(points, lIMIT, radius)
   createPixmap(screenX, screenY, lIMIT, map(prettyRGB, result))
-//│ @ctml-search calls=1512 cuts=0
+//│ @ctml-search calls=1510 cuts=0
 //│ ═══[TYPE ERROR] Variable 'parallelMandel' has no type.
 
 :fixme // FIXME: mandelset has no inferred type.

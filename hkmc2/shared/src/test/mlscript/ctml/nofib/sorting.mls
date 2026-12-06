@@ -138,7 +138,7 @@ fun quickSort(xs) = if xs is
       LNil() then LNil()
       LCons(h, t) then if gtList(h, x) then LCons(h, lscomp2(t)) else lscomp2(t)
     append(quickSort(lscomp1(xs_)), LCons(x, quickSort(lscomp2(xs_))))
-//│ @ctml-search calls=1505 cuts=0
+//│ @ctml-search calls=1615 cuts=0
 //│ ═══[TYPE ERROR] Variable 'gtList' has no type.
 
 /** Prepend an element to the selected half of a partition. */
@@ -159,7 +159,7 @@ fun quickSort2(xs) = if xs is
   LCons(x, xs_) then
     if partition(y => geList(x, y), xs_) is [lo, hi] then
       append(quickSort2(lo), LCons(x, quickSort2(hi)))
-//│ @ctml-search calls=14239 cuts=12
+//│ @ctml-search calls=2870 cuts=0
 //│ ═══[TYPE ERROR] Variable 'geList' has no type.
 
 :fixme // FIXME: leList has no inferred type.
@@ -175,7 +175,7 @@ fun quickerSort(xss) = if xss is
         if leList(y, x) then split(x, LCons(y, lo), hi, ys_)
         else split(x, lo, LCons(y, hi), ys_)
     split(x, LNil(), LNil(), xs)
-//│ @ctml-search calls=1492 cuts=0
+//│ @ctml-search calls=1501 cuts=0
 //│ ═══[TYPE ERROR] Variable 'leList' has no type.
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -192,8 +192,8 @@ fun insertSort(xss) = if xss is
         if ltList_(x, y) then trins(LCons(x, rev), xs_, LCons(y, ys_))
         else trins(LNil(), append(reverse(rev), LCons(y, LCons(x, xs_))), ys_)
     trins(LNil(), LCons(x, LNil()), xs)
-//│ @ctml-search calls=20001 cuts=14
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=11525 cuts=0
+//│ ═══[TYPE ERROR] Variable 'ltList_' has no type.
 
 /** The empty tree or heap. */
 data class Tip()
@@ -218,7 +218,7 @@ fun treeSort(param) =
     Tip() then LNil()
     Branch(x, l, r) then append(readTree(l), LCons(x, readTree(r)))
   readTree(foldr(to_tree, Tip(), param))
-//│ @ctml-search calls=20001 cuts=12
+//│ @ctml-search calls=20001 cuts=4
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** The empty tree in the leaf-specialized tree sort. */
@@ -252,7 +252,7 @@ fun treeSort2(param) =
     Twig2(x) then LCons(x, LNil())
     Branch2(x, l, r) then append(readTree(l), LCons(x, readTree(r)))
   readTree(foldr(to_tree, Tip2(), param))
-//│ @ctml-search calls=20001 cuts=12
+//│ @ctml-search calls=20001 cuts=143
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -334,7 +334,7 @@ if select(x => x < 3, 2, [LNil(), LNil()]) is [xs, ys] then
   xs as (LNil | (LCons & {head: Int}))
 //│ @ctml-search calls=8 cuts=0
 //│ Bool
-//│ @ctml-search calls=138 cuts=0
+//│ @ctml-search calls=166 cuts=0
 //│ BigInt
 //│ @ctml-search calls=359 cuts=0
 //│ LNil ∨ (LCons ∧ {head: Int})

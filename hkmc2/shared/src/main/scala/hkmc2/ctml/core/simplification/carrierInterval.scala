@@ -4,6 +4,7 @@ import java.util.IdentityHashMap
 
 import hkmc2.ctml.core.context.*
 import hkmc2.ctml.core.structural.*
+import hkmc2.ctml.core.subtyping.exactComponents
 import hkmc2.ctml.core.type_.impls.getVarPolarities.getVarPolarities
 import hkmc2.ctml.core.type_.impls.substitute.substitute
 import hkmc2.ctml.types.*
@@ -20,11 +21,7 @@ private[simplification] def fitsCarrier(source: Type, target: Type)(using ctx: S
       Option.when(h == TVar(x) && positive)((x, l))
     case _ => None
 
-  target match
-    case _: TUniv => ()
-    case TVar(v) if v.isRigid && v.hasEqualBounds => ()
-    case _ => return false
-  val expansions = IdentityHashMap[Type, Option[Type]]()
+  lazy val expansions = IdentityHashMap[Type, Option[Type]]()
 
   /** Reuse one unfolding for every tail of the same finite list. */
   def unfold(carrier: Type): Option[Type] =
@@ -35,7 +32,12 @@ private[simplification] def fitsCarrier(source: Type, target: Type)(using ctx: S
       generator(definition).map((x, layer) => layer.substitute(x, h))
     )
 
-  if unfold(target).isEmpty then return false
+  // A projected interval may have both a carrier and structural observations as upper bounds.
+  if !target.exactComponents(JointMode.Inter).exists:
+    case t: TUniv => unfold(t).isDefined
+    case t @ TVar(v) => v.isRigid && v.hasEqualBounds && unfold(t).isDefined
+    case _ => false
+  then return false
   var fuel = 1024
 
   /** Compare finite constructors. If l is itself μG, its instance at h suffices as soon as
@@ -45,6 +47,8 @@ private[simplification] def fitsCarrier(source: Type, target: Type)(using ctx: S
     if fuel <= 0 then false
     else if l == TBot || h == TTop || sameTypeSyntax(l, h) then true
     else (l, h) match
+      case (l @ TJointType(JointMode.Inter, _, _), _) if
+          l.exactComponents(JointMode.Inter).exists(sameTypeSyntax(_, h)) => true
       case (_, _: TUniv | TVar(_)) if unfold(h).isDefined =>
         val atCarrier = generator(l).fold(l)((x, layer) => layer.substitute(x, h))
         included(atCarrier, unfold(h).get)

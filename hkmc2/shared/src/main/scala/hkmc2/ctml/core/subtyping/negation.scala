@@ -97,14 +97,6 @@ extension (type_ : Type)
     checkSubtypeResult(type_, class_) == SubtypeCheck.NotProved &&
       checkSubtypeResult(type_, class_.negate()) == SubtypeCheck.NotProved
 
-extension (constraint: Constraint)
-  /** Get the bound imposed on a variable in the given direction, in either orientation. */
-  private def boundOf(var_ : TypeVar, dir: Direction): Option[Type] =
-    (constraint.left, constraint.right) match
-      case (TVar(`var_`), bound) if constraint.dir == dir => Some(bound)
-      case (bound, TVar(`var_`)) if constraint.dir != dir => Some(bound)
-      case _ => None
-
 /** Classes tested by guards on the parameter in a Boolean combination of result types. */
 private def resultGuardClasses(result: Type, param: TypeVar): List[TClass] = result match
   case TConstrained(body, guard) =>

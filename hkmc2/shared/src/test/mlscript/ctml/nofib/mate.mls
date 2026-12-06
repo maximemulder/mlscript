@@ -267,7 +267,7 @@ fun toLower(c) =
 fun words(s) = if leaveWhile(x => x === " ", s) is
   LNil() then LNil()
   s_ and break_(x => x === " ", s_) is [w, rest] then LCons(w, words(rest))
-//│ @ctml-search calls=7937 cuts=0
+//│ @ctml-search calls=7927 cuts=0
 //│ words: LNil → LNil
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -341,7 +341,7 @@ fun showBoard(bd) =
       Some(p) then LCons(" ", LCons(pieceToChar(p), s))
     foldr(consFile, LNil(), enumFromTo(1, 8))
   unlines(map(showRank, reverse(enumFromTo(1, 8))))
-//│ @ctml-search calls=4850 cuts=0
+//│ @ctml-search calls=3595 cuts=0
 //│ ═══[TYPE ERROR] Variable 'pieceToChar' has no type.
 
 :fixme // FIXME: kindToChar has no inferred type.
@@ -361,7 +361,7 @@ fun showSquare(c, xy) = if xy is [x, y] then
             LCons(nofibStringToList("KB"),
               LCons(nofibStringToList("KN"), LCons(nofibStringToList("KR"), LNil()))))))))
   append(atIndex(x - 1, files), nofibStringToList(stringOfInt(if c is Black() then 9 - y else y)))
-//│ @ctml-search calls=20001 cuts=30
+//│ @ctml-search calls=20001 cuts=20
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -446,7 +446,7 @@ fun forcesColoured(c, bd) = if bd is Board(wkss, bkss) and c is
 
 /** The board before placing any pieces. */
 val emptyBoard = Board(LNil(), LNil())
-//│ @ctml-search calls=126 cuts=0
+//│ @ctml-search calls=125 cuts=0
 //│ emptyBoard: (Board ∧ {white: LNil}) ∧ {black: LNil}
 
 :fixme // FIXME: showPiece has no inferred type.
@@ -677,11 +677,11 @@ fun moveDetailsFor(c, bd) =
 
 /** Recognize an empty line or one beginning with the two comment characters. */
 fun comment(s) = (s is LNil()) || listEq(take(2, s), nofibStringToList("--"))
-//│ @ctml-search calls=4357 cuts=8
+//│ @ctml-search calls=4057 cuts=8
 //│ comment: ∀α. {α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ¬LNil} ⟹ LNil)) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X)} ⟹ α → Bool
 
 comment(LCons("-", LNil())) as Bool
-//│ @ctml-search calls=2728 cuts=12
+//│ @ctml-search calls=2750 cuts=12
 //│ Bool
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -729,7 +729,7 @@ fun parseSquare(r, f, c) = if c === "-" then LNil() else
 fun parseRank(r, x) =
   concat(zipWith((a, b) => parseSquare(r, a, b), enumFromTo(1, 8),
     filter(pp => negate(pp === " "), x)))
-//│ @ctml-search calls=2323 cuts=0
+//│ @ctml-search calls=2273 cuts=0
 //│ parseRank: ∀α, β, Y. {β ≤ Str, Y ≥ LNil ∨ ((LCons ∧ {head: ⟨⟨Black ∨ White, ((((Pawn ∨ Knight) ∨ Bishop) ∨ Rook) ∨ Queen) ∨ King⟩, ⟨Int, α⟩⟩}) ∧ {tail: Y})} ⟹ α → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X) → Y
 
 :fixme // FIXME: putPieceAt has no inferred type.
@@ -738,7 +738,7 @@ fun parseBoard(ls) =
   /** Place one parsed piece. */
   fun addPiece(psq, x) = if psq is [p, sq] then putPieceAt(sq, p, x)
   foldr(addPiece, emptyBoard, concat(zipWith(parseRank, reverse(enumFromTo(1, 8)), ls)))
-//│ @ctml-search calls=2366 cuts=0
+//│ @ctml-search calls=2238 cuts=0
 //│ ═══[TYPE ERROR] Variable 'putPieceAt' has no type.
 
 :fixme // FIXME: parseGoal has no inferred type.
@@ -877,7 +877,7 @@ fun compact(task) = if task is
           negate(ltList(a, b, strLt, gt)) then LCons([mifs, cs_], ic(rest))
           else raiseError("compare error")
     ic(ls)
-//│ @ctml-search calls=5210 cuts=0
+//│ @ctml-search calls=4994 cuts=0
 //│ ═══[TYPE ERROR] Variable 'render' has no type.
 
 :fixme // FIXME: render has no inferred type.
@@ -927,7 +927,7 @@ parseSquare(3, 5, "p") as (LNil | (LCons & {head: [Piece, Square]} & {tail: LNil
 //│ Bool
 //│ @ctml-search calls=8 cuts=0
 //│ Str
-//│ @ctml-search calls=102 cuts=0
+//│ @ctml-search calls=126 cuts=0
 //│ Num
 //│ @ctml-search calls=187 cuts=0
 //│ LNil ∨ ((LCons ∧ {head: ⟨Piece, Square⟩}) ∧ {tail: LNil})
@@ -969,7 +969,7 @@ maybe(0, x => x + 1, Some("two")) as Int
 
 val sampleBoard = Board(LCons([king, [5, 3]], LNil()), LCons([pawn, [2, 2]], LNil()))
 sampleBoard as Board
-//│ @ctml-search calls=382 cuts=0
+//│ @ctml-search calls=437 cuts=0
 //│ sampleBoard: (Board ∧ {white: (LCons ∧ {head: ⟨King, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}) ∧ {black: (LCons ∧ {head: ⟨Pawn, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}
 //│ @ctml-search calls=1 cuts=0
 //│ Board

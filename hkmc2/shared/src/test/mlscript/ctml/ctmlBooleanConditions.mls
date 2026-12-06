@@ -88,44 +88,38 @@ fun invalidShadow(condition) =
 
 /** A Boolean guard nested under a tuple pattern keeps its projected variable bindings. */
 fun tupleGuard(pair) = if pair is [value, condition] and condition then value + 1 else 0
-//│ @ctml-search calls=574 cuts=0
-//│ tupleGuard: ∀α. {α ≤ ⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ α → (({α ≤ ⟨Int, Bool⟩} ⟹ Int) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Int))
+//│ @ctml-search calls=572 cuts=0
+//│ tupleGuard: (⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩) → Int
 
 tupleGuard([1, true]) as Int
-//│ @ctml-search calls=29 cuts=0
+//│ @ctml-search calls=8 cuts=0
 //│ Int
 
 tupleGuard([1, false]) as Int
-//│ @ctml-search calls=29 cuts=0
+//│ @ctml-search calls=8 cuts=0
 //│ Int
 
 :te
 tupleGuard([1, 1])
-//│ @ctml-search calls=14 cuts=0
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ ⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ α → (({α ≤ ⟨Int, Bool⟩} ⟹ Int) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)) ≤ ⟨Int, Int⟩ → β.
+//│ @ctml-search calls=8 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩) → Int ≤ ⟨Int, Int⟩ → α.
 //│ Typing error tree:
-//│   ∀α. {α ≤ ⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ α → (({α ≤ ⟨Int, Bool⟩} ⟹ Int) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)) ≤ ⟨Int, Int⟩ → β
-//│     {γ ≤ ⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ γ → (({γ ≤ ⟨Int, Bool⟩} ⟹ Int) ∧ ({γ ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)) ≤ ⟨Int, Int⟩ → β
-//│       γ → (({γ ≤ ⟨Int, Bool⟩} ⟹ Int) ∧ ({γ ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)) ≤ ⟨Int, Int⟩ → β
-//│         ⟨Int, Int⟩ ≤ γ
-//│           ⟨Int, Int⟩ ≤ ⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩
-//│             ⟨Int, Int⟩ ≤ ⟨Int, Bool⟩
-//│               Int ≤ Bool
-//│             ⟨Int, Int⟩ ≤ ¬⟨⊤, ⊤⟩
+//│   (⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩) → Int ≤ ⟨Int, Int⟩ → α
+//│     ⟨Int, Int⟩ ≤ ⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩
+//│       ⟨Int, Int⟩ ≤ ⟨Int, Bool⟩
+//│         Int ≤ Bool
+//│       ⟨Int, Int⟩ ≤ ¬⟨⊤, ⊤⟩
 
 :te
 tupleGuard(["bad", true])
-//│ @ctml-search calls=13 cuts=0
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ ⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ α → (({α ≤ ⟨Int, Bool⟩} ⟹ Int) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)) ≤ ⟨Str, Bool⟩ → β.
+//│ @ctml-search calls=7 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩) → Int ≤ ⟨Str, Bool⟩ → α.
 //│ Typing error tree:
-//│   ∀α. {α ≤ ⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ α → (({α ≤ ⟨Int, Bool⟩} ⟹ Int) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)) ≤ ⟨Str, Bool⟩ → β
-//│     {γ ≤ ⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ γ → (({γ ≤ ⟨Int, Bool⟩} ⟹ Int) ∧ ({γ ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)) ≤ ⟨Str, Bool⟩ → β
-//│       γ → (({γ ≤ ⟨Int, Bool⟩} ⟹ Int) ∧ ({γ ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)) ≤ ⟨Str, Bool⟩ → β
-//│         ⟨Str, Bool⟩ ≤ γ
-//│           ⟨Str, Bool⟩ ≤ ⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩
-//│             ⟨Str, Bool⟩ ≤ ⟨Int, Bool⟩
-//│               Str ≤ Int
-//│             ⟨Str, Bool⟩ ≤ ¬⟨⊤, ⊤⟩
+//│   (⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩) → Int ≤ ⟨Str, Bool⟩ → α
+//│     ⟨Str, Bool⟩ ≤ ⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩
+//│       ⟨Str, Bool⟩ ≤ ⟨Int, Bool⟩
+//│         Str ≤ Int
+//│       ⟨Str, Bool⟩ ≤ ¬⟨⊤, ⊤⟩
 
 /** A computed Boolean guard retains the enclosing pattern's bindings in its result. */
 fun computedGuard(pair) = if pair is [x, y] and x == y then [x, y] else [0, 0]
@@ -240,26 +234,23 @@ outerFallback("outer", [1, bool]) as Int
 // A separately nested if expression has its own exhaustiveness obligation.
 /** The inner partial type match does not inherit the outer if expression's fallback. */
 fun separateIf(pair) = if pair is [x, y] then (if x is Int then x + 1) else 0
-//│ @ctml-search calls=422 cuts=0
-//│ separateIf: ∀α. {α ≤ ⟨Int, ⊤⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ α → (({α ≤ ⟨Int, ⊤⟩} ⟹ Int) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Int))
+//│ @ctml-search calls=420 cuts=0
+//│ separateIf: (⟨Int, ⊤⟩ ∨ ¬⟨⊤, ⊤⟩) → Int
 
 separateIf([1, 0]) as Int
-//│ @ctml-search calls=36 cuts=0
+//│ @ctml-search calls=13 cuts=0
 //│ Int
 
 :te
 separateIf(["bad", 0])
-//│ @ctml-search calls=13 cuts=0
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ ⟨Int, ⊤⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ α → (({α ≤ ⟨Int, ⊤⟩} ⟹ Int) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)) ≤ ⟨Str, Int⟩ → β.
+//│ @ctml-search calls=7 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (⟨Int, ⊤⟩ ∨ ¬⟨⊤, ⊤⟩) → Int ≤ ⟨Str, Int⟩ → α.
 //│ Typing error tree:
-//│   ∀α. {α ≤ ⟨Int, ⊤⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ α → (({α ≤ ⟨Int, ⊤⟩} ⟹ Int) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)) ≤ ⟨Str, Int⟩ → β
-//│     {γ ≤ ⟨Int, ⊤⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ γ → (({γ ≤ ⟨Int, ⊤⟩} ⟹ Int) ∧ ({γ ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)) ≤ ⟨Str, Int⟩ → β
-//│       γ → (({γ ≤ ⟨Int, ⊤⟩} ⟹ Int) ∧ ({γ ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)) ≤ ⟨Str, Int⟩ → β
-//│         ⟨Str, Int⟩ ≤ γ
-//│           ⟨Str, Int⟩ ≤ ⟨Int, ⊤⟩ ∨ ¬⟨⊤, ⊤⟩
-//│             ⟨Str, Int⟩ ≤ ⟨Int, ⊤⟩
-//│               Str ≤ Int
-//│             ⟨Str, Int⟩ ≤ ¬⟨⊤, ⊤⟩
+//│   (⟨Int, ⊤⟩ ∨ ¬⟨⊤, ⊤⟩) → Int ≤ ⟨Str, Int⟩ → α
+//│     ⟨Str, Int⟩ ≤ ⟨Int, ⊤⟩ ∨ ¬⟨⊤, ⊤⟩
+//│       ⟨Str, Int⟩ ≤ ⟨Int, ⊤⟩
+//│         Str ≤ Int
+//│       ⟨Str, Int⟩ ≤ ¬⟨⊤, ⊤⟩
 
 // Guard translation retains ordinary branch-body obligations.
 :te
@@ -273,7 +264,7 @@ fun invalidGuardBody(pair) = if pair is [value, condition] and condition then va
 
 // A failed outer pattern does not evaluate or require its projected guard variables.
 tupleGuard(1) as Int
-//│ @ctml-search calls=34 cuts=0
+//│ @ctml-search calls=8 cuts=0
 //│ Int
 
 // A let initializer before a guard retains its obligations even when its binding is unused.

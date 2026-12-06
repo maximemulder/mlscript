@@ -140,8 +140,8 @@ fun clause(p) = clauseHelper(p, [LNil(), LNil()])
 
 /** Test whether the outer formula constructor is conjunction. */
 fun conjunct(p) = if p is Con(_, _) then true else false
-//│ @ctml-search calls=842 cuts=0
-//│ conjunct: ∀α. α → (({α ≤ (Con ∧ {a: ⊤}) ∧ {b: ⊤}} ⟹ Bool) ∧ ({α ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ Bool))
+//│ @ctml-search calls=516 cuts=0
+//│ conjunct: ⊤ → Bool
 
 :fixme // FIXME: Inference exhausts the solver budget.
 /** Distribute disjunction over conjunction until the formula is in conjunctive normal form. */
@@ -154,7 +154,7 @@ fun disin(p) = if p is
     if conjunct(dp) || conjunct(dq) then disin(Dis(dp, dq)) else Dis(dp, dq)
   Con(p, q) then Con(disin(p), disin(q))
   else p
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=35
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -232,8 +232,8 @@ fun red(s) = if s is
 fun spri(s) = if s is
   LCons(Ast(_), LCons(Lex(c), _)) then opri(c)
   else 0
-//│ @ctml-search calls=5674 cuts=41
-//│ spri: ∀α. {α ≤ (({tail: ({head: {s: Str} ∧ Lex} ∧ LCons) ∧ {tail: ⊤}} ∧ LCons) ∧ {head: Ast ∧ {f: ⊤}}) ∨ ¬((LCons ∧ {head: Ast ∧ {f: ⊤}}) ∧ {tail: (LCons ∧ {head: Lex ∧ {s: ⊤}}) ∧ {tail: ⊤}})} ⟹ α → (({α ≤ ({tail: ({head: {s: Str} ∧ Lex} ∧ LCons) ∧ {tail: ⊤}} ∧ LCons) ∧ {head: Ast ∧ {f: ⊤}}} ⟹ Int) ∧ ({α ≤ ¬((LCons ∧ {head: Ast ∧ {f: ⊤}}) ∧ {tail: (LCons ∧ {head: Lex ∧ {s: ⊤}}) ∧ {tail: ⊤}})} ⟹ Int))
+//│ @ctml-search calls=5672 cuts=41
+//│ spri: ((({tail: ({head: {s: Str} ∧ Lex} ∧ LCons) ∧ {tail: ⊤}} ∧ LCons) ∧ {head: Ast ∧ {f: ⊤}}) ∨ ¬((LCons ∧ {head: Ast ∧ {f: ⊤}}) ∧ {tail: (LCons ∧ {head: Lex ∧ {s: ⊤}}) ∧ {tail: ⊤}})) → Int
 
 /** Apply a state transition as long as its predicate holds. */
 fun while_(p, f, x) = if p(x) then while_(p, f, f(x)) else x
@@ -243,7 +243,7 @@ fun while_(p, f, x) = if p(x) then while_(p, f, f(x)) else x
 :fixme // FIXME: red has no inferred type.
 /** Reduce until no pending operator remains. */
 fun redstar(s) = while_(x => if spri(x) === 0 then false else true, red, s)
-//│ @ctml-search calls=527 cuts=0
+//│ @ctml-search calls=409 cuts=0
 //│ ═══[TYPE ERROR] Variable 'red' has no type.
 
 /** Build a list of display spaces. */

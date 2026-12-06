@@ -12,13 +12,8 @@ import hkmc2.ctml.types.*
  *  still require the ordinary solver checks.
  */
 def isolateFlexibleClause(sub: Type, sup: Type)(using ctx: SubContext): Option[Constraint] =
-  /** Flatten a single associative connective, retaining all other types as operands. */
-  def operands(type_ : Type, mode: JointMode): List[Type] = type_ match
-    case TJointType(`mode`, left, right) => operands(left, mode) ::: operands(right, mode)
-    case _ => List(type_)
-
-  val left = operands(sub, JointMode.Inter)
-  val right = operands(sup, JointMode.Union)
+  val left = sub.jointOperands(JointMode.Inter)
+  val right = sup.jointOperands(JointMode.Union)
   val variables = (left ::: right).flatMap(_.lookupVar).toSet
   if variables.isEmpty then return None
   // Declaration order breaks ties in favor of the newest variable at the same level.

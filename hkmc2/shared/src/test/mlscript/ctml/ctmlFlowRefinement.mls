@@ -200,8 +200,7 @@ f8("Hello")
 
 // Abstract types
 
-// An argument of an abstract type may take either branch, so that it is split by the classes of the
-// bound of the parameter.
+// An argument of an abstract type may take either branch. Both branches return an integer.
 
 type T
 
@@ -209,23 +208,12 @@ declare val t: T
 //│ t: T
 
 fun f9(a) = if a is Int then 1 else 2
-//│ @ctml-search calls=175 cuts=0
-//│ f9: ∀α. α → (({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int))
+//│ @ctml-search calls=126 cuts=0
+//│ f9: ⊤ → Int
 
-:fixme // FIXME: The bound of the parameter is simplified away, so that `T` is not split.
 f9(t) as Int
-//│ @ctml-search calls=18 cuts=0
-//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
-//│ Typing error tree:
-//│   α ≤ Int
-//│     ({β ≤ Int} ⟹ Int) ∧ ({β ≤ ¬Int} ⟹ Int) ≤ Int
-//│       β ≤ Int
-//│         T ≤ Int
-//│           ⊤ ≤ Int
-//│       {β ≤ ¬Int} ⟹ Int ≤ Int
-//│         β ≤ ¬Int
-//│           T ≤ ¬Int
-//│             ⊤ ≤ ¬Int
+//│ @ctml-search calls=8 cuts=0
+//│ Int
 
 fun f10(a) = if a is Int then a else 2
 //│ @ctml-search calls=562 cuts=0

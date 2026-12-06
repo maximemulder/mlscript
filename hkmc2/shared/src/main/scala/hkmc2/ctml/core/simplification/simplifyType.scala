@@ -101,6 +101,10 @@ private def simplifyUniv(var_ : TypeVar, body: Type, protectedVar: Boolean)
   if protectedVar then
     return TUniv(var_, body)
 
+  guardedArrow(var_, body) match
+    case Some(arrow) => return arrow
+    case None => ()
+
   // This binder ranges over the whole lattice. Its occurrences in a nested guard count
   // at their guard polarity, along with any uses reached through other variables' bounds.
   val dependencies = nestedGuardDependencies(body)

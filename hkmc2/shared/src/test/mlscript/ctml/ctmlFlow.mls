@@ -49,30 +49,35 @@ foo(int_or_string)
 fun pick(a) = if a is
   Int then int_or_string
   Str then int_or_string
-//│ @ctml-search calls=733 cuts=0
-//│ pick: ∀α. {α ≤ Int ∨ Str} ⟹ α → (({α ≤ Int} ⟹ Int ∨ Str) ∧ ({α ≤ Str} ⟹ Int ∨ Str))
+//│ @ctml-search calls=731 cuts=0
+//│ pick: (Int ∨ Str) → (Int ∨ Str)
 
 pick(1) as (Int | Str)
-//│ @ctml-search calls=74 cuts=0
+//│ @ctml-search calls=12 cuts=0
 //│ Int ∨ Str
 
 pick("x") as (Int | Str)
-//│ @ctml-search calls=77 cuts=0
+//│ @ctml-search calls=12 cuts=0
 //│ Int ∨ Str
 
 :te
 pick(1) as Int
-//│ @ctml-search calls=25 cuts=0
+//│ @ctml-search calls=9 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
 //│ Typing error tree:
 //│   α ≤ Int
-//│     ({β ≤ Int} ⟹ Int ∨ Str) ∧ ({β ≤ Str} ⟹ Int ∨ Str) ≤ Int
-//│       (Int ∨ Str) ∧ ({β ≤ Str} ⟹ Int ∨ Str) ≤ Int
-//│         Str ∧ ({β ≤ Str} ⟹ Int ∨ Str) ≤ Int
-//│           (Int ∨ Str) ∧ Str ≤ Int
-//│             Str ∧ Str ≤ Int
-//│               Str ≤ Int
-//│               Str ≤ Int
+//│     Int ∨ Str ≤ Int
+//│       Str ≤ Int
+
+:te
+pick(true)
+//│ @ctml-search calls=8 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (Int ∨ Str) → (Int ∨ Str) ≤ Bool → α.
+//│ Typing error tree:
+//│   (Int ∨ Str) → (Int ∨ Str) ≤ Bool → α
+//│     Bool ≤ Int ∨ Str
+//│       Bool ≤ Int
+//│       Bool ≤ Str
 
 // Errors
 

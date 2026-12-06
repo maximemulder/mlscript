@@ -24,7 +24,10 @@ extension (body: Type)
         case Some((v, next)) => project(vars.filterNot(_ == v), next)
         case None => guards
 
-    body.wrapCtx(decls.map(_.var_), project(privateVars, outs.assertedBounds.map(_.toConstraint)))
+    body.wrapCtx(decls.map(_.var_), project(privateVars, outs.assertedBounds.map(_.toConstraint))) match
+      case scheme @ TUniv(v, inner) if !protectedVars.contains(v) =>
+        guardedArrow(v, inner).getOrElse(scheme)
+      case other => other
 
 /** When H occurs only in bounds L ≤ H ≤ U, every witness gives L ≤ U by transitivity.
  *  Conversely H = L satisfies both bounds. Each endpoint must be independent of H.

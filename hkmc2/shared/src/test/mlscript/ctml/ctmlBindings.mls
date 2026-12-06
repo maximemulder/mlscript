@@ -381,15 +381,15 @@ fun refined(x) =
     fun add(y) = x + y
     add(1)
   else 0
-//│ @ctml-search calls=217 cuts=0
-//│ refined: ∀α. α → (({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int))
+//│ @ctml-search calls=168 cuts=0
+//│ refined: ⊤ → Int
 
 refined(1)
-//│ @ctml-search calls=14 cuts=0
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 refined("hello")
-//│ @ctml-search calls=12 cuts=0
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 // Compiler-generated references to literals and the conditional cannot capture local names.
@@ -415,29 +415,26 @@ constants("shadow", 1, true, 2) as [Str, Str]
 // An annotated parameter can be refined, and its function must accept the entire annotation.
 
 fun typedFlow(x: Int | Str) = if x is Int then x + 1 else 0
-//│ @ctml-search calls=322 cuts=0
-//│ typedFlow: ∀α. {α ≤ Int ∨ Str} ⟹ α → (({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int))
+//│ @ctml-search calls=153 cuts=0
+//│ typedFlow: (Int ∨ Str) → Int
 
 typedFlow(1)
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 typedFlow("hello")
-//│ @ctml-search calls=20 cuts=0
+//│ @ctml-search calls=5 cuts=0
 //│ Int
 
 :te
 typedFlow(true)
-//│ @ctml-search calls=18 cuts=0
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Int ∨ Str} ⟹ α → (({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int)) ≤ Bool → β.
+//│ @ctml-search calls=8 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (Int ∨ Str) → Int ≤ Bool → α.
 //│ Typing error tree:
-//│   ∀α. {α ≤ Int ∨ Str} ⟹ α → (({α ≤ Int} ⟹ Int) ∧ ({α ≤ ¬Int} ⟹ Int)) ≤ Bool → β
-//│     {γ ≤ Int ∨ Str} ⟹ γ → (({γ ≤ Int} ⟹ Int) ∧ ({γ ≤ ¬Int} ⟹ Int)) ≤ Bool → β
-//│       γ → (({γ ≤ Int} ⟹ Int) ∧ ({γ ≤ ¬Int} ⟹ Int)) ≤ Bool → β
-//│         Bool ≤ γ
-//│           Bool ≤ Int ∨ Str
-//│             Bool ≤ Int
-//│             Bool ≤ Str
+//│   (Int ∨ Str) → Int ≤ Bool → α
+//│     Bool ≤ Int ∨ Str
+//│       Bool ≤ Int
+//│       Bool ≤ Str
 
 :te
 fun partial(x: Int | Str) = if x is Int then x

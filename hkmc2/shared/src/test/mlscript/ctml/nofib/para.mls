@@ -191,14 +191,13 @@ fun tile(ws, suffix) = if suffix is
 
 /** Test whether both sides of the deque are empty. */
 fun null__(q) = if q is [LNil(), LNil()] then true else false
-//│ @ctml-search calls=175 cuts=0
-//│ null__: ∀α. α → (({α ≤ ⟨LNil, LNil⟩} ⟹ Bool) ∧ ({α ≤ ¬⟨LNil, LNil⟩} ⟹ Bool))
+//│ @ctml-search calls=126 cuts=0
+//│ null__: ⊤ → Bool
 
-:fixme // FIXME: Inference exhausts the solver budget.
 /** Test whether exactly one side of the deque has exactly one element. */
 fun single_(q) = if q is [x, y] then (null_(x) && single(y)) || (single(x) && null_(y))
-//│ @ctml-search calls=20001 cuts=56
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=16487 cuts=43
+//│ single_: ∀α, β. {β ≤ ¬({β ≤ (LCons ∧ {head: ⊤}) ∧ {tail: LNil}} ⟹ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})) ∨ ¬({β ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})} ⟹ (LCons ∧ {head: ⊤}) ∧ {tail: LNil}), α ≤ ¬({α ≤ (LCons ∧ {head: ⊤}) ∧ {tail: LNil}} ⟹ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})) ∨ ¬({α ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})} ⟹ (LCons ∧ {head: ⊤}) ∧ {tail: LNil})} ⟹ ⟨α, β⟩ → Bool
 
 /** The empty deque. */
 val nil_ = [LNil(), LNil()]
@@ -208,26 +207,26 @@ val nil_ = [LNil(), LNil()]
 /** Read the front of the deque. */
 fun head_(q) = if q is [x, y] then
   if null_(x) then head(y) else head(x)
-//│ @ctml-search calls=951 cuts=0
-//│ head_: ∀α, β. ⟨{tail: ⊤} ∧ {head: β} ∧ LCons, ({tail: ⊤} ∧ {head: α}) ∧ LCons⟩ → (β ∨ α)
+//│ @ctml-search calls=347 cuts=0
+//│ head_: ∀α, β. ⟨({tail: ⊤} ∧ {head: β}) ∧ LCons, ({tail: ⊤} ∧ {head: α}) ∧ LCons⟩ → (β ∨ α)
 
 /** Read the back of the deque. */
 fun last_(q) = if q is [y, x] then
   if null_(x) then head(y) else head(x)
-//│ @ctml-search calls=691 cuts=0
-//│ last_: ∀α, β. ⟨({tail: ⊤} ∧ {head: α}) ∧ LCons, {tail: ⊤} ∧ {head: β} ∧ LCons⟩ → (β ∨ α)
+//│ @ctml-search calls=346 cuts=0
+//│ last_: ∀α, β. ⟨({tail: ⊤} ∧ {head: α}) ∧ LCons, ({tail: ⊤} ∧ {head: β}) ∧ LCons⟩ → (β ∨ α)
 
 /** Add to the front, keeping the old front as the back when needed. */
 fun cons_(a, q) = if q is [x, y] then
   if null_(y) then [LCons(a, LNil()), x] else [LCons(a, x), y]
-//│ @ctml-search calls=1233 cuts=0
-//│ cons_: ∀α, β, γ. {γ ≤ ¬({γ ≤ LNil} ⟹ ¬LNil) ∨ ¬({γ ≤ ¬LNil} ⟹ LNil)} ⟹ α → ⟨β, γ⟩ → (⟨(LCons ∧ {head: α}) ∧ {tail: LNil}, β⟩ ∨ ⟨(LCons ∧ {head: α}) ∧ {tail: β}, γ⟩)
+//│ @ctml-search calls=689 cuts=0
+//│ cons_: ∀α, β, γ. α → ⟨β, γ⟩ → (⟨(LCons ∧ {head: α}) ∧ {tail: LNil}, β⟩ ∨ ⟨(LCons ∧ {head: α}) ∧ {tail: β}, γ⟩)
 
 /** Add to the back, keeping the old back as the front when needed. */
 fun snoc_(a, q) = if q is [y, x] then
   if null_(y) then [x, LCons(a, LNil())] else [y, LCons(a, x)]
-//│ @ctml-search calls=1249 cuts=0
-//│ snoc_: ∀α, β, γ. {β ≤ ¬({β ≤ LNil} ⟹ ¬LNil) ∨ ¬({β ≤ ¬LNil} ⟹ LNil)} ⟹ α → ⟨β, γ⟩ → (⟨γ, (LCons ∧ {head: α}) ∧ {tail: LNil}⟩ ∨ ⟨β, (LCons ∧ {head: α}) ∧ {tail: γ}⟩)
+//│ @ctml-search calls=510 cuts=0
+//│ snoc_: ∀α, β, γ. α → ⟨β, γ⟩ → (⟨γ, (LCons ∧ {head: α}) ∧ {tail: LNil}⟩ ∨ ⟨β, (LCons ∧ {head: α}) ∧ {tail: γ}⟩)
 
 :fixme // FIXME: Inference exhausts the solver budget.
 /** Drop the front, rebalancing from the back when the front runs out. */
@@ -246,7 +245,7 @@ fun init_(q) = if q is [y, x] then
     null_(x) then [LNil(), LNil()]
     single(x) and splitAt(intDiv(listLen(y), 2), y) is [y0, y1] then [y0, reverse(y1)]
     else [y, tail(x)]
-//│ @ctml-search calls=20001 cuts=0
+//│ @ctml-search calls=20001 cuts=24
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: fold1 has no inferred type.
@@ -298,7 +297,7 @@ fun unparse(ls) = unlines(map(unwords, unparas(ls)))
 /** Introduce the first word and the initial candidate. */
 fun startr(a) = if a <= maxw then [cons_([0, [0, 0]], nil_), [a, 1]]
   else raiseError("startr param error")
-//│ @ctml-search calls=245 cuts=0
+//│ @ctml-search calls=189 cuts=0
 //│ startr: ∀α. {α ≤ Int} ⟹ α → ⟨⟨(LCons ∧ {head: ⟨Int, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}, LNil⟩, ⟨α, Int⟩⟩
 
 /** Divide with the source integer ceiling formula. */
@@ -360,7 +359,7 @@ fun stepr(w, state) = if state is [ps, [tw, tl]] then
       let r = head_(r_rs)
       if bf(p, q) <= bf(q, r) then myAdd(p, r_rs) else cons_(p, qr_rs)
   [trim(leave_nofit(myAdd(new_(last_(ps)), ps))), [tot_width, tot_len]]
-//│ @ctml-search calls=552 cuts=0
+//│ @ctml-search calls=527 cuts=0
 //│ ═══[TYPE ERROR] Variable 'tail_' has no type.
 
 :fixme // FIXME: tile has no inferred type.
@@ -423,7 +422,7 @@ null__(nil_) as Bool
 //│ Bool
 //│ @ctml-search calls=15 cuts=0
 //│ Int
-//│ @ctml-search calls=22 cuts=0
+//│ @ctml-search calls=8 cuts=0
 //│ Bool
 
 width_tl([22, [3, 1]]) as Int
@@ -450,7 +449,7 @@ new_("word", LNil()) as (LCons & {head: LCons & {head: Str} & {tail: LNil}} & {t
 snd(snoc_(1, nil_)) as (LCons & {head: Int} & {tail: LNil})
 //│ @ctml-search calls=205 cuts=0
 //│ (LCons ∧ {head: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {tail: LNil}
-//│ @ctml-search calls=222 cuts=0
+//│ @ctml-search calls=159 cuts=0
 //│ (LCons ∧ {head: Int}) ∧ {tail: LNil}
 
 :te

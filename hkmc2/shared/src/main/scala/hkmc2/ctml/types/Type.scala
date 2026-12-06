@@ -163,6 +163,16 @@ extension (type_ : Type)
       case _ =>
         type_ :: Nil
 
+  /** Flatten both sides of a joint, keeping every other constructor opaque. */
+  def jointOperands(mode: JointMode): List[Type] =
+    /** Emit leaves in their written order even for a deeply left-associated joint. */
+    @scala.annotation.tailrec
+    def collect(pending: List[Type], found: List[Type]): List[Type] = pending match
+      case TJointType(`mode`, left, right) :: tail => collect(left :: right :: tail, found)
+      case operand :: tail => collect(tail, operand :: found)
+      case Nil => found.reverse
+    collect(List(type_), Nil)
+
   /** Get the right-recursive nested joint type operands of the same mode. */
   def getJointComponents(mode: JointMode): List[Type] =
     type_ match

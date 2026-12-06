@@ -50,6 +50,18 @@ class SimplificationBoundaryTest extends AnyFunSuite:
       assert(accepts(scheme, lower, upper, expected) == admissible,
         s"$scheme with A = $lower, B = $upper, result ≤ $expected")
 
+  test("a quantified arrow can use a different instance on each member of its domain"):
+    val domain = TJointType(JointMode.Union, int, str)
+    val promises = TJointType(JointMode.Inter,
+      TConstrained(int, Constraint(str, Direction.Super, TVar(x))),
+      TConstrained(int, Constraint(TVar(x), Direction.Sub, int)))
+    /** The same result promises inside a bounded arrow or one admitting arbitrary inputs. */
+    def scheme(upper: Type) =
+      TUniv(x, TConstrained(TLam(TVar(x), promises), Constraint(TVar(x), Direction.Sub, upper)))
+    assert(scheme(domain).simplify()(using classes) == TLam(domain, int))
+    assert(scheme(TTop).simplify()(using classes) != TLam(TTop, int))
+    assert(scheme(domain).simplify()(using classes, NoInlineVars(Set(x))).isInstanceOf[TUniv])
+
   test("level simplification retains the interval from the returned type"):
     checkResult(inner.processLevel(inner.level, interval, SubClauses.empty))
 

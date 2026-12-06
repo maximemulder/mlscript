@@ -127,6 +127,13 @@ binder keeps any reference introduced from an ambient bound free. In `∀X. {L �
 instance `X = L` attains the lower bound when `X` is absent from `L`. A recursive list bound
 mentions `X` beneath its tail field and must keep that dependency.
 
+A bounded arrow can use its quantified input at several instances. For example,
+`∀X. {X ≤ A ∨ B} ⇒ X → (({X ≤ A} ⇒ R) ∧ ({X ≤ B} ⇒ R))` simplifies to `(A ∨ B) → R`.
+The two instances supply `A → R` and `B → R`. Conversely, the ordinary arrow returns `R` under
+the outer guard, so it satisfies both result promises. The rule works for any finite nonempty
+cover whose domains and common result are independent of `X`. Coverage compares the operands
+of both unions up to reordering, regrouping, and repetition.
+
 A joint is checked for an operand equal to the other operand's effective bound both before and
 after recursively simplifying its operands. The first check preserves the exact shape of the
 recorded bound; the second handles bounds exposed by recursion or substitution. General

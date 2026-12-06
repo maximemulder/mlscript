@@ -249,24 +249,24 @@ data class Unknown()
 fun knownConflict(c) = if c is
   Known(LCons(_, _)) then true
   else false
-//│ @ctml-search calls=988 cuts=0
-//│ knownConflict: ∀α. α → (({α ≤ Known ∧ {vs: (LCons ∧ {head: ⊤}) ∧ {tail: ⊤}}} ⟹ Bool) ∧ ({α ≤ ¬(Known ∧ {vs: (LCons ∧ {head: ⊤}) ∧ {tail: ⊤}})} ⟹ Bool))
+//│ @ctml-search calls=631 cuts=0
+//│ knownConflict: ⊤ → Bool
 
 /** Test whether a node is a solution. */
 fun knownSolution(c) = if c is
   Known(LNil()) then true
   else false
-//│ @ctml-search calls=405 cuts=0
-//│ knownSolution: ∀α. α → (({α ≤ Known ∧ {vs: LNil}} ⟹ Bool) ∧ ({α ≤ ¬(Known ∧ {vs: LNil})} ⟹ Bool))
+//│ @ctml-search calls=260 cuts=0
+//│ knownSolution: ⊤ → Bool
 
 knownConflict(Known(LCons(2, LNil()))) as Bool
 knownSolution(Known(LNil())) as Bool
 knownConflict(Unknown()) as Bool
-//│ @ctml-search calls=576 cuts=0
+//│ @ctml-search calls=139 cuts=0
 //│ Bool
-//│ @ctml-search calls=142 cuts=0
+//│ @ctml-search calls=31 cuts=0
 //│ Bool
-//│ @ctml-search calls=41 cuts=0
+//│ @ctml-search calls=13 cuts=0
 //│ Bool
 
 :te
@@ -315,7 +315,7 @@ fun search(labeler, csp) =
   let labelled = labeler(csp, mkTree(csp))
   let viable = prune(x => knownConflict(snd(x)), labelled)
   map(fst, filter(x => knownSolution(snd(x)), leaves(viable)))
-//│ @ctml-search calls=124 cuts=0
+//│ @ctml-search calls=40 cuts=0
 //│ ═══[TYPE ERROR] Variable 'leaves' has no type.
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -471,7 +471,7 @@ fun bj_(csp, t) =
       let cs_ = Known(combine(map(label, chs), LNil()))
       if knownConflict(cs_) then Node([a, cs_], LNil()) else Node([a, cs_], chs)
   foldTree(f7, t)
-//│ @ctml-search calls=2149 cuts=0
+//│ @ctml-search calls=667 cuts=0
 //│ ═══[TYPE ERROR] Variable 'combine' has no type.
 
 :fixme // FIXME: combine has no inferred type.
@@ -517,7 +517,7 @@ firstConflictSet(LCons(Known(LCons(1, LNil())), LNil())) as ([X restricts (LNil 
 fun collect(ls) = if ls is
   LNil() then LNil()
   LCons(Known(cs), css) then union(cs, collect(css))
-//│ @ctml-search calls=42694 cuts=4026
+//│ @ctml-search calls=42764 cuts=4026
 //│ collect: LNil → LNil
 
 collect as (LNil -> LNil)

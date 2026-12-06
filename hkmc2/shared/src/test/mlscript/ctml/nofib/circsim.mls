@@ -288,34 +288,34 @@ fun pad_circuit(circuit) = if circuit is [size, [ins, [outs, states]]] then
 
 /** Test the singleton high signal by its tag. */
 fun isHigh(x) = if x is T() then true else false
-//│ @ctml-search calls=175 cuts=0
-//│ isHigh: ∀α. α → (({α ≤ T} ⟹ Bool) ∧ ({α ≤ ¬T} ⟹ Bool))
+//│ @ctml-search calls=126 cuts=0
+//│ isHigh: ⊤ → Bool
 
 /** Invert a signal. */
 fun inv(x) = if isHigh(x) then F() else T()
-//│ @ctml-search calls=378 cuts=0
-//│ inv: ∀α. {α ≤ ¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T)} ⟹ α → (T ∨ F)
+//│ @ctml-search calls=73 cuts=0
+//│ inv: ⊤ → (T ∨ F)
 
 /** Return high when both signals are high. */
 fun and2(x, y) = if isHigh(x) && isHigh(y) then T() else F()
-//│ @ctml-search calls=960 cuts=0
-//│ and2: ∀α, β. {β ≤ ¬({β ≤ T} ⟹ ¬T) ∨ ¬({β ≤ ¬T} ⟹ T), α ≤ ¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T)} ⟹ α → β → (F ∨ T)
+//│ @ctml-search calls=98 cuts=0
+//│ and2: ⊤ → ⊤ → (F ∨ T)
 
 /** Return high when either signal is high. */
 fun or2(x, y) = if isHigh(x) || isHigh(y) then T() else F()
-//│ @ctml-search calls=960 cuts=0
-//│ or2: ∀α, β. {β ≤ ¬({β ≤ T} ⟹ ¬T) ∨ ¬({β ≤ ¬T} ⟹ T), α ≤ ¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T)} ⟹ α → β → (F ∨ T)
+//│ @ctml-search calls=98 cuts=0
+//│ or2: ⊤ → ⊤ → (F ∨ T)
 
 /** Compare the singleton low signal by its tag. */
 fun isLow(x) = if x is F() then true else false
-//│ @ctml-search calls=175 cuts=0
-//│ isLow: ∀α. α → (({α ≤ F} ⟹ Bool) ∧ ({α ≤ ¬F} ⟹ Bool))
+//│ @ctml-search calls=126 cuts=0
+//│ isLow: ⊤ → Bool
 
 /** Preserve the source equality test, with singleton signal equality represented by tags. */
 fun xor(x, y) =
   if (isHigh(x) && isHigh(y)) || (isLow(x) && isLow(y)) || (x === y) then T() else F()
-//│ @ctml-search calls=4155 cuts=0
-//│ xor: ∀α, β. {β ≤ (¬({β ≤ F} ⟹ ¬F) ∨ ¬({β ≤ ¬F} ⟹ F)) ∧ (¬({β ≤ T} ⟹ ¬T) ∨ ¬({β ≤ ¬T} ⟹ T)), α ≤ (¬({α ≤ F} ⟹ ¬F) ∨ ¬({α ≤ ¬F} ⟹ F)) ∧ (¬({α ≤ T} ⟹ ¬T) ∨ ¬({α ≤ ¬T} ⟹ T))} ⟹ α → β → (F ∨ T)
+//│ @ctml-search calls=228 cuts=0
+//│ xor: ⊤ → ⊤ → (F ∨ T)
 
 /** A padding packet with no requests and span one. */
 val emptyPacket = [0 - 1, [0 - 1, [F(), [false, [0, [false, [0, 1]]]]]]]
@@ -392,7 +392,7 @@ fun apply_component(comp, signals) = if comp is
   Or2() and signals is LCons(x, LCons(y, LNil())) then Some(or2(x, y))
   Xor() and signals is LCons(x, LCons(y, LNil())) then Some(xor(x, y))
   None_() then None()
-//│ @ctml-search calls=20001 cuts=24
+//│ @ctml-search calls=20001 cuts=10
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: update_outports has no inferred type.
@@ -790,13 +790,13 @@ inv(F()) as Signal
 and2(T(), F()) as Signal
 or2(T(), F()) as Signal
 xor(T(), T()) as Signal
-//│ @ctml-search calls=200 cuts=0
+//│ @ctml-search calls=16 cuts=0
 //│ Signal
-//│ @ctml-search calls=375 cuts=0
+//│ @ctml-search calls=26 cuts=0
 //│ Signal
-//│ @ctml-search calls=375 cuts=0
+//│ @ctml-search calls=26 cuts=0
 //│ Signal
-//│ @ctml-search calls=2406 cuts=16
+//│ @ctml-search calls=26 cuts=0
 //│ Signal
 
 /** Packet layout with integer distances and Boolean requests in both directions. */
@@ -816,8 +816,8 @@ send_right([1, [2, [T(), [false, [0, [3, [3, 1]]]]]]], emptyPacket)
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ζ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο.
 //│ Typing error tree:
 //│   ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ζ ≤ Bool} ⟹ ⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨α, ⟨β, ⟨γ, ⟨δ, ⟨ε, ⟨ζ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨η, ⟨θ, ⟨ι, ⟨κ, ⟨λ, ⟨μ, ⟨ν, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
-//│     {φ ≤ Bool} ⟹ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨12007, ⟨12008, ⟨12009, ⟨12010, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨12007, ⟨12008, ⟨12009, ⟨12010, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
-//│       ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨12007, ⟨12008, ⟨12009, ⟨12010, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨12007, ⟨12008, ⟨12009, ⟨12010, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
+//│     {φ ≤ Bool} ⟹ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨11956, ⟨11957, ⟨11958, ⟨11959, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨11956, ⟨11957, ⟨11958, ⟨11959, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
+//│       ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ⟨χ, ⟨ψ, ⟨ω, ⟨11956, ⟨11957, ⟨11958, ⟨11959, Int⟩⟩⟩⟩⟩⟩⟩ → (⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ∨ ⟨χ, ⟨ψ, ⟨ω, ⟨11956, ⟨11957, ⟨11958, ⟨11959, Int⟩⟩⟩⟩⟩⟩⟩) ≤ ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ → ο
 //│         ⟨Int, ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩ ≤ ⟨π, ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩⟩
 //│           ⟨Int, ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩⟩ ≤ ⟨ρ, ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩⟩
 //│             ⟨ξ, ⟨Bool, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩⟩ ≤ ⟨σ, ⟨τ, ⟨υ, ⟨φ, ⟨Int, Int⟩⟩⟩⟩⟩

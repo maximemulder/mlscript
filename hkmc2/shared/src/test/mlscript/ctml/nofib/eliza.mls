@@ -67,30 +67,16 @@ fun trim(ls) =
   /** Discard trailing punctuation until a retained character is seen. */
   fun cons(x, xs) = if inList(x, nofibStringToList(" .!?,")) and null_(xs) then LNil() else LCons(x, xs)
   foldr(cons, LNil(), leaveWhile(x => inList(x, nofibStringToList(" .!?,")), ls))
-//│ @ctml-search calls=1939 cuts=0
-//│ trim: LNil → LNil
+//│ @ctml-search calls=1273 cuts=0
+//│ trim: ∀α, β. {β ≥ ((LCons ∧ {head: α}) ∧ {tail: β}) ∨ LNil} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → (((LCons ∧ {head: α}) ∧ {tail: β}) ∨ LNil)
 
 trim(LNil()) as LNil
-//│ @ctml-search calls=14 cuts=0
+//│ @ctml-search calls=57 cuts=0
 //│ LNil
 
-:fixme // FIXME: The inferred trim accepts only the empty list.
 trim(LCons("a", LNil()))
-//│ @ctml-search calls=36 cuts=0
-//│ ═══[TYPE ERROR] Cannot solve judgment LNil → LNil ≤ α → β.
-//│ Typing error tree:
-//│   LNil → LNil ≤ α → β
-//│     α ≤ LNil
-//│       (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ LNil
-//│         LCons ∧ {head: γ} ≤ LNil
-//│           LCons ≤ LNil
-//│           {head: γ} ≤ LNil
-//│             γ ≤ ⊥
-//│               Str ≤ ⊥
-//│         {tail: δ} ≤ LNil
-//│           δ ≤ ⊥
-//│             ε ≤ ⊥
-//│               LNil ≤ ⊥
+//│ @ctml-search calls=267 cuts=0
+//│ ∀α. {α ≥ Str} ⟹ ((LCons ∧ {head: α}) ∧ {tail: ∀β. {β ≥ ((LCons ∧ {head: α}) ∧ {tail: β}) ∨ LNil} ⟹ β}) ∨ LNil
 
 // The source pattern expects a strict list here, although initial stores a delayed stream.
 // A repeated input hits a match error in the source. Keep that pattern for the inference port.

@@ -183,8 +183,8 @@ fun kindOrder(k) = if k is
 
 /** Order black before white. */
 fun colourOrder(c) = if c is Black() then 1 else 2
-//│ @ctml-search calls=175 cuts=0
-//│ colourOrder: ∀α. α → (({α ≤ Black} ⟹ Int) ∧ ({α ≤ ¬Black} ⟹ Int))
+//│ @ctml-search calls=126 cuts=0
+//│ colourOrder: ⊤ → Int
 
 :fixme // FIXME: kindOrder has no inferred type.
 /** Compare pieces by colour and then by kind. */
@@ -294,8 +294,8 @@ fun negate(value) = if value then false else true
 
 /** Render the side's name. */
 fun showColour(c) = nofibStringToList(if c is Black() then "Black" else "White")
-//│ @ctml-search calls=667 cuts=0
-//│ showColour: ∀α. {α ≤ ¬({α ≤ Black} ⟹ ¬Black) ∨ ¬({α ≤ ¬Black} ⟹ Black)} ⟹ α → (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀β. {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β}))
+//│ @ctml-search calls=314 cuts=0
+//│ showColour: ⊤ → (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α}))
 
 :fixme // FIXME: Inference exhausts the solver budget.
 /** Find the piece on a square, preferring white if both lists contain it. */
@@ -677,11 +677,11 @@ fun moveDetailsFor(c, bd) =
 
 /** Recognize an empty line or one beginning with the two comment characters. */
 fun comment(s) = (s is LNil()) || listEq(take(2, s), nofibStringToList("--"))
-//│ @ctml-search calls=4057 cuts=8
-//│ comment: ∀α. {α ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ¬LNil} ⟹ LNil)) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X)} ⟹ α → Bool
+//│ @ctml-search calls=439 cuts=0
+//│ comment: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool
 
 comment(LCons("-", LNil())) as Bool
-//│ @ctml-search calls=2750 cuts=12
+//│ @ctml-search calls=118 cuts=0
 //│ Bool
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -802,7 +802,7 @@ fun search(task, bd, c, n) = if task is
       let mds = moveDetailsFor(c, bd)
       foldr_lz(solnOr, None(), mds)
     else raiseError("n <= 0")
-//│ @ctml-search calls=181 cuts=0
+//│ @ctml-search calls=137 cuts=0
 //│ ═══[TYPE ERROR] Variable 'foldr_lz' has no type.
 
 /** Produce one space per positive indentation column. */

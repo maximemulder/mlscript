@@ -4,37 +4,42 @@ import java.util.IdentityHashMap
 
 import hkmc2.ctml.core.context.*
 import hkmc2.ctml.core.structural.*
-import hkmc2.ctml.core.subtyping.exactComponents
+import hkmc2.ctml.core.subtyping.{carrierSubstitutionFits, exactComponents}
 import hkmc2.ctml.core.type_.impls.getVarPolarities.getVarPolarities
 import hkmc2.ctml.core.type_.impls.substitute.substitute
 import hkmc2.ctml.types.*
+
+/** The pre-fixed points shared by several lower guards are those of their union. */
+private def generator(scheme: Type): Option[(TypeVar, Type)] = scheme match
+  case TUniv(x, guarded) =>
+    val (body, guards) = guarded.getConstrainedComponents
+    if body != TVar(x) || guards.isEmpty then None
+    else
+      val lowers = guards.flatMap(_.boundOf(x, Direction.Super))
+      if lowers.size != guards.size then None
+      else Some((x, lowers.reduceLeft(TJointType(JointMode.Union, _, _))))
+  case _ => None
+
+/** One layer of a positive carrier D, including a rigid alias with equal bounds.
+ *  If F(D) ≤ D, monotonicity gives F(F(D)) ≤ F(D), so F(D) is itself a pre-fixed
+ *  point. Instantiating D there proves D ≤ F(D). */
+private[core] def positiveCarrierLayer(carrier: Type)(using SubContext): Option[Type] =
+  val definition = carrier match
+    case TVar(v) if v.isRigid && v.hasEqualBounds => v.lowerBound
+    case other => other
+  generator(definition).collect:
+    case (x, layer) if !layer.getVarPolarities(x).negative &&
+        carrierSubstitutionFits(List(layer), x, carrier) => layer.substitute(x, carrier)
 
 /** Check a structural value against a recursive carrier or its rigid alias. For C = ∀X.(F(X) ≤ X) ⇒ X
  *  with monotone F, F(C) ≤ C: every pre-fixed X contains C, hence F(C) ≤ F(X) ≤ X.
  *  This permits checking a list by following its concrete fields against one unfolding. */
 private[simplification] def fitsCarrier(source: Type, target: Type)(using ctx: SubContext): Boolean =
-  /** The pre-fixed points shared by several lower guards are those of their union. */
-  def generator(scheme: Type): Option[(TypeVar, Type)] = scheme match
-    case TUniv(x, guarded) =>
-      val (body, guards) = guarded.getConstrainedComponents
-      if body != TVar(x) || guards.isEmpty then None
-      else
-        val lowers = guards.flatMap(_.boundOf(x, Direction.Super))
-        if lowers.size != guards.size then None
-        else Some((x, lowers.reduceLeft(TJointType(JointMode.Union, _, _))))
-    case _ => None
-
   lazy val expansions = IdentityHashMap[Type, Option[Type]]()
 
   /** Reuse one unfolding for every tail of the same finite list. */
   def unfold(carrier: Type): Option[Type] =
-    expansions.computeIfAbsent(carrier, h =>
-      val definition = h match
-        case TVar(v) if v.isRigid && v.hasEqualBounds => v.lowerBound
-        case other => other
-      generator(definition).collect:
-        case (x, layer) if !layer.getVarPolarities(x).negative => layer.substitute(x, h)
-    )
+    expansions.computeIfAbsent(carrier, positiveCarrierLayer(_))
 
   // A projected interval may have both a carrier and structural observations as upper bounds.
   if !target.exactComponents(JointMode.Inter).exists:

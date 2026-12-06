@@ -105,14 +105,13 @@ fun new_y(x, y, q) = numAdd(numMul(numMul(2.0, x), y), q)
 //│ @ctml-search calls=79 cuts=0
 //│ new_y: Num → Num → Num → Num
 
-:fixme // FIXME: Inference exhausts the solver budget.
 /** Recursively check all leaves of the source tree. */
 fun finite(t) = if t is
   Leaf(c) then c == c
   NS(t1, t2) then finite(t1) && finite(t2)
   EW(t1, t2) then finite(t1) && finite(t2)
-//│ @ctml-search calls=20001 cuts=106
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=992 cuts=0
+//│ finite: (∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: α})) ∨ ((EW ∧ {l: α}) ∧ {r: α})} ⟹ α) → Bool
 
 /** Compute an escape colour using the source iteration limit and threshold. */
 fun check_radius(p, q, k, x, y) =
@@ -196,14 +195,28 @@ build_tree([0, 0], [1, 1]) as MandTree
 //│ @ctml-search calls=1279 cuts=0
 //│ MandTree
 
-:fixme // FIXME: finite has no inferred type.
 /** Check the tree built from the source rectangle. */
 fun testMandel2_nofib(n) = finite(build_tree([0, 0], [size, intDiv(size, 2)]))
-//│ @ctml-search calls=0 cuts=0
-//│ ═══[TYPE ERROR] Variable 'finite' has no type.
+//│ @ctml-search calls=1334 cuts=0
+//│ testMandel2_nofib: ⊤ → Bool
 
-:fixme // FIXME: testMandel2_nofib has no inferred type.
 /** Use the unused source argument. */
 fun main() = testMandel2_nofib(0)
-//│ @ctml-search calls=0 cuts=0
-//│ ═══[TYPE ERROR] Variable 'testMandel2_nofib' has no type.
+//│ @ctml-search calls=5 cuts=0
+//│ main: Unit → Bool
+
+main()
+//│ @ctml-search calls=5 cuts=0
+//│ Bool
+
+main() as Bool
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+
+:te
+main() as Int
+//│ @ctml-search calls=7 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
+//│ Typing error tree:
+//│   α ≤ Int
+//│     Bool ≤ Int

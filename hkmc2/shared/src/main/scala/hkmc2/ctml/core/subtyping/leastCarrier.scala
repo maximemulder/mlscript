@@ -197,7 +197,7 @@ private[subtyping] def carrierSyntaxFits(types: List[Type]): Boolean =
   carrierSize(types) <= carrierBudget
 
 /** Check a proposed substitution before materializing the type passed back to ordinary search. */
-private[subtyping] def carrierSubstitutionFits(bodies: List[Type], x: TypeVar, argument: Type): Boolean =
+private[core] def carrierSubstitutionFits(bodies: List[Type], x: TypeVar, argument: Type): Boolean =
   carrierSize(bodies, Some(x), carrierSize(List(argument))) <= carrierBudget
 
 /** Size after substituting a witness of the given size for free X. Stop once the budget is

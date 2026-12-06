@@ -1,0 +1,260 @@
+:ctml
+
+/** A vertical split. */
+data class NS(l, r)
+/** A horizontal split. */
+data class EW(l, r)
+/** A region of uniform colour. */
+data class Leaf(colour: Int)
+//│ @ctml-search calls=75 cuts=0
+//│ NS: ∀α, β. α → β → ((NS ∧ {l: α}) ∧ {r: β})
+//│ @ctml-search calls=75 cuts=0
+//│ EW: ∀γ, δ. γ → δ → ((EW ∧ {l: γ}) ∧ {r: δ})
+//│ @ctml-search calls=35 cuts=0
+//│ Leaf: ∀ε. {ε ≤ Int} ⟹ ε → (Leaf ∧ {colour: ε})
+
+/** Recursive region tree invariant for assertions. */
+type MandTree = [X restricts ((Leaf & {colour: Int}) | (NS & {l: X} & {r: X}) | (EW & {l: X} & {r: X}))] -> X
+//│ MandTree = ∀X. {X ≥ ((Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: X}) ∧ {r: X})) ∨ ((EW ∧ {l: X}) ∧ {r: X})} ⟹ X
+
+/** Check the Mandel2 consumer with one contract at all four recursive calls. */
+fun finite(t: MandTree): Bool = if t is
+  Leaf(c) then c == c
+  NS(t1, t2) then finite(t1) && finite(t2)
+  EW(t1, t2) then finite(t1) && finite(t2)
+//│ @ctml-search calls=413 cuts=0
+//│ finite: MandTree → Bool
+
+finite(NS(Leaf(0), EW(Leaf(1), Leaf(2)))) as Bool
+//│ @ctml-search calls=687 cuts=0
+//│ Bool
+
+:te
+finite(NS(Leaf(0), false))
+//│ @ctml-search calls=131 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment MandTree → Bool ≤ α → β.
+//│ Typing error tree:
+//│   MandTree → Bool ≤ α → β
+//│     α ≤ MandTree
+//│       (NS ∧ {l: γ}) ∧ {r: δ} ≤ MandTree
+//│         (NS ∧ {l: γ}) ∧ {r: δ} ≤ ∀X. {X ≥ ((Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: X}) ∧ {r: X})) ∨ ((EW ∧ {l: X}) ∧ {r: X})} ⟹ X
+//│           (NS ∧ {l: γ}) ∧ {r: δ} ≤ {ε ≥ ((Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: ε}) ∧ {r: ε})) ∨ ((EW ∧ {l: ε}) ∧ {r: ε})} ⟹ ε
+//│             (NS ∧ {l: γ}) ∧ {r: δ} ≤ ε
+//│               (NS ∧ {l: γ}) ∧ {r: δ} ≤ (Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: ε}) ∧ {r: ε})
+//│                 (NS ∧ {l: γ}) ∧ {r: δ} ≤ Leaf ∧ {colour: Int}
+//│                   (NS ∧ {l: γ}) ∧ {r: δ} ≤ Leaf
+//│                     NS ∧ {l: γ} ≤ Leaf
+//│                       NS ≤ Leaf
+//│                       {l: γ} ≤ Leaf
+//│                         γ ≤ ⊥
+//│                           ζ ≤ ⊥
+//│                             Leaf ∧ {colour: η} ≤ ⊥
+//│                               Leaf ≤ ⊥
+//│                               {colour: η} ≤ ⊥
+//│                                 η ≤ ⊥
+//│                                   Int ≤ ⊥
+//│                     {r: δ} ≤ Leaf
+//│                       δ ≤ ⊥
+//│                         Bool ≤ ⊥
+//│                 (NS ∧ {l: γ}) ∧ {r: δ} ≤ (NS ∧ {l: ε}) ∧ {r: ε}
+//│                   (NS ∧ {l: γ}) ∧ {r: δ} ≤ {r: ε}
+//│                     NS ∧ {l: γ} ≤ {r: ε}
+//│                       NS ≤ {r: ε}
+//│                       {l: γ} ≤ {r: ε}
+//│                         γ ≤ ⊥
+//│                           ζ ≤ ⊥
+//│                             Leaf ∧ {colour: η} ≤ ⊥
+//│                               Leaf ≤ ⊥
+//│                               {colour: η} ≤ ⊥
+//│                                 η ≤ ⊥
+//│                                   Int ≤ ⊥
+//│                     {r: δ} ≤ {r: ε}
+//│                       δ ≤ ε
+//│                         Bool ≤ ε
+//│                           Bool ≤ (Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: ε}) ∧ {r: ε})
+//│                             Bool ≤ Leaf ∧ {colour: Int}
+//│                               Bool ≤ Leaf
+//│                             Bool ≤ (NS ∧ {l: ε}) ∧ {r: ε}
+//│                               Bool ≤ NS ∧ {l: ε}
+//│                                 Bool ≤ NS
+//│                           Bool ≤ (EW ∧ {l: ε}) ∧ {r: ε}
+//│                             Bool ≤ EW ∧ {l: ε}
+//│                               Bool ≤ EW
+//│               (NS ∧ {l: γ}) ∧ {r: δ} ≤ (EW ∧ {l: ε}) ∧ {r: ε}
+//│                 (NS ∧ {l: γ}) ∧ {r: δ} ≤ EW ∧ {l: ε}
+//│                   (NS ∧ {l: γ}) ∧ {r: δ} ≤ EW
+//│                     NS ∧ {l: γ} ≤ EW
+//│                       NS ≤ EW
+//│                       {l: γ} ≤ EW
+//│                         γ ≤ ⊥
+//│                           ζ ≤ ⊥
+//│                             Leaf ∧ {colour: η} ≤ ⊥
+//│                               Leaf ≤ ⊥
+//│                               {colour: η} ≤ ⊥
+//│                                 η ≤ ⊥
+//│                                   Int ≤ ⊥
+//│                     {r: δ} ≤ EW
+//│                       δ ≤ ⊥
+//│                         Bool ≤ ⊥
+
+:te
+/** Violate the shared contract in the second recursive call. */
+fun wrongCall(t: MandTree): Bool = if t is
+  Leaf(c) then c == c
+  NS(t1, t2) then wrongCall(t1) && wrongCall(false)
+  EW(t1, t2) then wrongCall(t1) && wrongCall(t2)
+//│ @ctml-search calls=198 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment MandTree → Bool ≤ Bool → α.
+//│ Typing error tree:
+//│   MandTree → Bool ≤ Bool → α
+//│     Bool ≤ MandTree
+//│       Bool ≤ ∀X. {X ≥ ((Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: X}) ∧ {r: X})) ∨ ((EW ∧ {l: X}) ∧ {r: X})} ⟹ X
+//│         Bool ≤ {β ≥ ((Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: β}) ∧ {r: β})) ∨ ((EW ∧ {l: β}) ∧ {r: β})} ⟹ β
+//│           Bool ≤ β
+//│             Bool ≤ (Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: β}) ∧ {r: β})
+//│               Bool ≤ Leaf ∧ {colour: Int}
+//│                 Bool ≤ Leaf
+//│               Bool ≤ (NS ∧ {l: β}) ∧ {r: β}
+//│                 Bool ≤ NS ∧ {l: β}
+//│                   Bool ≤ NS
+//│             Bool ≤ (EW ∧ {l: β}) ∧ {r: β}
+//│               Bool ≤ EW ∧ {l: β}
+//│                 Bool ≤ EW
+
+:te
+/** Return an integer from the leaf case. */
+fun wrongResult(t: MandTree): Bool = if t is
+  Leaf(c) then c
+  NS(t1, t2) then wrongResult(t1) && wrongResult(t2)
+  EW(t1, t2) then wrongResult(t1) && wrongResult(t2)
+//│ @ctml-search calls=14 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool.
+//│ Typing error tree:
+//│   α ≤ Bool
+//│     Int ≤ Bool
+
+:te
+/** Leave one inhabited constructor uncovered. */
+fun missingEW(t: MandTree): Bool = if t is
+  Leaf(c) then c == c
+  NS(t1, t2) then missingEW(t1) && missingEW(t2)
+//│ @ctml-search calls=288 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (EW ∧ {l: MandTree}) ∧ {r: MandTree} ≤ (NS ∧ {l: ⊤}) ∧ {r: ⊤}.
+//│ Typing error tree:
+//│   (EW ∧ {l: MandTree}) ∧ {r: MandTree} ≤ (NS ∧ {l: ⊤}) ∧ {r: ⊤}
+//│     (EW ∧ {l: MandTree}) ∧ {r: MandTree} ≤ NS ∧ {l: ⊤}
+//│       (EW ∧ {l: MandTree}) ∧ {r: MandTree} ≤ NS
+//│         EW ∧ {l: MandTree} ≤ NS
+//│           EW ≤ NS
+//│           {l: MandTree} ≤ NS
+//│             MandTree ≤ ⊥
+//│               ∀X. {X ≥ ((Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: X}) ∧ {r: X})) ∨ ((EW ∧ {l: X}) ∧ {r: X})} ⟹ X ≤ ⊥
+//│                 {α ≥ ((Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: α}) ∧ {r: α})) ∨ ((EW ∧ {l: α}) ∧ {r: α})} ⟹ α ≤ ⊥
+//│                   α ≤ ⊥
+//│                     ((Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: α}) ∧ {r: α})) ∨ ((EW ∧ {l: α}) ∧ {r: α}) ≤ ⊥
+//│                       (Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: α}) ∧ {r: α}) ≤ ⊥
+//│                         Leaf ∧ {colour: Int} ≤ ⊥
+//│                           Leaf ≤ ⊥
+//│                           {colour: Int} ≤ ⊥
+//│                             Int ≤ ⊥
+//│         {r: MandTree} ≤ NS
+//│           MandTree ≤ ⊥
+//│             ∀X. {X ≥ ((Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: X}) ∧ {r: X})) ∨ ((EW ∧ {l: X}) ∧ {r: X})} ⟹ X ≤ ⊥
+//│               {β ≥ ((Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: β}) ∧ {r: β})) ∨ ((EW ∧ {l: β}) ∧ {r: β})} ⟹ β ≤ ⊥
+//│                 β ≤ ⊥
+//│                   ((Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: β}) ∧ {r: β})) ∨ ((EW ∧ {l: β}) ∧ {r: β}) ≤ ⊥
+//│                     (Leaf ∧ {colour: Int}) ∨ ((NS ∧ {l: β}) ∧ {r: β}) ≤ ⊥
+//│                       Leaf ∧ {colour: Int} ≤ ⊥
+//│                         Leaf ≤ ⊥
+//│                         {colour: Int} ≤ ⊥
+//│                           Int ≤ ⊥
+
+// Check a nested payload test whose two outcomes are both possible.
+data class LNil()
+data class LCons(head, tail)
+//│ @ctml-search calls=0 cuts=0
+//│ LNil: Unit → LNil
+//│ @ctml-search calls=75 cuts=0
+//│ LCons: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: β})
+
+type AnyList = [X restricts (LNil | (LCons & {head: Top} & {tail: X}))] -> X
+//│ AnyList = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X
+
+/** Add only the integer heads in a heterogeneous list. */
+fun sumInts(xs: AnyList): Int = if xs is
+  LNil() then 0
+  LCons(h, t) then
+    if h is Int then h + sumInts(t)
+    else sumInts(t)
+//│ @ctml-search calls=99 cuts=0
+//│ sumInts: AnyList → Int
+
+sumInts(LCons(false, LCons(1, LNil()))) as Int
+//│ @ctml-search calls=267 cuts=0
+//│ Int
+
+:te
+/** Use an integer operation after the integer pattern failed. */
+fun leaks(xs: AnyList): Int = if xs is
+  LNil() then 0
+  LCons(h, t) then
+    if h is Int then leaks(t)
+    else h + leaks(t)
+//│ @ctml-search calls=75 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → Int → Int ≤ (α ∧ ¬Int) → β.
+//│ Typing error tree:
+//│   Int → Int → Int ≤ (α ∧ ¬Int) → β
+//│     α ∧ ¬Int ≤ Int
+//│       α ≤ Int
+//│         ⊤ ≤ Int
+
+/** The two lower guards have the same carrier owner. Both tags are reachable. */
+type TwoTags = [X] -> ([Int <:< X] => ([Str <:< X] => X))
+val covered: TwoTags -> Bool = t => if t is
+  Int then true
+  Str then false
+//│ TwoTags = ∀X. {Int ≤ X, Str ≤ X} ⟹ X
+//│ @ctml-search calls=6 cuts=0
+//│ covered: TwoTags → Bool
+
+/** The upper guard excludes the purported leaf witness. */
+type Restricted = [X] -> ([Int <:< X] => ([X <:< Bot] => X))
+//│ Restricted = ∀X. {Int ≤ X, X ≤ ⊥} ⟹ X
+
+:te
+val extraUpper: Restricted -> Bool = t => if t is Int then true
+//│ @ctml-search calls=10 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Restricted ≤ Int.
+//│ Typing error tree:
+//│   Restricted ≤ Int
+//│     ∀X. {Int ≤ X, X ≤ ⊥} ⟹ X ≤ Int
+//│       {Int ≤ α, α ≤ ⊥} ⟹ α ≤ Int
+//│         {α ≤ ⊥} ⟹ α ≤ Int
+//│           α ≤ ⊥
+//│             Int ≤ ⊥
+
+/** A negative layer cannot justify exposing its one-step image. */
+type Negative = [X restricts ~X] -> X
+//│ Negative = ∀X. {X ≥ ¬X} ⟹ X
+
+:te
+val negativeLayer: Negative -> Bool = t => if t is Int then true
+//│ @ctml-search calls=9 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Negative ≤ Int.
+//│ Typing error tree:
+//│   Negative ≤ Int
+//│     ∀X. {X ≥ ¬X} ⟹ X ≤ Int
+//│       {α ≥ ¬α} ⟹ α ≤ Int
+//│         α ≤ Int
+//│           ⊤ ≤ Int
+
+:te
+/** Refining the input of the inner lambda leaves the captured argument at Top. */
+val captured: Top -> TwoTags -> Int = other => t => if t is
+  Int then other + 1
+  Str then 0
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → Int → Int ≤ ⊤ → α.
+//│ Typing error tree:
+//│   Int → Int → Int ≤ ⊤ → α
+//│     ⊤ ≤ Int

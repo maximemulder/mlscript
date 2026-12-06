@@ -6,13 +6,12 @@
 // Pieces and evaluations use constructor tags. Branch's structural fields carry the
 // payload and children, including the change from board payloads to evaluations.
 
-:fixme // FIXME: Inference exhausts the solver budget.
 /** Test the conjunction of a list of Boolean values. */
 fun andd(ls) = if ls is
   LNil() then true
   LCons(b, bs) then b && andd(bs)
-//│ @ctml-search calls=20001 cuts=0
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=343 cuts=0
+//│ andd: (∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Bool}) ∧ {tail: α})} ⟹ α) → Bool
 
 /** The first player's piece. */
 data class X()
@@ -272,11 +271,11 @@ fun placePiece(p, board, pos) =
 //│ @ctml-search calls=20001 cuts=4
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:fixme // FIXME: andd has no inferred type.
+:fixme // FIXME: eqPiece has no inferred type.
 /** Test whether every square on the board is occupied. */
 fun fullBoard(b) = andd(map(x => if eqPiece(x, Empty()) then false else true, concat(b)))
-//│ @ctml-search calls=0 cuts=0
-//│ ═══[TYPE ERROR] Variable 'andd' has no type.
+//│ @ctml-search calls=29 cuts=0
+//│ ═══[TYPE ERROR] Variable 'eqPiece' has no type.
 
 :fixme // FIXME: placePiece has no inferred type.
 /** Generate the legal boards in row-major order. */
@@ -464,7 +463,7 @@ fun min_(e1, e2) = if
 fun mise(f, g, t) = if t is
   Branch(a, LNil()) then a
   Branch(_, l) then foldr(f, g(OWin(), XWin()), map(x => mise(g, f, x), l))
-//│ @ctml-search calls=85406 cuts=655
+//│ @ctml-search calls=85978 cuts=655
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: a repeated flexible goal has no matching bound
 
 /** A leaf has the same evaluation type as its payload. */

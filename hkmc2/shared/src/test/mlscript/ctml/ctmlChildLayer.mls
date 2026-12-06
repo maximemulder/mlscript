@@ -1,0 +1,259 @@
+:ctml
+
+data class Leaf(colour: Int)
+data class NS(l, r)
+data class EW(l, r)
+//│ @ctml-search calls=35 cuts=0
+//│ Leaf: ∀α. {α ≤ Int} ⟹ α → (Leaf ∧ {colour: α})
+//│ @ctml-search calls=75 cuts=0
+//│ NS: ∀β, γ. β → γ → ((NS ∧ {l: β}) ∧ {r: γ})
+//│ @ctml-search calls=75 cuts=0
+//│ EW: ∀δ, ε. δ → ε → ((EW ∧ {l: δ}) ∧ {r: ε})
+
+type Child
+type Ans
+
+declare fun recur: Child -> Ans
+declare fun pred: Child -> Bool
+//│ recur: Child → Ans
+//│ pred: Child → Bool
+
+/** Infer one layer while the recursive domain is abstract. */
+fun leaf(t) = if t is Leaf(c) then c == c
+//│ @ctml-search calls=71 cuts=0
+//│ leaf: ({colour: ⊤} ∧ Leaf) → Bool
+
+fun node(t) = if t is NS(l, r) then pred(l) && pred(r)
+//│ @ctml-search calls=257 cuts=0
+//│ node: (({r: Child} ∧ {l: Child}) ∧ NS) → Bool
+
+fun leftOnly(t) = if t is NS(l, r) then recur(l)
+//│ @ctml-search calls=218 cuts=0
+//│ leftOnly: (({r: ⊤} ∧ {l: Child}) ∧ NS) → Ans
+
+
+/** Ordinary open-recursion inference on the entire match keeps guards relating input and result. */
+fun joined(t) = if t is
+  Leaf(c) then c == c
+  NS(l, r) then pred(l) && pred(r)
+  EW(l, r) then pred(l) && pred(r)
+//│ @ctml-search calls=3396 cuts=38
+//│ joined: ∀α, β. {β ≥ ({α ≤ Leaf ∧ {colour: ⊤}} ⟹ Bool) ∧ ({α ≤ (({l: Child} ∧ {r: Child}) ∧ NS) ∨ (({l: Child} ∧ {r: Child}) ∧ EW)} ⟹ ({α ≤ ({l: Child} ∧ {r: Child}) ∧ NS} ⟹ Bool) ∧ ({α ≤ ({l: Child} ∧ {r: Child}) ∧ EW} ⟹ Bool)), α ≤ (Leaf ∧ {colour: ⊤}) ∨ ¬({β ≥ ({α ≤ ({l: Child} ∧ {r: Child}) ∧ NS} ⟹ Bool) ∧ ({α ≤ ({l: Child} ∧ {r: Child}) ∧ EW} ⟹ Bool)} ⟹ ¬((({l: Child} ∧ {r: Child}) ∧ NS) ∨ (({l: Child} ∧ {r: Child}) ∧ EW)))} ⟹ α → β
+
+/** All four projected children feed the same recursive parameter. */
+fun finite(t) = if t is
+  Leaf(c) then c == c
+  NS(l, r) then finite(l) && finite(r)
+  EW(l, r) then finite(l) && finite(r)
+//│ @ctml-search calls=992 cuts=0
+//│ finite: (∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: α})) ∨ ((EW ∧ {l: α}) ∧ {r: α})} ⟹ α) → Bool
+
+finite(NS(EW(Leaf(0), Leaf(1)), Leaf(2))) as Bool
+//│ @ctml-search calls=722 cuts=0
+//│ Bool
+
+:te
+finite(NS(Leaf(1), false))
+//│ @ctml-search calls=128 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: α})) ∨ ((EW ∧ {l: α}) ∧ {r: α})} ⟹ α) → Bool ≤ β → γ.
+//│ Typing error tree:
+//│   (∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: α})) ∨ ((EW ∧ {l: α}) ∧ {r: α})} ⟹ α) → Bool ≤ β → γ
+//│     β ≤ ∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: α})) ∨ ((EW ∧ {l: α}) ∧ {r: α})} ⟹ α
+//│       (NS ∧ {l: δ}) ∧ {r: ε} ≤ ∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: α})) ∨ ((EW ∧ {l: α}) ∧ {r: α})} ⟹ α
+//│         (NS ∧ {l: δ}) ∧ {r: ε} ≤ {ζ ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: ζ}) ∧ {r: ζ})) ∨ ((EW ∧ {l: ζ}) ∧ {r: ζ})} ⟹ ζ
+//│           (NS ∧ {l: δ}) ∧ {r: ε} ≤ ζ
+//│             (NS ∧ {l: δ}) ∧ {r: ε} ≤ (Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: ζ}) ∧ {r: ζ})
+//│               (NS ∧ {l: δ}) ∧ {r: ε} ≤ Leaf ∧ {colour: ⊤}
+//│                 (NS ∧ {l: δ}) ∧ {r: ε} ≤ Leaf
+//│                   NS ∧ {l: δ} ≤ Leaf
+//│                     NS ≤ Leaf
+//│                     {l: δ} ≤ Leaf
+//│                       δ ≤ ⊥
+//│                         η ≤ ⊥
+//│                           Leaf ∧ {colour: θ} ≤ ⊥
+//│                             Leaf ≤ ⊥
+//│                             {colour: θ} ≤ ⊥
+//│                               θ ≤ ⊥
+//│                                 Int ≤ ⊥
+//│                   {r: ε} ≤ Leaf
+//│                     ε ≤ ⊥
+//│                       Bool ≤ ⊥
+//│               (NS ∧ {l: δ}) ∧ {r: ε} ≤ (NS ∧ {l: ζ}) ∧ {r: ζ}
+//│                 (NS ∧ {l: δ}) ∧ {r: ε} ≤ {r: ζ}
+//│                   NS ∧ {l: δ} ≤ {r: ζ}
+//│                     NS ≤ {r: ζ}
+//│                     {l: δ} ≤ {r: ζ}
+//│                       δ ≤ ⊥
+//│                         η ≤ ⊥
+//│                           Leaf ∧ {colour: θ} ≤ ⊥
+//│                             Leaf ≤ ⊥
+//│                             {colour: θ} ≤ ⊥
+//│                               θ ≤ ⊥
+//│                                 Int ≤ ⊥
+//│                   {r: ε} ≤ {r: ζ}
+//│                     ε ≤ ζ
+//│                       Bool ≤ ζ
+//│                         Bool ≤ (Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: ζ}) ∧ {r: ζ})
+//│                           Bool ≤ Leaf ∧ {colour: ⊤}
+//│                             Bool ≤ Leaf
+//│                           Bool ≤ (NS ∧ {l: ζ}) ∧ {r: ζ}
+//│                             Bool ≤ NS ∧ {l: ζ}
+//│                               Bool ≤ NS
+//│                         Bool ≤ (EW ∧ {l: ζ}) ∧ {r: ζ}
+//│                           Bool ≤ EW ∧ {l: ζ}
+//│                             Bool ≤ EW
+//│             (NS ∧ {l: δ}) ∧ {r: ε} ≤ (EW ∧ {l: ζ}) ∧ {r: ζ}
+//│               (NS ∧ {l: δ}) ∧ {r: ε} ≤ EW ∧ {l: ζ}
+//│                 (NS ∧ {l: δ}) ∧ {r: ε} ≤ EW
+//│                   NS ∧ {l: δ} ≤ EW
+//│                     NS ≤ EW
+//│                     {l: δ} ≤ EW
+//│                       δ ≤ ⊥
+//│                         η ≤ ⊥
+//│                           Leaf ∧ {colour: θ} ≤ ⊥
+//│                             Leaf ≤ ⊥
+//│                             {colour: θ} ≤ ⊥
+//│                               θ ≤ ⊥
+//│                                 Int ≤ ⊥
+//│                   {r: ε} ≤ EW
+//│                     ε ≤ ⊥
+//│                       Bool ≤ ⊥
+
+/** Each constructor has one recursive child and one integer, in opposite positions. */
+fun routed(t) = if t is
+  Leaf(c) then c == c
+  NS(l, r) then routed(l) && (r + 1 == 0)
+  EW(l, r) then (l + 1 == 0) && routed(r)
+//│ @ctml-search calls=988 cuts=0
+//│ routed: (∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: Int})) ∨ ((EW ∧ {l: Int}) ∧ {r: α})} ⟹ α) → Bool
+
+routed(NS(EW(1, Leaf(0)), 1)) as Bool
+//│ @ctml-search calls=476 cuts=0
+//│ Bool
+
+:te
+routed(EW(Leaf(0), 1))
+//│ @ctml-search calls=106 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: Int})) ∨ ((EW ∧ {l: Int}) ∧ {r: α})} ⟹ α) → Bool ≤ β → γ.
+//│ Typing error tree:
+//│   (∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: Int})) ∨ ((EW ∧ {l: Int}) ∧ {r: α})} ⟹ α) → Bool ≤ β → γ
+//│     β ≤ ∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: Int})) ∨ ((EW ∧ {l: Int}) ∧ {r: α})} ⟹ α
+//│       (EW ∧ {l: δ}) ∧ {r: ε} ≤ ∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: Int})) ∨ ((EW ∧ {l: Int}) ∧ {r: α})} ⟹ α
+//│         (EW ∧ {l: δ}) ∧ {r: ε} ≤ {ζ ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: ζ}) ∧ {r: Int})) ∨ ((EW ∧ {l: Int}) ∧ {r: ζ})} ⟹ ζ
+//│           (EW ∧ {l: δ}) ∧ {r: ε} ≤ ζ
+//│             (EW ∧ {l: δ}) ∧ {r: ε} ≤ (Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: ζ}) ∧ {r: Int})
+//│               (EW ∧ {l: δ}) ∧ {r: ε} ≤ Leaf ∧ {colour: ⊤}
+//│                 (EW ∧ {l: δ}) ∧ {r: ε} ≤ Leaf
+//│                   EW ∧ {l: δ} ≤ Leaf
+//│                     EW ≤ Leaf
+//│                     {l: δ} ≤ Leaf
+//│                       δ ≤ ⊥
+//│                         η ≤ ⊥
+//│                           Leaf ∧ {colour: θ} ≤ ⊥
+//│                             Leaf ≤ ⊥
+//│                             {colour: θ} ≤ ⊥
+//│                               θ ≤ ⊥
+//│                                 Int ≤ ⊥
+//│                   {r: ε} ≤ Leaf
+//│                     ε ≤ ⊥
+//│                       Int ≤ ⊥
+//│               (EW ∧ {l: δ}) ∧ {r: ε} ≤ (NS ∧ {l: ζ}) ∧ {r: Int}
+//│                 (EW ∧ {l: δ}) ∧ {r: ε} ≤ NS ∧ {l: ζ}
+//│                   (EW ∧ {l: δ}) ∧ {r: ε} ≤ NS
+//│                     EW ∧ {l: δ} ≤ NS
+//│                       EW ≤ NS
+//│                       {l: δ} ≤ NS
+//│                         δ ≤ ⊥
+//│                           η ≤ ⊥
+//│                             Leaf ∧ {colour: θ} ≤ ⊥
+//│                               Leaf ≤ ⊥
+//│                               {colour: θ} ≤ ⊥
+//│                                 θ ≤ ⊥
+//│                                   Int ≤ ⊥
+//│                     {r: ε} ≤ NS
+//│                       ε ≤ ⊥
+//│                         Int ≤ ⊥
+//│             (EW ∧ {l: δ}) ∧ {r: ε} ≤ (EW ∧ {l: Int}) ∧ {r: ζ}
+//│               (EW ∧ {l: δ}) ∧ {r: ε} ≤ EW ∧ {l: Int}
+//│                 (EW ∧ {l: δ}) ∧ {r: ε} ≤ {l: Int}
+//│                   EW ∧ {l: δ} ≤ {l: Int}
+//│                     EW ≤ {l: Int}
+//│                     {l: δ} ≤ {l: Int}
+//│                       δ ≤ Int
+//│                         η ≤ Int
+//│                           Leaf ∧ {colour: θ} ≤ Int
+//│                             Leaf ≤ Int
+//│                             {colour: θ} ≤ Int
+//│                               θ ≤ ⊥
+//│                                 Int ≤ ⊥
+//│                   {r: ε} ≤ {l: Int}
+//│                     ε ≤ ⊥
+//│                       Int ≤ ⊥
+
+:te
+routed(NS(1, Leaf(0)))
+//│ @ctml-search calls=110 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: Int})) ∨ ((EW ∧ {l: Int}) ∧ {r: α})} ⟹ α) → Bool ≤ β → γ.
+//│ Typing error tree:
+//│   (∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: Int})) ∨ ((EW ∧ {l: Int}) ∧ {r: α})} ⟹ α) → Bool ≤ β → γ
+//│     β ≤ ∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: Int})) ∨ ((EW ∧ {l: Int}) ∧ {r: α})} ⟹ α
+//│       (NS ∧ {l: δ}) ∧ {r: ε} ≤ ∀α. {α ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: α}) ∧ {r: Int})) ∨ ((EW ∧ {l: Int}) ∧ {r: α})} ⟹ α
+//│         (NS ∧ {l: δ}) ∧ {r: ε} ≤ {ζ ≥ ((Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: ζ}) ∧ {r: Int})) ∨ ((EW ∧ {l: Int}) ∧ {r: ζ})} ⟹ ζ
+//│           (NS ∧ {l: δ}) ∧ {r: ε} ≤ ζ
+//│             (NS ∧ {l: δ}) ∧ {r: ε} ≤ (Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: ζ}) ∧ {r: Int})
+//│               (NS ∧ {l: δ}) ∧ {r: ε} ≤ Leaf ∧ {colour: ⊤}
+//│                 (NS ∧ {l: δ}) ∧ {r: ε} ≤ Leaf
+//│                   NS ∧ {l: δ} ≤ Leaf
+//│                     NS ≤ Leaf
+//│                     {l: δ} ≤ Leaf
+//│                       δ ≤ ⊥
+//│                         Int ≤ ⊥
+//│                   {r: ε} ≤ Leaf
+//│                     ε ≤ ⊥
+//│                       η ≤ ⊥
+//│                         Leaf ∧ {colour: θ} ≤ ⊥
+//│                           Leaf ≤ ⊥
+//│                           {colour: θ} ≤ ⊥
+//│                             θ ≤ ⊥
+//│                               Int ≤ ⊥
+//│               (NS ∧ {l: δ}) ∧ {r: ε} ≤ (NS ∧ {l: ζ}) ∧ {r: Int}
+//│                 (NS ∧ {l: δ}) ∧ {r: ε} ≤ NS ∧ {l: ζ}
+//│                   (NS ∧ {l: δ}) ∧ {r: ε} ≤ {l: ζ}
+//│                     NS ∧ {l: δ} ≤ {l: ζ}
+//│                       NS ≤ {l: ζ}
+//│                       {l: δ} ≤ {l: ζ}
+//│                         δ ≤ ζ
+//│                           Int ≤ ζ
+//│                             Int ≤ (Leaf ∧ {colour: ⊤}) ∨ ((NS ∧ {l: ζ}) ∧ {r: Int})
+//│                               Int ≤ Leaf ∧ {colour: ⊤}
+//│                                 Int ≤ Leaf
+//│                               Int ≤ (NS ∧ {l: ζ}) ∧ {r: Int}
+//│                                 Int ≤ NS ∧ {l: ζ}
+//│                                   Int ≤ NS
+//│                             Int ≤ (EW ∧ {l: Int}) ∧ {r: ζ}
+//│                               Int ≤ EW ∧ {l: Int}
+//│                                 Int ≤ EW
+//│                     {r: ε} ≤ {l: ζ}
+//│                       ε ≤ ⊥
+//│                         η ≤ ⊥
+//│                           Leaf ∧ {colour: θ} ≤ ⊥
+//│                             Leaf ≤ ⊥
+//│                             {colour: θ} ≤ ⊥
+//│                               θ ≤ ⊥
+//│                                 Int ≤ ⊥
+//│             (NS ∧ {l: δ}) ∧ {r: ε} ≤ (EW ∧ {l: Int}) ∧ {r: ζ}
+//│               (NS ∧ {l: δ}) ∧ {r: ε} ≤ EW ∧ {l: Int}
+//│                 (NS ∧ {l: δ}) ∧ {r: ε} ≤ EW
+//│                   NS ∧ {l: δ} ≤ EW
+//│                     NS ≤ EW
+//│                     {l: δ} ≤ EW
+//│                       δ ≤ ⊥
+//│                         Int ≤ ⊥
+//│                   {r: ε} ≤ EW
+//│                     ε ≤ ⊥
+//│                       η ≤ ⊥
+//│                         Leaf ∧ {colour: θ} ≤ ⊥
+//│                           Leaf ≤ ⊥
+//│                           {colour: θ} ≤ ⊥
+//│                             θ ≤ ⊥
+//│                               Int ≤ ⊥

@@ -24,6 +24,13 @@ def parseBinding(stmt: Statement)(using Scope): (TermVar, Expr) =
   val result = if expr.freeVars(variable) then
     if !expr.isFunction then
       throw ParseError(stmt, Some("Recursive bindings require a function initializer."))
-    EApp(EVar(TermVar("fix", None)), ELam(Some(LambdaParam(variable, None)), expr))
+    val fix = EVar(TermVar("fix", None))
+    val self = Some(LambdaParam(variable, None))
+    expr match
+      case ELam(Some(LambdaParam(arg, Some(domain))), EAscr(body, result)) =>
+        val contract = TLam(domain, result)
+        val step = ELam(self, ELam(Some(LambdaParam(arg, None)), body))
+        EApp(ETypeApp(fix, List(contract)), EAscr(step, TLam(contract, contract)))
+      case _ => EApp(fix, ELam(self, expr))
   else expr
   (variable, result)

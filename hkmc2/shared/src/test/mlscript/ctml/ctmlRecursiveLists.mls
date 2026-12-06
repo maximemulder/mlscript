@@ -232,61 +232,11 @@ val scanl = fix[ScanAB]((self: ScanAB) =>
 //│ scanl: ScanAB
 
 // The compact recursive spelling needs the list invariant while checking its pattern branches.
-:ctml-budget 600000
-:fixme // FIXME: Recursive signature inference does not recover the required list invariant.
 fun inferredLength(xs: IntList): Int = if xs is
   LNil() then 0
   LCons(_, tail) then 1 + inferredLength(tail)
-//│ @ctml-search calls=32611 cuts=18
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ. {({β ≤ LNil} ⟹ Int) ∧ ({δ ≤ γ → Int, β ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ Int) ≤ Int, δ ≤ (¬({α ≤ LNil, β ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}, β ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(γ → Int))) ∧ (¬({β ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ {tail: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ ¬(γ → Int))), β ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ γ → Int, α ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: γ} ∧ LCons) ∧ {head: ⊤}))) ∧ (LNil ∨ ¬({δ ≤ γ → Int} ⟹ ¬({tail: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), α ≤ (¬({β ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ γ → Int, β ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: γ} ∧ LCons) ∧ {head: ⊤}))) ∧ IntList ∧ (LNil ∨ ¬({δ ≤ γ → Int} ⟹ ¬({tail: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), β ≥ α} ⟹ α → Int ≤ IntList → ⊤.
-//│ Typing error tree:
-//│   ∀α, β, γ. {({β ≤ LNil} ⟹ Int) ∧ ({δ ≤ γ → Int, β ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ Int) ≤ Int, δ ≤ (¬({α ≤ LNil, β ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}, β ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(γ → Int))) ∧ (¬({β ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ {tail: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ ¬(γ → Int))), β ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ γ → Int, α ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: γ} ∧ LCons) ∧ {head: ⊤}))) ∧ (LNil ∨ ¬({δ ≤ γ → Int} ⟹ ¬({tail: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), α ≤ (¬({β ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ γ → Int, β ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: γ} ∧ LCons) ∧ {head: ⊤}))) ∧ IntList ∧ (LNil ∨ ¬({δ ≤ γ → Int} ⟹ ¬({tail: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), β ≥ α} ⟹ α → Int ≤ IntList → ⊤
-//│     ∀α, β, γ. {({β ≤ LNil} ⟹ Int) ∧ ({δ ≤ γ → Int, β ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ Int) ≤ Int, δ ≤ (¬({α ≤ LNil, β ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}, β ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(γ → Int))) ∧ (¬({β ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ {tail: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ ¬(γ → Int))), β ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ γ → Int, α ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: γ} ∧ LCons) ∧ {head: ⊤}))) ∧ (LNil ∨ ¬({δ ≤ γ → Int} ⟹ ¬({tail: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), α ≤ (¬({β ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ γ → Int, β ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: γ} ∧ LCons) ∧ {head: ⊤}))) ∧ IntList ∧ (LNil ∨ ¬({δ ≤ γ → Int} ⟹ ¬({tail: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), β ≥ α} ⟹ α → Int ≤ (IntList ∧ ¬LNil) → ⊤
-//│       ∀α, β, γ. {({β ≤ LNil} ⟹ Int) ∧ ({δ ≤ γ → Int, β ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ Int) ≤ Int, δ ≤ (¬({α ≤ LNil, β ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}, β ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(γ → Int))) ∧ (¬({β ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ {tail: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ ¬(γ → Int))), β ≤ (¬({α ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ γ → Int, α ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: γ} ∧ LCons) ∧ {head: ⊤}))) ∧ (LNil ∨ ¬({δ ≤ γ → Int} ⟹ ¬({tail: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), α ≤ (¬({β ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ γ → Int, β ≤ ({tail: γ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: γ} ∧ LCons) ∧ {head: ⊤}))) ∧ IntList ∧ (LNil ∨ ¬({δ ≤ γ → Int} ⟹ ¬({tail: γ} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), β ≥ α} ⟹ α → Int ≤ ((IntList ∧ ¬LNil) ∧ LCons) → ⊤
-//│         {({ζ ≤ LNil} ⟹ Int) ∧ ({δ ≤ η → Int, ζ ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ Int) ≤ Int, δ ≤ (¬({ε ≤ LNil, ζ ≤ LNil} ⟹ ⊥) ∨ ¬({ε ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}, ζ ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(η → Int))) ∧ (¬({ζ ≤ LNil} ⟹ ⊥) ∨ ¬({ζ ≤ {tail: η} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ ¬(η → Int))), ζ ≤ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ η → Int, ε ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: η} ∧ LCons) ∧ {head: ⊤}))) ∧ (LNil ∨ ¬({δ ≤ η → Int} ⟹ ¬({tail: η} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), ε ≤ (¬({ζ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ η → Int, ζ ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: η} ∧ LCons) ∧ {head: ⊤}))) ∧ IntList ∧ (LNil ∨ ¬({δ ≤ η → Int} ⟹ ¬({tail: η} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), ζ ≥ ε} ⟹ ε → Int ≤ ((IntList ∧ ¬LNil) ∧ LCons) → ⊤
-//│           {δ ≤ (¬({ε ≤ LNil, ζ ≤ LNil} ⟹ ⊥) ∨ ¬({ε ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}, ζ ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(η → Int))) ∧ (¬({ζ ≤ LNil} ⟹ ⊥) ∨ ¬({ζ ≤ {tail: η} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil} ⟹ ¬(η → Int))), ζ ≤ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ η → Int, ε ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: η} ∧ LCons) ∧ {head: ⊤}))) ∧ (LNil ∨ ¬({δ ≤ η → Int} ⟹ ¬({tail: η} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), ε ≤ (¬({ζ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ η → Int, ζ ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: η} ∧ LCons) ∧ {head: ⊤}))) ∧ IntList ∧ (LNil ∨ ¬({δ ≤ η → Int} ⟹ ¬({tail: η} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), ζ ≥ ε} ⟹ ε → Int ≤ ((IntList ∧ ¬LNil) ∧ LCons) → ⊤
-//│             {ζ ≤ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ η → Int, ε ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: η} ∧ LCons) ∧ {head: ⊤}))) ∧ (LNil ∨ ¬({δ ≤ η → Int} ⟹ ¬({tail: η} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), ε ≤ (¬({ζ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ η → Int, ζ ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: η} ∧ LCons) ∧ {head: ⊤}))) ∧ IntList ∧ (LNil ∨ ¬({δ ≤ η → Int} ⟹ ¬({tail: η} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), ζ ≥ ε} ⟹ ε → Int ≤ ((IntList ∧ ¬LNil) ∧ LCons) → ⊤
-//│               {ε ≤ (¬({ζ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ η → Int, ζ ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: η} ∧ LCons) ∧ {head: ⊤}))) ∧ IntList ∧ (LNil ∨ ¬({δ ≤ η → Int} ⟹ ¬({tail: η} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil))), ζ ≥ ε} ⟹ ε → Int ≤ ((IntList ∧ ¬LNil) ∧ LCons) → ⊤
-//│                 ε ≤ (¬({ζ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ η → Int, ζ ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: η} ∧ LCons) ∧ {head: ⊤}))) ∧ IntList ∧ (LNil ∨ ¬({δ ≤ η → Int} ⟹ ¬({tail: η} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil)))
-//│                   (IntList ∧ ¬LNil) ∧ LCons ≤ (¬({ζ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ η → Int, ζ ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: η} ∧ LCons) ∧ {head: ⊤}))) ∧ IntList ∧ (LNil ∨ ¬({δ ≤ η → Int} ⟹ ¬({tail: η} ∧ ((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}) ∧ ¬LNil)))
-//│                     (IntList ∧ ¬LNil) ∧ LCons ≤ ¬({ζ ≤ LNil} ⟹ ¬LNil) ∨ ¬({δ ≤ η → Int, ζ ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: η} ∧ LCons) ∧ {head: ⊤}))
-//│                       (IntList ∧ ¬LNil) ∧ LCons ≤ ¬({ζ ≤ LNil} ⟹ ¬LNil)
-//│                         ζ ≤ LNil
-//│                           ε ≤ LNil
-//│                             (IntList ∧ ¬LNil) ∧ LCons ≤ LNil
-//│                               IntList ∧ ¬LNil ≤ LNil
-//│                                 IntList ≤ LNil
-//│                                   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ LNil
-//│                                     {θ ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: θ})} ⟹ θ ≤ LNil
-//│                                       θ ≤ LNil
-//│                                         LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: θ}) ≤ LNil
-//│                                           (LCons ∧ {head: Int}) ∧ {tail: θ} ≤ LNil
-//│                                             LCons ∧ {head: Int} ≤ LNil
-//│                                               LCons ≤ LNil
-//│                                               {head: Int} ≤ LNil
-//│                                                 Int ≤ ⊥
-//│                                             {tail: θ} ≤ LNil
-//│                                               θ ≤ ⊥
-//│                                                 LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: θ}) ≤ ⊥
-//│                                                   LNil ≤ ⊥
-//│                                 ¬LNil ≤ LNil
-//│                               LCons ≤ LNil
-//│                       (IntList ∧ ¬LNil) ∧ LCons ≤ ¬({δ ≤ η → Int, ζ ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: η} ∧ LCons) ∧ {head: ⊤}))
-//│                         (IntList ∧ ¬LNil) ∧ LCons ≤ ¬({ζ ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(({tail: η} ∧ LCons) ∧ {head: ⊤}))
-//│                           ζ ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}
-//│                             ε ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}
-//│                               (IntList ∧ ¬LNil) ∧ LCons ≤ ({tail: η} ∧ LCons) ∧ {head: ⊤}
-//│                                 (IntList ∧ ¬LNil) ∧ LCons ≤ {tail: η} ∧ LCons
-//│                                   (IntList ∧ ¬LNil) ∧ LCons ≤ {tail: η}
-//│                                     IntList ∧ ¬LNil ≤ {tail: η}
-//│                                       IntList ≤ {tail: η}
-//│                                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ {tail: η}
-//│                                           {ι ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ι})} ⟹ ι ≤ {tail: η}
-//│                                             ι ≤ {tail: η}
-//│                                               LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ι}) ≤ {tail: η}
-//│                                                 LNil ≤ {tail: η}
-//│                                       ¬LNil ≤ {tail: η}
-//│                                     LCons ≤ {tail: η}
+//│ @ctml-search calls=72 cuts=0
+//│ inferredLength: IntList → Int
 
 // FIXME: Inferring this recursive producer with a result ascription exceeds 30 seconds.
 // fun inferredRange(a: Int, b: Int): IntList =

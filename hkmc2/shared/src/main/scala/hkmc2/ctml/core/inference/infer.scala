@@ -112,6 +112,9 @@ def inferImpl(expr: Expr)(using ctx: TypeContext): (Type, SubClauses) =
 
     // Lambda application.
     case app: EApp =>
+      inferChildContract(app) match
+        case Some(done) => return done
+        case None => ()
       val (lamType, lamClauses) = inferCallee(app.lam)
       val (argType, argClauses) = inferSeq(app.arg, lamClauses)
       val retDecl = ctx.sub.declInferVar()
@@ -130,6 +133,9 @@ def inferImpl(expr: Expr)(using ctx: TypeContext): (Type, SubClauses) =
       (body, outs)
 
     // Type ascription.
+    case EAscr(lam: ELam, expected: TLam) =>
+      (expected, checkExpected(lam, expected))
+
     case ascr: EAscr =>
       val (inferType, inferClauses) = infer(ascr.expr)
       val constrainClauses = typingSubtypeSeq(inferType, ascr.type_, inferClauses)

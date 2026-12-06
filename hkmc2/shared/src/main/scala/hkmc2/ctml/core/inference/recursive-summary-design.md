@@ -1,9 +1,10 @@
 # Recursive summaries with local branch refinement
 
 For the agreed general solver direction, see the
-[provenance investigation and handoff](../subtyping/provenance-design.md). This document describes
-the recursive-summary option; its implementation is on `backup/fix-recursion-1`. It remains a
-comparison and potential invariant-synthesis layer, rather than the selected general cycle policy.
+[provenance investigation and handoff](../subtyping/provenance-design.md). The original proposal and its controls
+are recorded below and on `backup/fix-recursion-1`. The
+[implemented checker](#checking-a-recursive-consumer-against-a-contract) and
+[domain inference](#discovering-the-contract) describe the current behavior.
 
 ## Recommendation
 
@@ -16,11 +17,6 @@ Start with regular structural recursion over immutable tagged records. Generate 
 finite structural templates, encode positive recursive data shapes with the existing constrained
 encoding, and check candidates before accepting them. Do not initially replace general subtyping
 with an abstract interpreter or globally approximate context joins.
-
-This report proposes a design for review. No inference or subtyping implementation is changed.
-Automatic candidate synthesis, its soundness argument, and performance on unannotated `map` remain
-work to do. The supplied-invariant controls demonstrate parts of the validation route, not an
-implemented inference solution.
 
 ## Evidence and comparison with FCCTI+
 
@@ -132,7 +128,7 @@ its template grammar: source constructor alternatives and field slots, scalar/pa
 and references to existing slots, with canonical unions/intersections. Unsupported higher-order
 recursive shapes should yield no candidate, not initiate unbounded template unfolding.
 
-### Validation
+### Validation of the original proposal
 
 Given a candidate `H`, check the original body with `self : H`, proving the generator has type
 `H -> H`. Then instantiate the existing `fix` at `H`. This provides a small proof boundary:
@@ -202,10 +198,75 @@ inference. This staged approach separates the correctness of checking a summary 
 of selecting one. Substantial checker changes remain proposals for review, as required by the
 porting roadmap.
 
-## Validation
+## Validation of the original proposal
 
 The baseline has 53 passing CTML files. With the new controls, all 54 files pass in 5.8 seconds;
 the focused file processes in 1.5 seconds. Passing includes the three explicitly marked checking
 limitations, not successful inference of those programs. Existing golden files are unchanged.
 No Scala code is modified. Run `sbt --client "dtest ctml/ctmlRecursiveSummaryChecking"` for the
 focused controls and `sbt --client "dtest ctml/"` for the suite.
+
+## Checking a recursive consumer against a contract
+
+For `fun finite(t: MandTree): Bool`, let `H = MandTree → Bool`. The translator applies the
+declared `fix[H]` to the original step checked at `H → H`. Expected-type checking binds the two parameters at their domains.
+A lambda ascribed at an arrow can use this checking judgment directly as well.
+
+When a lambda or immutable let binds the scrutinee of an ordered match, its input domain
+can be split. Checking the same abstraction at `P → R` and `Q → R` gives their intersection.
+Arrow domain distribution then gives `(P ∨ Q) → R`. Both checks share the captured environment.
+For each input alternative the checker follows the source tests in order. A proof of
+`P ≤ Q` or `P ≤ ¬Q` selects the appropriate side. Otherwise both residuals must check.
+A final test with no alternative requires coverage. The obligations from all checks are
+retained together, which can cost precision for captured variables.
+
+For a positive carrier `D = ∀X. {F(X) ≤ X} ⇒ X`, the simplifier and checker share a decoder.
+Lower guards on the same owner can be joined. The fold gives `F(D) ≤ D`, so monotonicity gives
+`F(F(D)) ≤ F(D)`. Instantiating the universal at that pre-fixed point gives `D ≤ F(D)`.
+This exposes a union of input alternatives without sending the whole unfolding to proof search.
+A rigid alias with equal bounds can use its definition. An extra upper guard or a negative
+occurrence of the owner makes the shortcut inapplicable.
+
+| Mandel2 definition | Solver calls |
+| --- | ---: |
+| Before contract checking, with parameter and result annotations | 20,001 (budget exhausted) |
+| Supplied contract, solver proves the unfolding (campaign comparison) | 9,797 |
+| Supplied contract, direct positive unfolding | 413 |
+| Discover the contract and check it, solver proves the unfolding (campaign comparison) | 10,003 |
+| Discover the contract and check it, direct positive unfolding | 992 |
+
+## Discovering the contract
+
+A closed chain of unary patterns at the synthetic fixed-point
+application can propose its own domain. A nonrecursive arm supplies a candidate nominal result
+`R`. Ordinary inference on each arm, with a fresh rigid `X` and `self : X → R`, gives one
+layer of the input. For Mandel2 the arms give:
+
+| Arm | Required input | Result |
+| --- | --- | --- |
+| `Leaf(c) then c == c` | `Leaf ∧ {colour: Top}` | `Bool` |
+| `NS(l,r) then self(l) && self(r)` | `NS ∧ {l: X} ∧ {r: X}` | `Bool` |
+| `EW(l,r) then self(l) && self(r)` | `EW ∧ {l: X} ∧ {r: X}` | `Bool` |
+
+The equality only requires the colour field to exist. In the supplied-contract control the
+leaf retains `colour: Int`. In `routed`, using the other field for addition recovers
+`NS(X, Int) | EW(Int, X)`. The selector orders the tag and fields consistently, takes the
+union of the domains and closes it at `X`. Checking the full original step validates the
+proposal. A type error or local search cut falls back to ordinary inference. A global budget
+exhaustion terminates the operation. Fallback also pays for the attempt to infer the arm types.
+In the Sorting benchmark, `quickSort` retains its inferred type and takes 3,125 solver calls,
+up from 1,615. In RSA, `and_` takes 394 calls and its inferred domain admits a proper singleton
+Boolean list while rejecting a non-list tail.
+
+Input-dependent results remain open. In `probe`, an `End` returns an integer and a
+`Step` returns a Boolean. A recursive call on a known `End` must still support addition.
+The two projections of `(End → Int) ∧ (Node → Bool)` validate the respective branches.
+Widening all results to `Int | Bool` loses the necessary fact at that call. A next experiment
+could propose one result per distinguishable input and validate each arrow with the same
+overloaded self. The current selector promises a checked contract, with no principality result.
+
+The focused tests are [supplied contracts](../../../../../../test/mlscript/ctml/ctmlRecursiveContract.mls),
+[child inference](../../../../../../test/mlscript/ctml/ctmlChildLayer.mls) and
+[dependent results](../../../../../../test/mlscript/ctml/ctmlChildResult.mls).
+The [Mandel2 worksheet](../../../../../../test/mlscript/ctml/nofib/mandel2.mls) exercises the
+implicit builder/consumer composition and positive and negative result checks on `main()`.

@@ -40,60 +40,54 @@ fun hash(str) = foldl(
 //│ @ctml-search calls=290 cuts=0
 //│ hash: ∀α. {α ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → BigInt
 
-:ctml-budget 600000 20000
 /** Check each Boolean until one is false. */
 fun and_(ls) = if ls is
   LNil() then true
   LCons(h, t) then if h then and_(t) else false
-//│ @ctml-search calls=60312 cuts=376
-//│ and_: ∀α. {α ≤ LNil, α ≥ {α ≤ LNil} ⟹ ⊥} ⟹ α → Bool
+//│ @ctml-search calls=394 cuts=0
+//│ and_: (∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Bool}) ∧ {tail: α})} ⟹ α) → Bool
 
 and_(LNil()) as Bool
-//│ @ctml-search calls=40 cuts=0
+//│ @ctml-search calls=18 cuts=0
 //│ Bool
 
-:fixme // FIXME: The inferred domain excludes a valid singleton Boolean list.
 and_(LCons(true, LNil())) as Bool
-//│ @ctml-search calls=43 cuts=0
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ LNil, α ≥ {α ≤ LNil} ⟹ ⊥} ⟹ α → Bool ≤ β → γ.
-//│ Typing error tree:
-//│   ∀α. {α ≤ LNil, α ≥ {α ≤ LNil} ⟹ ⊥} ⟹ α → Bool ≤ β → γ
-//│     {δ ≤ LNil, δ ≥ {δ ≤ LNil} ⟹ ⊥} ⟹ δ → Bool ≤ β → γ
-//│       {δ ≥ {δ ≤ LNil} ⟹ ⊥} ⟹ δ → Bool ≤ β → γ
-//│         δ → Bool ≤ β → γ
-//│           β ≤ δ
-//│             β ≤ LNil
-//│               (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ LNil
-//│                 LCons ∧ {head: ε} ≤ LNil
-//│                   LCons ≤ LNil
-//│                   {head: ε} ≤ LNil
-//│                     ε ≤ ⊥
-//│                       Bool ≤ ⊥
-//│                 {tail: ζ} ≤ LNil
-//│                   ζ ≤ ⊥
-//│                     η ≤ ⊥
-//│                       LNil ≤ ⊥
+//│ @ctml-search calls=126 cuts=0
+//│ Bool
 
 :te
 and_(LCons(true, 123)) as Bool
-//│ @ctml-search calls=35 cuts=0
-//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ LNil, α ≥ {α ≤ LNil} ⟹ ⊥} ⟹ α → Bool ≤ β → γ.
+//│ @ctml-search calls=57 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Bool}) ∧ {tail: α})} ⟹ α) → Bool ≤ β → γ.
 //│ Typing error tree:
-//│   ∀α. {α ≤ LNil, α ≥ {α ≤ LNil} ⟹ ⊥} ⟹ α → Bool ≤ β → γ
-//│     {δ ≤ LNil, δ ≥ {δ ≤ LNil} ⟹ ⊥} ⟹ δ → Bool ≤ β → γ
-//│       {δ ≥ {δ ≤ LNil} ⟹ ⊥} ⟹ δ → Bool ≤ β → γ
-//│         δ → Bool ≤ β → γ
-//│           β ≤ δ
-//│             β ≤ LNil
-//│               (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ LNil
-//│                 LCons ∧ {head: ε} ≤ LNil
-//│                   LCons ≤ LNil
-//│                   {head: ε} ≤ LNil
-//│                     ε ≤ ⊥
+//│   (∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Bool}) ∧ {tail: α})} ⟹ α) → Bool ≤ β → γ
+//│     β ≤ ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Bool}) ∧ {tail: α})} ⟹ α
+//│       (LCons ∧ {head: δ}) ∧ {tail: ε} ≤ ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Bool}) ∧ {tail: α})} ⟹ α
+//│         (LCons ∧ {head: δ}) ∧ {tail: ε} ≤ {ζ ≥ LNil ∨ ((LCons ∧ {head: Bool}) ∧ {tail: ζ})} ⟹ ζ
+//│           (LCons ∧ {head: δ}) ∧ {tail: ε} ≤ ζ
+//│             (LCons ∧ {head: δ}) ∧ {tail: ε} ≤ LNil
+//│               LCons ∧ {head: δ} ≤ LNil
+//│                 LCons ≤ LNil
+//│                 {head: δ} ≤ LNil
+//│                   δ ≤ ⊥
+//│                     Bool ≤ ⊥
+//│               {tail: ε} ≤ LNil
+//│                 ε ≤ ⊥
+//│                   Int ≤ ⊥
+//│             (LCons ∧ {head: δ}) ∧ {tail: ε} ≤ (LCons ∧ {head: Bool}) ∧ {tail: ζ}
+//│               (LCons ∧ {head: δ}) ∧ {tail: ε} ≤ {tail: ζ}
+//│                 LCons ∧ {head: δ} ≤ {tail: ζ}
+//│                   LCons ≤ {tail: ζ}
+//│                   {head: δ} ≤ {tail: ζ}
+//│                     δ ≤ ⊥
 //│                       Bool ≤ ⊥
-//│                 {tail: ζ} ≤ LNil
-//│                   ζ ≤ ⊥
-//│                     Int ≤ ⊥
+//│                 {tail: ε} ≤ {tail: ζ}
+//│                   ε ≤ ζ
+//│                     Int ≤ ζ
+//│                       Int ≤ LNil
+//│                       Int ≤ (LCons ∧ {head: Bool}) ∧ {tail: ζ}
+//│                         Int ≤ LCons ∧ {head: Bool}
+//│                           Int ≤ LCons
 
 /** Test whether a bigint exponent is even. */
 fun even(a) = bigIntRem(a, const2) === const0
@@ -231,7 +225,7 @@ fun collect(n, xs) = if
   n === 0 then LNil()
   xs is LNil() then LNil()
   else LCons(take(n, xs), collect(n, leave(n, xs)))
-//│ @ctml-search calls=9291 cuts=384
+//│ @ctml-search calls=9231 cuts=384
 //│ collect: ⊤ → LNil → LNil
 
 :fixme // FIXME: The inferred collector accepts only the empty list.

@@ -1,0 +1,48 @@
+:ctml
+
+data class End()
+data class Step(child)
+type Node = Step & {child: Top}
+type Precise = (End -> Int) & (Node -> Bool)
+type Uniform = (End | Node) -> (Int | Bool)
+//│ @ctml-search calls=0 cuts=0
+//│ End: Unit → End
+//│ @ctml-search calls=16 cuts=0
+//│ Step: ∀α. α → (Step ∧ {child: α})
+//│ Node = Step ∧ {child: ⊤}
+//│ Precise = (End → Int) ∧ (Node → Bool)
+//│ Uniform = (End ∨ Node) → (Int ∨ Bool)
+
+/** Check the complete step at the integer-returning input. */
+val onEnd: Precise -> End -> Int = self => t => if t is
+  End() then 0
+  Step(c) then if c is End then (self(c) + 1 == 1) else true
+//│ @ctml-search calls=2 cuts=0
+//│ onEnd: Precise → End → Int
+
+/** Check the same step at the Boolean-returning input. */
+val onStep: Precise -> Node -> Bool = self => t => if t is
+  End() then 0
+  Step(c) then if c is End then (self(c) + 1 == 1) else true
+//│ @ctml-search calls=95 cuts=0
+//│ onStep: Precise → Node → Bool
+
+// The call on a known End must produce an integer for addition.
+:te
+val losesResult: Uniform -> Node -> Bool = self => t => if t is
+  End() then 0
+  Step(c) then if c is End then (self(c) + 1 == 1) else true
+//│ @ctml-search calls=31 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → Int → Int ≤ α → β.
+//│ Typing error tree:
+//│   Int → Int → Int ≤ α → β
+//│     α ≤ Int
+//│       Int ∨ Bool ≤ Int
+//│         Bool ≤ Int
+
+:fixme // FIXME: Selecting a recursive result from its input needs more than one arrow.
+fun probe(t) = if t is
+  End() then 0
+  Step(c) then if c is End then (probe(c) + 1 == 1) else true
+//│ @ctml-search calls=20001 cuts=18
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls

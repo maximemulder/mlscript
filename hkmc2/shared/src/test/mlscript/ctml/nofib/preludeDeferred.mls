@@ -131,7 +131,7 @@ fun listEq(xs, ys) = if
   xs is LNil() and ys is LNil() then true
   xs is LCons(hx, tx) and ys is LCons(hy, ty) and hx == hy then listEq(tx, ty)
   else false
-//│ @ctml-search calls=20001 cuts=54
+//│ @ctml-search calls=20001 cuts=57
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -162,7 +162,7 @@ fun listEqBy(eq, xs, ys) = if
   xs is LCons(x, xt) and ys is LCons(y, yt) then
     if eq(x, y) then listEqBy(eq, xt, yt) else false
   else false
-//│ @ctml-search calls=20001 cuts=101
+//│ @ctml-search calls=20001 cuts=154
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -245,7 +245,7 @@ fun zipWith(f, xss, yss) = if
 fun nofibListToString(ls) = if ls is
   LNil() then ""
   LCons(h, t) then h ++ nofibListToString(t)
-//│ @ctml-search calls=20001 cuts=15
+//│ @ctml-search calls=20001 cuts=0
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: reverse has no inferred type.
@@ -334,7 +334,7 @@ fun appendLzLz(xs, ys) = delay(() =>
     LzNil() then force(ys)
     LzCons(h, t) then LzCons(h, appendLzLz(t, ys))
 )
-//│ @ctml-search calls=9179 cuts=20
+//│ @ctml-search calls=9207 cuts=20
 //│ appendLzLz: ∀α, β, γ, δ, ε, ζ, η. {α ≤ ¬({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(ζ → β → η)), ζ ≤ ¬({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(Delayed ∧ {resume: Unit → γ})), γ ≤ (¬({β ≤ Delayed ∧ {resume: Unit → δ}} ⟹ ¬LzNil) ∨ ¬({δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, ζ ≤ Delayed ∧ {resume: Unit → γ}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LzCons))) ∧ (¬({β ≤ Delayed ∧ {resume: Unit → δ}} ⟹ ¬LzNil) ∨ ¬({α ≤ ζ → β → η, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LzCons))), β ≤ (¬({γ ≤ LzNil} ⟹ ¬(Delayed ∧ {resume: Unit → δ})) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, ζ ≤ Delayed ∧ {resume: Unit → γ}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ ⊥)) ∧ (¬({γ ≤ LzNil} ⟹ ¬(Delayed ∧ {resume: Unit → δ})) ∨ ¬({α ≤ ζ → β → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ⊥)), η ≥ ({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∧ ({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, δ ≥ (LzCons ∧ {head: ε}) ∧ {tail: η}, ζ ≤ Delayed ∧ {resume: Unit → γ}} ⟹ Delayed ∧ {resume: Unit → δ}), δ ≥ (({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∧ ({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons, ζ ≤ Delayed ∧ {resume: Unit → γ}, η ≥ Delayed ∧ {resume: Unit → δ}} ⟹ (LzCons ∧ {head: ε}) ∧ {tail: η})) ∨ (({β ≤ Delayed ∧ {resume: Unit → δ}, γ ≤ LzNil} ⟹ ⊥) ∧ ({α ≤ ζ → β → η, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LzCons} ⟹ (LzCons ∧ {head: ε}) ∧ {tail: η})), α ≥ (Delayed ∧ {resume: Unit → γ}) → β → (Delayed ∧ {resume: Unit → δ})} ⟹ α
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -363,5 +363,5 @@ fun ltList(xs, ys, lt, gt) = if xs is
     if lt(x, y) then true
     else if gt(x, y) then false
     else ltList(xs, ys, lt, gt)
-//│ @ctml-search calls=20001 cuts=94
+//│ @ctml-search calls=20001 cuts=72
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls

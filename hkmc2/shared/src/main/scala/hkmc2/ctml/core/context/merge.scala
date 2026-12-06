@@ -5,6 +5,7 @@ import hkmc2.ctml.core.subtyping.*
 import hkmc2.ctml.core.simplification.*
 import hkmc2.ctml.core.clauses.*
 import hkmc2.ctml.core.combine.*
+import hkmc2.ctml.core.structural.{getVars, sameTypeSyntax}
 import hkmc2.ctml.core.type_.*
 import hkmc2.ctml.core.var_.*
 import hkmc2.ctml.types.*
@@ -35,36 +36,46 @@ extension (ctx: SubContext)
     val fullCtx = ctx.extend(leftTypeDecls.asSubClauses, rightTypeDecls.asSubClauses)
     // Only the asserted bounds of the branches are joined, since their effective bounds may rely
     // on the assumptions of their branch (see `BoundKind`).
-    val lefts = leftClauses.assertedBounds
-    val rights = rightClauses.assertedBounds
-    val upperBounds = fullCtx.joinBoundsDir(lefts, rights, Direction.Sub)
-    val lowerBounds = fullCtx.joinBoundsDir(lefts, rights, Direction.Super)
+    val lefts = leftClauses.assertedBounds.combineVarBounds()
+    val rights = rightClauses.assertedBounds.combineVarBounds()
+    val outerVars = ctx.clauses.typeVarDecls.iterator.map(_.var_).toSet
+    val rightTypes = rights.iterator.map(b => (b.var_, b.dir) -> b.type_).toMap
+    // A guarded lower bound contains its body even when its guard is false. Dually, a guarded
+    // upper bound is contained in its body. If both projections agree, the joined row therefore
+    // entails the common bound, so the other rows can omit it from their guards. Keep the row
+    // itself: if neither branch guard holds, it requires the variable to be extremal.
+    val sharedRows = lefts.iterator.filter { b =>
+      outerVars(b.var_) &&
+        rightTypes.get((b.var_, b.dir)).exists(sameTypeSyntax(b.type_, _)) &&
+        b.type_.getVars.subsetOf(outerVars)
+    }.map(b => (b.var_, b.dir)).toSet
+    val upperBounds = fullCtx.joinBoundsDir(lefts, rights, Direction.Sub, sharedRows)
+    val lowerBounds = fullCtx.joinBoundsDir(lefts, rights, Direction.Super, sharedRows)
     upperBounds ::: lowerBounds ::: leftTypeDecls ::: rightTypeDecls
 
-  /** Join two lists of bounds in a given typing direction. */
-  def joinBoundsDir(lefts: List[Bound], rights: List[Bound], dir: Direction): List[Bound] =
-    val vars = getBoundedVarsDir(lefts, rights, dir)
-    ctx.joinVarsBoundsDir(vars, lefts, rights, dir)
+  /** Join combined branch projections in one direction, omitting guards entailed by the rows. */
+  private[ctml] def joinBoundsDir(lefts: List[Bound], rights: List[Bound], dir: Direction,
+      shared: Set[(TypeVar, Direction)] = Set.empty): List[Bound] =
+    val leftGuards = lefts.filterNot(b => shared((b.var_, b.dir)))
+    val rightGuards = rights.filterNot(b => shared((b.var_, b.dir)))
+    getBoundedVarsDir(lefts, rights, dir).map: v =>
+      val left = ctx.getBranchVarBound(v, lefts, leftGuards, dir)
+      val right = ctx.getBranchVarBound(v, rights, rightGuards, dir)
+      Bound(v, dir, ctx.joinVarBounds(left, right, dir), BoundKind.Asserted)
 
   /** Get the variables bounded in a given typing direction in either of two bound lists. */
-  def getBoundedVarsDir(lefts: List[Bound], rights: List[Bound], dir: Direction): List[TypeVar] =
+  private def getBoundedVarsDir(lefts: List[Bound], rights: List[Bound], dir: Direction): List[TypeVar] =
     val typeVars = ctx.clauses.typeVarDecls.map(_.var_).toList
     val leftVars  = lefts.filterBoundedVars(typeVars, dir)
     val rightVars = rights.filterBoundedVars(typeVars, dir)
     leftVars.concatAllUnique(rightVars)
 
-  /** Get the join bounds of some variables in two lists of constrains in a given typing direction. */
-  def joinVarsBoundsDir(vars: List[TypeVar], lefts: List[Bound], rights: List[Bound], dir: Direction): List[Bound] =
-    vars.map(var_ =>
-      val type_ = ctx.joinVarBounds(var_, lefts, rights, dir)
-      Bound(var_, dir, type_, BoundKind.Asserted)
-    )
-
-  /** Get the join of the bounds of a variable in two lists of constraints. */
-  def joinVarBounds(var_ : TypeVar, lefts: List[Bound], rights: List[Bound], dir: Direction) =
+  /** Combine the two projections of a variable, each guarded by its branch obligations. */
+  private def joinVarBounds(left: (Type, List[Constraint]), right: (Type, List[Constraint]),
+      dir: Direction): Type =
     given SubContext = ctx
-    val (leftBound, filteredLefts) = ctx.getBranchVarBound(var_, lefts, dir)
-    val (rightBound, filteredRights) = ctx.getBranchVarBound(var_, rights, dir)
+    val (leftBound, filteredLefts) = left
+    val (rightBound, filteredRights) = right
     // The bound of each branch is guarded by the other constraints of the branch. When the guard of
     // a branch does not hold, its guarded bound should act as the identity of the joint that
     // combines the branch bounds, so that only the other branch remains. Upper bounds are thus
@@ -98,7 +109,8 @@ extension (ctx: SubContext)
 
   /** Get the bound of a variable in the bounds of a branch, and the constraints of the branch that
    *  guard it. */
-  def getBranchVarBound(var_ : TypeVar, bounds: List[Bound], dir: Direction): (Type, List[Constraint]) =
+  private def getBranchVarBound(var_ : TypeVar, bounds: List[Bound], guards: List[Bound],
+      dir: Direction): (Type, List[Constraint]) =
     // A variable may have several bounds in the same direction in a branch, e.g. the bound of the
     // pattern of a match and the bound of a nested match, which must all be kept, both in the bound
     // of the variable and in the guards of the other variables.
@@ -110,7 +122,7 @@ extension (ctx: SubContext)
     // constraining type using its bound, since the constraining type is contraposed first, so that
     // the guard of a variable would otherwise contain its own bound.
     val guard = boundCtx
-      .removeSatisfiedBounds(bounds.combineVarBounds().filterNot(_.isTypeVarDirBound(var_, dir)))
+      .removeSatisfiedBounds(guards.filterNot(_.isTypeVarDirBound(var_, dir)))
       .sortBounds()(using boundCtx)
       .map(_.toConstraint)
     (bound, guard)

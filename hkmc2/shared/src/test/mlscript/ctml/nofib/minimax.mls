@@ -11,7 +11,7 @@
 fun andd(ls) = if ls is
   LNil() then true
   LCons(b, bs) then b && andd(bs)
-//│ @ctml-search calls=20001 cuts=15
+//│ @ctml-search calls=20001 cuts=0
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** The first player's piece. */
@@ -170,8 +170,8 @@ fun showPiece(p) = if p is
   X() then nofibStringToList("X")
   O() then nofibStringToList("O")
   Empty() then nofibStringToList(" ")
-//│ @ctml-search calls=14401 cuts=26
-//│ showPiece: ∀α, β. {β ≥ ({α ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ ¬({β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬O) ∨ ¬({β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})} ⟹ ¬Empty)} ⟹ ({α ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ}))), α ≤ X ∨ ¬({β ≥ ({α ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ}))} ⟹ ¬(O ∨ Empty))} ⟹ α → β
+//│ @ctml-search calls=10560 cuts=18
+//│ showPiece: ∀α, β. {β ≥ ({α ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ O ∨ Empty} ⟹ ({α ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ}))), α ≤ X ∨ ¬({β ≥ ({α ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ})) ∧ ({α ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀γ. {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ}))} ⟹ ¬(O ∨ Empty))} ⟹ α → β
 
 :fixme // FIXME: The inferred showPiece result does not instantiate the append contract.
 /** Render one three-square row with column separators. */
@@ -184,12 +184,12 @@ fun showRow(ps) = if ps is LCons(p1, LCons(p2, LCons(p3, LNil()))) then
 //│   ∀A. (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Z})} ⟹ Z) ≤ α → β
 //│     (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z})} ⟹ Z) ≤ α → β
 //│       α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X
-//│         ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X
-//│           ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ {η ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: η})} ⟹ η
-//│             ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ η
-//│               ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LNil
-//│                 (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LNil
-//│                   ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LNil
+//│         ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ O ∨ Empty} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X
+//│           ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ O ∨ Empty} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ {ζ ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: ζ})} ⟹ ζ
+//│             ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ O ∨ Empty} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ ζ
+//│               ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ O ∨ Empty} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LNil
+//│                 (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ O ∨ Empty} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LNil
+//│                   ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}) ∧ ({ε ≤ O ∨ Empty} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LNil
 //│                     (({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ∧ (LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
 //│                       (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
 //│                         ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ (LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
@@ -200,15 +200,15 @@ fun showRow(ps) = if ps is LCons(p1, LCons(p2, LCons(p3, LNil()))) then
 //│                               LCons ≤ LNil
 //│                             {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ} ≤ LNil
 //│                               ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ ≤ ⊥
-//│                                 {θ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: θ})} ⟹ θ ≤ ⊥
-//│                                   θ ≤ ⊥
-//│                                     LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: θ}) ≤ ⊥
+//│                                 {η ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: η})} ⟹ η ≤ ⊥
+//│                                   η ≤ ⊥
+//│                                     LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: η}) ≤ ⊥
 //│                                       LNil ≤ ⊥
-//│               ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ (LCons ∧ {head: γ}) ∧ {tail: η}
-//│                 ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LCons ∧ {head: γ}
-//│                   ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LCons
-//│                     (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LCons
-//│                       LNil ∧ ({ε ≤ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬O) ∨ ¬({ζ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})} ⟹ ¬Empty)} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LCons
+//│               ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ O ∨ Empty} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ (LCons ∧ {head: γ}) ∧ {tail: ζ}
+//│                 ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ O ∨ Empty} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LCons ∧ {head: γ}
+//│                   ({ε ≤ X} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ O ∨ Empty} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LCons
+//│                     (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ O ∨ Empty} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LCons
+//│                       LNil ∧ ({ε ≤ O ∨ Empty} ⟹ ({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ≤ LCons
 //│                         (({ε ≤ O} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ}))) ∧ LNil ≤ LCons
 //│                           (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ LNil ≤ LCons
 //│                             LNil ∧ ({ε ≤ Empty} ⟹ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀δ. {δ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: δ})} ⟹ δ})) ∧ LNil ≤ LCons
@@ -322,8 +322,8 @@ fun scorePiece(p, score) = if p is
   X() then score
   Empty() then 0
   O() then 0 - score
-//│ @ctml-search calls=4566 cuts=8
-//│ scorePiece: ∀α, β, γ. {β ≤ ¬({α ≤ X, γ ≥ β} ⟹ ⊥) ∨ ¬({α ≤ ¬({γ ≥ Int} ⟹ ¬Empty) ∨ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬O), γ ≥ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int)} ⟹ ¬(¬({α ≤ Empty} ⟹ ⊥) ∨ ¬({α ≤ O} ⟹ ¬Int))), α ≤ ¬({γ ≥ β} ⟹ ¬X) ∨ ¬({β ≤ ¬({α ≤ Empty, γ ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ O, γ ≥ Int} ⟹ ¬Int), γ ≥ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int)} ⟹ ¬(Empty ∨ ¬({β ≤ Int} ⟹ ¬O))), γ ≥ ({α ≤ X} ⟹ β) ∧ ({β ≤ ¬({α ≤ Empty, γ ≥ Int} ⟹ ⊥) ∨ ¬({α ≤ O, γ ≥ Int} ⟹ ¬Int), α ≤ ¬({γ ≥ Int} ⟹ ¬Empty) ∨ ¬({β ≤ Int, γ ≥ Int} ⟹ ¬O)} ⟹ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int))} ⟹ α → β → γ
+//│ @ctml-search calls=3485 cuts=13
+//│ scorePiece: ∀α, β, γ. {β ≤ ¬({α ≤ X, γ ≥ β} ⟹ ⊥) ∨ ¬({α ≤ Empty ∨ ¬({β ≤ Int} ⟹ ¬O), γ ≥ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int)} ⟹ ¬(¬({α ≤ Empty} ⟹ ⊥) ∨ ¬({α ≤ O} ⟹ ¬Int))), α ≤ ¬({γ ≥ β} ⟹ ¬X) ∨ ¬({β ≤ ¬({α ≤ Empty} ⟹ ⊥) ∨ ¬({α ≤ O} ⟹ ¬Int), γ ≥ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int)} ⟹ ¬(Empty ∨ ¬({β ≤ Int} ⟹ ¬O))), γ ≥ ({α ≤ X} ⟹ β) ∧ ({β ≤ ¬({α ≤ Empty} ⟹ ⊥) ∨ ¬({α ≤ O} ⟹ ¬Int), α ≤ Empty ∨ ¬({β ≤ Int} ⟹ ¬O)} ⟹ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int))} ⟹ α → β → γ
 
 :fixme // FIXME: Inference exhausts the solver budget.
 /** Combine successive elements until either list ends. */
@@ -464,7 +464,7 @@ fun min_(e1, e2) = if
 fun mise(f, g, t) = if t is
   Branch(a, LNil()) then a
   Branch(_, l) then foldr(f, g(OWin(), XWin()), map(x => mise(g, f, x), l))
-//│ @ctml-search calls=85978 cuts=655
+//│ @ctml-search calls=85406 cuts=655
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: a repeated flexible goal has no matching bound
 
 /** A leaf has the same evaluation type as its payload. */
@@ -547,7 +547,7 @@ scorePiece(O(), 2) as Int
 insert(X(), triple(Empty(), O(), Empty()), 1) as LCons
 //│ @ctml-search calls=88 cuts=0
 //│ Evaluation
-//│ @ctml-search calls=3012 cuts=0
+//│ @ctml-search calls=1414 cuts=0
 //│ Int
 //│ @ctml-search calls=2745 cuts=0
 //│ LCons

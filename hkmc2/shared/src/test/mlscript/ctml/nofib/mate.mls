@@ -178,12 +178,12 @@ fun kindOrder(k) = if k is
   Bishop() then 4
   Knight() then 5
   Pawn() then 6
-//│ @ctml-search calls=20001 cuts=22
+//│ @ctml-search calls=20001 cuts=70
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 /** Order black before white. */
 fun colourOrder(c) = if c is Black() then 1 else 2
-//│ @ctml-search calls=126 cuts=0
+//│ @ctml-search calls=53 cuts=0
 //│ colourOrder: ⊤ → Int
 
 :fixme // FIXME: kindOrder has no inferred type.
@@ -267,7 +267,7 @@ fun toLower(c) =
 fun words(s) = if leaveWhile(x => x === " ", s) is
   LNil() then LNil()
   s_ and break_(x => x === " ", s_) is [w, rest] then LCons(w, words(rest))
-//│ @ctml-search calls=7927 cuts=0
+//│ @ctml-search calls=6242 cuts=0
 //│ words: LNil → LNil
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -294,7 +294,7 @@ fun negate(value) = if value then false else true
 
 /** Render the side's name. */
 fun showColour(c) = nofibStringToList(if c is Black() then "Black" else "White")
-//│ @ctml-search calls=314 cuts=0
+//│ @ctml-search calls=241 cuts=0
 //│ showColour: ⊤ → (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀α. {α ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: α})} ⟹ α}))
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -319,7 +319,7 @@ fun kindToChar(k) = if k is
   Bishop() then "B"
   Knight() then "N"
   Pawn() then "P"
-//│ @ctml-search calls=20001 cuts=22
+//│ @ctml-search calls=20001 cuts=70
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: kindToChar has no inferred type.
@@ -361,7 +361,7 @@ fun showSquare(c, xy) = if xy is [x, y] then
             LCons(nofibStringToList("KB"),
               LCons(nofibStringToList("KN"), LCons(nofibStringToList("KR"), LNil()))))))))
   append(atIndex(x - 1, files), nofibStringToList(stringOfInt(if c is Black() then 9 - y else y)))
-//│ @ctml-search calls=20001 cuts=20
+//│ @ctml-search calls=20001 cuts=10
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -677,7 +677,7 @@ fun moveDetailsFor(c, bd) =
 
 /** Recognize an empty line or one beginning with the two comment characters. */
 fun comment(s) = (s is LNil()) || listEq(take(2, s), nofibStringToList("--"))
-//│ @ctml-search calls=439 cuts=0
+//│ @ctml-search calls=366 cuts=0
 //│ comment: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool
 
 comment(LCons("-", LNil())) as Bool
@@ -981,7 +981,7 @@ forcesColoured(white, sampleBoard) as LCons
 if forcesColoured(white, sampleBoard) is LCons([King(), [file, rank]], LNil()) then
   file + rank
 else 0
-//│ @ctml-search calls=13226 cuts=933
+//│ @ctml-search calls=7314 cuts=702
 //│ ∀α, β, γ. {(({black: β} ∧ {white: α}) ∧ Board) → α ≤ ((Board ∧ {white: (LCons ∧ {head: ⟨King, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}) ∧ {black: (LCons ∧ {head: ⟨Pawn, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}) → γ, γ ≤ ((({head: ⟨King, ⟨⊤, Int⟩⟩} ∧ LCons) ∧ {tail: LNil}) ∧ {head: ⟨⊤, ⟨Int, ⊤⟩⟩} ∧ (LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil}) ∨ ¬((LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil}), α ≤ (((((({head: ⟨King, ⟨⊤, Int⟩⟩} ∧ LCons) ∧ {tail: LNil}) ∧ {head: ⟨⊤, ⟨Int, ⊤⟩⟩} ∧ (LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil}) ∨ ¬((LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil})) ∧ (¬({White ≤ Black} ⟹ β) ∨ {head: ⟨King, ⟨⊤, Int⟩⟩})) ∧ (¬({White ≤ Black} ⟹ β) ∨ LCons)) ∧ (¬({White ≤ Black} ⟹ β) ∨ {tail: LNil}), γ ≥ α, α ≥ (LCons ∧ {head: ⟨King, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}, β ≥ (LCons ∧ {head: ⟨Pawn, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}} ⟹ ({γ ≤ ({head: ⟨King, ⟨Int, Int⟩⟩} ∧ LCons) ∧ {tail: LNil}} ⟹ Int) ∧ ({γ ≤ ¬((LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil})} ⟹ Int)
 
 val sampleMove = MoveInFull([white, knight], [3, 3], Move([1, 2], None(), None()))

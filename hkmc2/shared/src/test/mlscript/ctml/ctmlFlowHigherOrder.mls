@@ -148,20 +148,20 @@ h1((x) => x ++ "!", 1)
 //│         Int ≤ ¬Int
 
 fun h2(f, a) = if a is Int then f(a) else f(a)
-//│ @ctml-search calls=281 cuts=0
+//│ @ctml-search calls=191 cuts=0
 //│ h2: ∀α, β. (¬({α ≤ Int} ⟹ ¬(α → β)) ∨ ¬({α ≤ ¬Int} ⟹ ¬(α → β))) → α → β
 
 h2((x) => x, 1)
-//│ @ctml-search calls=163 cuts=0
+//│ @ctml-search calls=91 cuts=0
 //│ Int
 
 h2((x) => x, "Hello")
-//│ @ctml-search calls=165 cuts=0
+//│ @ctml-search calls=89 cuts=0
 //│ Str
 
 :fixme // FIXME: The union argument is not split, so that the guards of the result do not hold.
 h2((x) => x, int_or_string) as (Int | Str)
-//│ @ctml-search calls=644 cuts=0
+//│ @ctml-search calls=213 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int ∨ Str.
 //│ Typing error tree:
 //│   α ≤ Int ∨ Str
@@ -189,15 +189,14 @@ h2((x) => x, int_or_string) as (Int | Str)
 
 :te
 h2((x) => x + 1, int_or_string)
-//│ @ctml-search calls=91 cuts=0
+//│ @ctml-search calls=76 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment α ≤ (Int ∨ Str) → β.
 //│ Typing error tree:
 //│   α ≤ (Int ∨ Str) → β
 //│     γ → δ ≤ (Int ∨ Str) → β
 //│       Int ∨ Str ≤ γ
-//│         Int ∨ Str ≤ ¬({δ ≥ Int} ⟹ ¬Int)
-//│           Int ∨ Str ≤ Int
-//│             Str ≤ Int
+//│         Int ∨ Str ≤ Int
+//│           Str ≤ Int
 
 // Functions as scrutinees
 

@@ -278,3 +278,29 @@ class OpenEliminationTest extends AnyFunSuite:
     assert(!subsets.exists(w => left.assertedBounds.forall(g =>
       holds(g.toConstraint, fixed.updated(x, w)))))
     assert(!right.assertedBounds.forall(g => holds(g.toConstraint, fixed)))
+
+  test("a shared bound is redundant in other guards while its own row enforces branch coverage"):
+    val examples = List(
+      (upper(a, int), upper(a, str), lower(b, int)),
+      (lower(a, int), lower(a, str), upper(b, int)),
+    )
+    for (leftCase, rightCase, shared) <- examples do
+      val left = List(leftCase, shared)
+      val right = List(rightCase, shared)
+      val original = Direction.values.toList.flatMap(dir => ctx.joinBoundsDir(left, right, dir))
+      val joined = SubClauses(ctx.joinBounds(SubClauses(left), SubClauses(right))).assertedBounds
+      assert(original.find(_.var_ == a).exists(_.type_.getVars.contains(b)))
+      assert(joined.find(_.var_ == a).exists(row => !row.type_.getVars.contains(b)))
+      for av <- subsets; bv <- subsets do
+        val env = Map(a -> av, b -> bv)
+        val expected = original.forall(row => holds(row.toConstraint, env))
+        assert(joined.forall(row => holds(row.toConstraint, env)) == expected, s"$joined at $env")
+
+      // Neither branch holds at this assignment. The shared bound alone is satisfied, but the
+      // joined row for B requires top for a lower row, or bottom for an upper row.
+      val neither = leftCase.dir match
+        case Direction.Sub => Set(Value.Integer, Value.String)
+        case Direction.Super => Set.empty[Value]
+      val env = Map(a -> neither, b -> Set(Value.Integer))
+      assert(holds(shared.toConstraint, env))
+      assert(!joined.forall(row => holds(row.toConstraint, env)))

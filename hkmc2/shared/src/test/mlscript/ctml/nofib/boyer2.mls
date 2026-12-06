@@ -31,7 +31,7 @@ fun tv(term) = if term is Atom(chars) then chars
 
 /** Recognize a Lisp atom. */
 fun atom(term) = if term is Atom(_) then true else false
-//│ @ctml-search calls=267 cuts=0
+//│ @ctml-search calls=143 cuts=0
 //│ atom: ⊤ → Bool
 
 /** Return a Lisp cell's head or the empty Lisp list. */
@@ -119,7 +119,7 @@ fun lispListEq(x, y) = if
   x is Atom(a) and y is Atom(b) then listEq(a, b)
   x is Conss(a, b) and y is Conss(c, d) and lispListEq(a, c) then lispListEq(b, d)
   else false
-//│ @ctml-search calls=20001 cuts=74
+//│ @ctml-search calls=20001 cuts=50
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: lispListEq has no inferred type.
@@ -135,14 +135,14 @@ fun lispmember(term, terms) = if terms is
 fun isTruthConstant(term, name) = if term is
   Conss(Atom(LCons(c, LNil())), Nill()) then c === name
   else false
-//│ @ctml-search calls=1983 cuts=25
+//│ @ctml-search calls=1167 cuts=0
 //│ isTruthConstant: ⊤ → ⊤ → Bool
 
 /** Recognize the conditional symbol. */
 fun isIf(term) = if term is
   Atom(LCons(i, LCons(f, LNil()))) then if i === "i" then f === "f" else false
   else false
-//│ @ctml-search calls=3369 cuts=29
+//│ @ctml-search calls=2389 cuts=0
 //│ isIf: ((Atom ∧ {chars: (LCons ∧ {head: ⊤}) ∧ {tail: (LCons ∧ {head: ⊤}) ∧ {tail: LNil}}}) ∨ ¬(Atom ∧ {chars: (LCons ∧ {head: ⊤}) ∧ {tail: (LCons ∧ {head: ⊤}) ∧ {tail: LNil}}})) → Bool
 
 isTruthConstant(Conss(Atom(LCons("t", LNil())), Nill()), "t") as Bool
@@ -235,7 +235,7 @@ fun strToToken(input) = if input is
 fun isToken(c, token) = if token is
   LCons(h, LNil()) then h === c
   else false
-//│ @ctml-search calls=1008 cuts=18
+//│ @ctml-search calls=662 cuts=0
 //│ isToken: ⊤ → (((LCons ∧ {head: ⊤}) ∧ {tail: LNil}) ∨ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})) → Bool
 
 isToken("(", LCons("(", LNil())) as Bool

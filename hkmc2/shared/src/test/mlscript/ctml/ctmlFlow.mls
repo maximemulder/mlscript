@@ -49,7 +49,7 @@ foo(int_or_string)
 fun pick(a) = if a is
   Int then int_or_string
   Str then int_or_string
-//│ @ctml-search calls=437 cuts=0
+//│ @ctml-search calls=184 cuts=0
 //│ pick: (Int ∨ Str) → (Int ∨ Str)
 
 pick(1) as (Int | Str)
@@ -78,6 +78,19 @@ pick(true)
 //│     Bool ≤ Int ∨ Str
 //│       Bool ≤ Int
 //│       Bool ≤ Str
+
+pick(int_or_string) as (Int | Str)
+//│ @ctml-search calls=12 cuts=0
+//│ Int ∨ Str
+
+:te
+pick(int_or_string) as Int
+//│ @ctml-search calls=9 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
+//│ Typing error tree:
+//│   α ≤ Int
+//│     Int ∨ Str ≤ Int
+//│       Str ≤ Int
 
 // Errors
 

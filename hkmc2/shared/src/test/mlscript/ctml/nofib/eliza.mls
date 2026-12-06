@@ -59,8 +59,8 @@ fun unwords(ws) =
 fun nullLz(ls) = if force(ls) is
   LzNil() then true
   LzCons(_, _) then false
-//│ @ctml-search calls=851 cuts=3
-//│ nullLz: ∀α. {α ≤ LzNil ∨ ((LzCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ (Delayed ∧ {resume: Unit → α}) → (({α ≤ LzNil} ⟹ Bool) ∧ ({α ≤ (LzCons ∧ {head: ⊤}) ∧ {tail: ⊤}} ⟹ Bool))
+//│ @ctml-search calls=223 cuts=0
+//│ nullLz: (Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: ⊤}) ∧ {tail: ⊤}))}) → Bool
 
 /** Trim spaces and punctuation from both ends of the input. */
 fun trim(ls) =
@@ -324,7 +324,7 @@ fun prefix(xxs, yys) = if xxs is
     if force(yys) is
       LzNil() then false
       LzCons(y, ys) then listEq(x, y) && prefix(xs, ys)
-//│ @ctml-search calls=20001 cuts=362
+//│ @ctml-search calls=20001 cuts=252
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: Inference exhausts the solver budget.
@@ -458,8 +458,8 @@ fun main() = map(nofibListToString, testEliza_nofib(20)).toString()
 
 :ctml-budget 600000
 if ucase(LCons("a", LCons("b", LNil()))) is LCons(h, _) then h as Str else ""
-//│ @ctml-search calls=23490 cuts=31
-//│ ({∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ({head: Str} ∧ LCons) ∧ {tail: ⊤}} ⟹ Str) ∧ ({∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ Str)
+//│ @ctml-search calls=993 cuts=0
+//│ Str
 
 :te
 ucase(LCons(42, LNil()))
@@ -500,9 +500,9 @@ ucase(LCons(42, LNil()))
 
 nullLz(delay(() => LzNil())) as Bool
 nullLz(delay(() => LzCons("response", delay(() => LzNil())))) as Bool
-//│ @ctml-search calls=77 cuts=0
+//│ @ctml-search calls=249 cuts=0
 //│ Bool
-//│ @ctml-search calls=316 cuts=0
+//│ @ctml-search calls=405 cuts=0
 //│ Bool
 
 // A strict cursor returns a response and leaves the keyword table unchanged.

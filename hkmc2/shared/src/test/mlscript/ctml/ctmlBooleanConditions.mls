@@ -88,7 +88,7 @@ fun invalidShadow(condition) =
 
 /** A Boolean guard nested under a tuple pattern keeps its projected variable bindings. */
 fun tupleGuard(pair) = if pair is [value, condition] and condition then value + 1 else 0
-//│ @ctml-search calls=572 cuts=0
+//│ @ctml-search calls=377 cuts=0
 //│ tupleGuard: (⟨Int, Bool⟩ ∨ ¬⟨⊤, ⊤⟩) → Int
 
 tupleGuard([1, true]) as Int
@@ -152,8 +152,8 @@ separateBinding(1)
 
 /** Pattern-bound conditions shadow unrelated outer variables without capturing them. */
 fun shadowedGuard(condition, pair) = if pair is [condition, value] and condition then value else 0
-//│ @ctml-search calls=751 cuts=0
-//│ shadowedGuard: ∀α, β. {α ≤ ⟨Bool, β⟩ ∨ ¬⟨⊤, ⊤⟩, β ≥ ({α ≤ ⟨Bool, β⟩} ⟹ Int) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Int)} ⟹ ⊤ → α → β
+//│ @ctml-search calls=585 cuts=0
+//│ shadowedGuard: ∀α, β. {β ≥ ({α ≤ ⟨Bool, β⟩} ⟹ Int) ∧ ({α ≤ ¬⟨⊤, ⊤⟩} ⟹ Int), α ≤ ⟨Bool, β⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ ⊤ → α → β
 
 shadowedGuard("outer", [true, 1]) as Int
 //│ @ctml-search calls=149 cuts=0
@@ -208,8 +208,8 @@ booleanFallback([1, false]) as Int
 // Fallback expressions use the outer name, not the successful pattern's same-named binding.
 /** Retain the outer value in the fallback and the inner value in the guarded result. */
 fun outerFallback(value, pair) = if pair is [value, condition] and condition then value else value
-//│ @ctml-search calls=846 cuts=0
-//│ outerFallback: ∀α, β, γ. {β ≤ ⟨γ, Bool⟩ ∨ ¬⟨⊤, ⊤⟩, γ ≥ ({β ≤ ⟨γ, Bool⟩} ⟹ α) ∧ ({β ≤ ¬⟨⊤, ⊤⟩} ⟹ α)} ⟹ α → β → γ
+//│ @ctml-search calls=629 cuts=0
+//│ outerFallback: ∀α, β, γ. {γ ≥ ({β ≤ ⟨γ, Bool⟩} ⟹ α) ∧ ({β ≤ ¬⟨⊤, ⊤⟩} ⟹ α), β ≤ ⟨γ, Bool⟩ ∨ ¬⟨⊤, ⊤⟩} ⟹ α → β → γ
 
 outerFallback("outer", [1, bool]) as Str | Int
 //│ @ctml-search calls=138 cuts=0
@@ -234,7 +234,7 @@ outerFallback("outer", [1, bool]) as Int
 // A separately nested if expression has its own exhaustiveness obligation.
 /** The inner partial type match does not inherit the outer if expression's fallback. */
 fun separateIf(pair) = if pair is [x, y] then (if x is Int then x + 1) else 0
-//│ @ctml-search calls=360 cuts=0
+//│ @ctml-search calls=164 cuts=0
 //│ separateIf: (⟨Int, ⊤⟩ ∨ ¬⟨⊤, ⊤⟩) → Int
 
 separateIf([1, 0]) as Int

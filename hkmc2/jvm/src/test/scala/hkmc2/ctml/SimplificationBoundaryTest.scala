@@ -83,6 +83,21 @@ class SimplificationBoundaryTest extends AnyFunSuite:
     val partial = TUniv(x, TLam(TVar(x), arm(TVar(a), int)))
     assert(partial.simplify()(using caller) != TLam(TTop, int))
 
+  test("joint witnesses respect protected binders and overlapping nominal classes"):
+    val child = TClass(ClassVar("Child"))
+    val ctx = classes.declClass("Child", Some(int.var_))
+    val domain = TJointType(JointMode.Union, str, child)
+    val lower = Constraint(TVar(b), Direction.Super, int)
+    /** The Child arm uses the receipt only if its witness is below the given bound. */
+    def scheme(bound: Type): TUniv =
+      val receipt = TNeg(TConstrained(TNeg(child), Constraint(TVar(x), Direction.Sub, bound)))
+      val upper = Constraint(TJointType(JointMode.Union, str, receipt), Direction.Super, TVar(x))
+      TUniv(b, TUniv(x, TConstrained(TConstrained(TLam(TVar(x), TVar(b)), lower), upper)))
+    assert(scheme(int).simplify()(using ctx) == TLam(domain, int))
+    assert(scheme(TNeg(int)).simplify()(using ctx) != TLam(domain, int))
+    for variable <- List(x, b) do
+      assert(scheme(int).simplify()(using ctx, NoInlineVars(Set(variable))) != TLam(domain, int))
+
   test("level simplification retains the interval from the returned type"):
     checkResult(inner.processLevel(inner.level, interval, SubClauses.empty))
 

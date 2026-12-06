@@ -136,6 +136,15 @@ every guard on the path to a result. On a path with domain `D` and outer bound `
 Every guard domain and the common result must be independent of `X`. The structural check uses
 union inclusion, intersection and complementary alternatives without consulting caller bounds.
 
+Two quantified variables can also bound one another through promises and receipts. For
+`∀X,Y. {X ≤ U, L ≤ Y} ⇒ X → Y`, the upper bound supplies a candidate union of classes `D`
+and the lower bound supplies a class `R` below every promised payload. Under both guards,
+`X ≤ D` and `R ≤ Y` give one direction of arrow subtyping. For the other direction, substitute
+each arm of `D` for `X` and the same `R` for `Y`, then verify both original guards. Building
+a receipt pays its guard at that assignment. Once every arm succeeds, arrow distribution gives
+`D → R`. Checking the whole scheme before descending into the guards avoids separately
+simplifying the same promises at many different scopes.
+
 A joint is checked for an operand equal to the other operand's effective bound both before and
 after recursively simplifying its operands. The first check preserves the exact shape of the
 recorded bound; the second handles bounds exposed by recursion or substitution. General

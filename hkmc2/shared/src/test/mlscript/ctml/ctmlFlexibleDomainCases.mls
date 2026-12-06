@@ -32,11 +32,11 @@ fun code(x) = if x is
   Int then 1
   Str then 2
   Bool then 3
-//│ @ctml-search calls=1526 cuts=10
-//│ code: ∀α, β. {β ≥ ({α ≤ Int} ⟹ Int) ∧ ({α ≤ Str ∨ Bool} ⟹ ({α ≤ Str} ⟹ Int) ∧ ({α ≤ Bool} ⟹ Int)), α ≤ Int ∨ ¬({β ≥ ({α ≤ Str} ⟹ Int) ∧ ({α ≤ Bool} ⟹ Int)} ⟹ ¬(Str ∨ Bool))} ⟹ α → β
+//│ @ctml-search calls=1092 cuts=10
+//│ code: (Int ∨ Str ∨ Bool) → Int
 
 code(threeCases(())) as Int
-//│ @ctml-search calls=3121 cuts=18
+//│ @ctml-search calls=24 cuts=0
 //│ Int
 
 /** The callback must accept every member of X. A later argument may also require Bool in X. */
@@ -143,3 +143,42 @@ val threeInputs = nested
 threeInputs(threeCases(())) as Int
 //│ @ctml-search calls=15 cuts=0
 //│ Int
+
+// The Str arm needs a result above Str to pay its receipt. Only Int can use the Int result.
+declare fun conditional[A, B]: [Int <:< B] => [A <:< (Int | ~([Str <:< B] => ~Str))] => A -> B
+//│ conditional: ∀A, B. {Int ≤ B, A ≤ Int ∨ ¬({Str ≤ B} ⟹ ¬Str)} ⟹ A → B
+
+val charged = conditional
+//│ @ctml-search calls=29 cuts=0
+//│ charged: ∀B. {B ≥ Int} ⟹ (Int ∨ ¬({Str ≤ B} ⟹ ¬Str)) → B
+
+charged(1) as Int
+//│ @ctml-search calls=23 cuts=0
+//│ Int
+
+:te
+charged("str") as Int
+//│ @ctml-search calls=46 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
+//│ Typing error tree:
+//│   α ≤ Int
+//│     Int ∨ Str ≤ Int
+//│       Str ≤ Int
+
+// A union argument with an uncovered arm cannot call the simplified three-case function.
+val extraCase: Unit -> (Int | Unit)
+//│ extraCase: Unit → (Int ∨ Unit)
+
+:te
+code(extraCase(())) as Int
+//│ @ctml-search calls=20 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (Int ∨ Str ∨ Bool) → Int ≤ α → β.
+//│ Typing error tree:
+//│   (Int ∨ Str ∨ Bool) → Int ≤ α → β
+//│     α ≤ Int ∨ Str ∨ Bool
+//│       Int ∨ Unit ≤ Int ∨ Str ∨ Bool
+//│         Unit ≤ Int ∨ Str ∨ Bool
+//│           Unit ≤ Int
+//│           Unit ≤ Str ∨ Bool
+//│             Unit ≤ Str
+//│             Unit ≤ Bool

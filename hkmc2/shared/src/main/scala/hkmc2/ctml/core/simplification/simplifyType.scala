@@ -44,7 +44,8 @@ extension (type_ : Type)
           arg.simplify(),
         )
       case univ: TUniv =>
-        simplifyUnderBinder(univ)((body, scope) => body.simplify()(using scope, noInlineVars))
+        coupledArrow(univ).getOrElse:
+          simplifyUnderBinder(univ)((body, scope) => body.simplify()(using scope, noInlineVars))
       case TConstrained(body, constraint) =>
         // Solving a guard can choose one sufficient branch. Its body must be valid in every
         // branch satisfying the guard, so only the consequences of assuming it are available.

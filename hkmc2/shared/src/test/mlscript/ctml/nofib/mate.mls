@@ -169,7 +169,6 @@ fun sort(ls) =
 //│ @ctml-search calls=0 cuts=0
 //│ ═══[TYPE ERROR] Variable 'quicksort' has no type.
 
-:fixme // FIXME: Inference exhausts the solver budget.
 /** Rank piece kinds in the order used to sort replies. */
 fun kindOrder(k) = if k is
   King() then 1
@@ -178,21 +177,20 @@ fun kindOrder(k) = if k is
   Bishop() then 4
   Knight() then 5
   Pawn() then 6
-//│ @ctml-search calls=20001 cuts=70
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=17632 cuts=70
+//│ kindOrder: (King ∨ Queen ∨ Rook ∨ Bishop ∨ Knight ∨ Pawn) → Int
 
 /** Order black before white. */
 fun colourOrder(c) = if c is Black() then 1 else 2
 //│ @ctml-search calls=53 cuts=0
 //│ colourOrder: ⊤ → Int
 
-:fixme // FIXME: kindOrder has no inferred type.
 /** Compare pieces by colour and then by kind. */
 fun pieceCompare(p1, p2) = if p1 is [c1, k1] and p2 is [c2, k2] then
   let co = colourOrder(c1) - colourOrder(c2)
   if co === 0 then kindOrder(k1) - kindOrder(k2) else co
-//│ @ctml-search calls=14 cuts=0
-//│ ═══[TYPE ERROR] Variable 'kindOrder' has no type.
+//│ @ctml-search calls=669 cuts=0
+//│ pieceCompare: ⟨⊤, King ∨ Queen ∨ Rook ∨ Bishop ∨ Knight ∨ Pawn⟩ → ⟨⊤, King ∨ Queen ∨ Rook ∨ Bishop ∨ Knight ∨ Pawn⟩ → Int
 
 /** Compare squares by rank and then by file. */
 fun squareCompare(s1, s2) = if s1 is [f1, r1] and s2 is [f2, r2] then
@@ -201,7 +199,7 @@ fun squareCompare(s1, s2) = if s1 is [f1, r1] and s2 is [f2, r2] then
 //│ @ctml-search calls=301 cuts=0
 //│ squareCompare: ⟨Int, Int⟩ → ⟨Int, Int⟩ → Int
 
-:fixme // FIXME: pieceCompare has no inferred type.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Order absent pieces before present pieces. */
 fun optPieceCompare(op1, op2) = if op1 is
   None() and op2 is
@@ -210,8 +208,8 @@ fun optPieceCompare(op1, op2) = if op1 is
   Some(p1) and op2 is
     None() then 1
     Some(p2) then pieceCompare(p1, p2)
-//│ @ctml-search calls=85 cuts=0
-//│ ═══[TYPE ERROR] Variable 'pieceCompare' has no type.
+//│ @ctml-search calls=20001 cuts=26
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: optPieceCompare has no inferred type.
 /** Compare a move's destination, capture, and promotion, in that order. */
@@ -310,7 +308,6 @@ fun pieceAt(bd, sq) = if bd is Board(wkss, bkss) then
 //│ @ctml-search calls=20001 cuts=0
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
-:fixme // FIXME: Inference exhausts the solver budget.
 /** Render a piece kind as its uppercase initial. */
 fun kindToChar(k) = if k is
   King() then "K"
@@ -319,16 +316,16 @@ fun kindToChar(k) = if k is
   Bishop() then "B"
   Knight() then "N"
   Pawn() then "P"
-//│ @ctml-search calls=20001 cuts=70
-//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+//│ @ctml-search calls=17632 cuts=70
+//│ kindToChar: (King ∨ Queen ∨ Rook ∨ Bishop ∨ Knight ∨ Pawn) → Str
 
-:fixme // FIXME: kindToChar has no inferred type.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Render black pieces in uppercase and white pieces in lowercase. */
 fun pieceToChar(p) = if p is
   [Black(), k] then kindToChar(k)
   [White(), k] then toLower(kindToChar(k))
-//│ @ctml-search calls=3 cuts=0
-//│ ═══[TYPE ERROR] Variable 'kindToChar' has no type.
+//│ @ctml-search calls=20001 cuts=63
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: pieceToChar has no inferred type.
 /** Render ranks from eight to one and files from one to eight. */
@@ -344,11 +341,10 @@ fun showBoard(bd) =
 //│ @ctml-search calls=3595 cuts=0
 //│ ═══[TYPE ERROR] Variable 'pieceToChar' has no type.
 
-:fixme // FIXME: kindToChar has no inferred type.
 /** Render the piece kind for a move, independently of its colour. */
 fun showPiece(p) = if p is [_, k] then LCons(kindToChar(k), LNil())
-//│ @ctml-search calls=3 cuts=0
-//│ ═══[TYPE ERROR] Variable 'kindToChar' has no type.
+//│ @ctml-search calls=373 cuts=0
+//│ showPiece: ⟨⊤, King ∨ Queen ∨ Rook ∨ Bishop ∨ Knight ∨ Pawn⟩ → ((LCons ∧ {head: Str}) ∧ {tail: LNil})
 
 :fixme // FIXME: The produced rank string does not instantiate the append contract.
 /** Render descriptive chess notation, numbering the ranks from the moving side. */
@@ -449,7 +445,7 @@ val emptyBoard = Board(LNil(), LNil())
 //│ @ctml-search calls=125 cuts=0
 //│ emptyBoard: (Board ∧ {white: LNil}) ∧ {black: LNil}
 
-:fixme // FIXME: showPiece has no inferred type.
+:fixme // FIXME: Inference exhausts the solver budget.
 /** Render a move, including its origin, capture, and promotion when required. */
 fun showMove(withPiece, m) =
   if m is MoveInFull([c, k], sq, Move(dest, mcp, mpp)) then
@@ -465,8 +461,8 @@ fun showMove(withPiece, m) =
           cp => LCons("x", append(showPiece(cp), LCons("/", LNil()))), mcp),
         append(showSquare(c, dest),
           maybe(LNil(), pp => LCons("(", append(showPiece(pp), LCons(")", LNil()))), mpp))))
-//│ @ctml-search calls=65 cuts=0
-//│ ═══[TYPE ERROR] Variable 'showPiece' has no type.
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
 
 :fixme // FIXME: showMove has no inferred type.
 /** Render a move with its moving piece. */
@@ -1104,3 +1100,11 @@ Board(LCons([white, [5, 3]], LNil()), LNil())
 //│                               θ ≤ ⊥
 //│                                 κ ≤ ⊥
 //│                                   LNil ≤ ⊥
+
+// The rank accepts the entire union of six piece kinds at one implicit call.
+declare fun anyKind: Unit -> Kind
+//│ anyKind: Unit → Kind
+
+kindOrder(anyKind(())) as Int
+//│ @ctml-search calls=38 cuts=0
+//│ Int

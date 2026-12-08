@@ -140,6 +140,13 @@ limits in recursive inference controls matter to the inferred schemes. Keep them
 comparing checker versions. Eliza's response table has a 1,000-call ceiling because the ordinary
 budget exceeds the worksheet's wall-clock limit even in isolation.
 
+Use the [focused 100,000-call check](../../../../../../../AGENTS.md#investigating-solver-budget-exhaustion)
+when investigating an exhausted Nofib definition or caller. For example, ordinary inference at
+100,000 recovered Puzzle's `position` and correctly distinguished Bono's bank on a concrete state.
+It also inferred Para's `lines`, but the inferred function rejected a nonempty input. With the
+same limit on the whole Para worksheet, its paragraph construction was still running after five
+minutes.
+
 ## Porting history and next task
 
 The file-by-file notes record what was covered when each benchmark was ported. Blocks described

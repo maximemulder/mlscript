@@ -90,6 +90,23 @@ compare later runs against it rather than assuming that the suite is green. Gold
 in CTML files may be committed as an intentional baseline before a larger refactor, but never
 commit the unrelated golden output changes of other tests, such as the WASM tests.
 
+### Investigating solver budget exhaustion
+
+Keep the diff-test default at **20,000 solver calls per operation**. When a design decision
+depends on a judgment that exhausts this budget, routinely retry that judgment at **100,000**
+before changing inference or subtyping rules. Use a scratch copy of the worksheet and put
+`:ctml-budget 100000` immediately above the affected block. If the block specifies an optional
+check limit `M`, use `:ctml-budget 100000 M` to preserve it. Keep the prerequisites and other
+settings identical. When comparing an experiment with ordinary inference, run both at each
+budget. Keep the everyday suite and its golden output at their usual limits.
+
+Record the outcome and the `@ctml-search` cost for the judgment itself. A success at 100,000
+shows that the existing rules can find that derivation with more search. For an inferred
+definition, check a representative implicit caller and a wrong-result control in separate blocks
+with the binding available. If a valid caller gets a completed type error, inspect the inferred
+scheme and the subtyping judgment it induces. A second exhaustion or a wall-clock timeout
+leaves the judgment open. A caller whose prerequisite failed supplies no evidence either way.
+
 
 ## Code conventions
 

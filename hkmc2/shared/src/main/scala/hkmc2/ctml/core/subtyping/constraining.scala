@@ -370,7 +370,8 @@ private def subtypeBinders(sub: Type, sup: Type)(using ctx: SubContext): SubClau
   // guards before exposing a rigid target or choosing one branch of a target union.
   sub match
     case sub: TUniv =>
-      withAlternative(subtypeTargetInstance(sub, sup))(subtypeStructural(sub, sup))
+      withAlternative(subtypeCarrierTarget(sub, sup)):
+        withAlternative(subtypeTargetInstance(sub, sup))(subtypeStructural(sub, sup))
     case _ => subtypeStructural(sub, sup)
 
 /** Apply structural and bound-lookup rules after primitive and right-binder rules. */
@@ -766,6 +767,38 @@ private def subtypeTargetInstance(sub: TUniv, sup: Type)(using ctx: SubContext):
     Some(result.fold(paid)((r, wanted) => subtypeSeq(r, wanted, paid)(using scoped)))
   catch
     case _: TypeError => None
+
+/** Compare R = ∀X. {F(X) ≤ X} ⇒ X against a Boolean target with flexible operands.
+ *  Keep the parameters of R fixed. Splitting an intersection retains R as a lower bound for
+ *  each unknown. Against a union, expose W = F(R) when a target variable already has R as
+ *  an upper bound. Matching its recursive position can then establish the reverse bound.
+ *  The witness must pay F(W) ≤ W, including for negative layers. */
+private def subtypeCarrierTarget(sub: TUniv, sup: Type)(using ctx: SubContext): Option[SubClauses] =
+  (sub.body, sup) match
+    case (TConstrained(TVar(x), guard), target: TJointType) if x == sub.var_ =>
+      if ctx.trail.containsInstance((sub, target)) then return None
+      guard.boundOf(x, Direction.Super).flatMap: layer =>
+        if !carrierSyntaxFits(List(layer, target)) || !layer.getVars(x) ||
+            sub.getVars.exists(_.isFlex) then None
+        else if !target.getVars.exists(_.isFlex) then None
+        else target.mode match
+          case JointMode.Inter =>
+            Some(ctx.all(subtype(sub, target.left), subtype(sub, target.right)))
+          case JointMode.Union =>
+            /** An upper bound already requests the carrier, possibly through a transparent alias. */
+            def requestsCarrier(bound: Type): Boolean = bound match
+              case TVar(v) if v.isRigid && v.hasEqualBounds => sameTypeSyntax(v.upperBound, sub)
+              case t => sameTypeSyntax(t, sub)
+            val requested = target.getVars.exists: v =>
+              v.isFlex && ctx.getAllVarUpperBounds(v).exists(requestsCarrier)
+            if !requested || !carrierSubstitutionFits(List(layer), x, sub) then None
+            else
+              val witness = layer.substitute(x, sub)
+              Option.when(carrierSubstitutionFits(List(sub.body), x, witness)):
+                val scoped = ctx.mapTrail(t => t.copy(instances = t.instances + ((sub, target))))
+                val paid = subtypeConstraint(guard.substitute(x, witness))(using scoped)
+                subtypeSeq(witness, target, paid)(using scoped)
+    case _ => None
 
 /** A failed alternative or local cut leaves ordinary inference available. When looking for a
  *  discharged instance, keep a candidate with residual bounds in reserve during ordinary search. */

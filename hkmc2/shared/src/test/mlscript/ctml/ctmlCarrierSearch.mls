@@ -1,0 +1,176 @@
+:ctml
+
+data class End()
+data class More(head, tail)
+data class NoneV()
+data class SomeV(value)
+//│ @ctml-search calls=0 cuts=0
+//│ End: Unit → End
+//│ @ctml-search calls=75 cuts=0
+//│ More: ∀α, β. α → β → ((More ∧ {head: α}) ∧ {tail: β})
+//│ @ctml-search calls=0 cuts=0
+//│ NoneV: Unit → NoneV
+//│ @ctml-search calls=16 cuts=0
+//│ SomeV: ∀γ. γ → (SomeV ∧ {value: γ})
+
+type IntList = [X restricts (End | (More & {head: Int} & {tail: X}))] -> X
+type Partial = Int -> (NoneV | (SomeV & {value: Int}))
+type Mapper = Partial -> IntList -> IntList
+//│ IntList = ∀X. {X ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│ Partial = Int → (NoneV ∨ (SomeV ∧ {value: Int}))
+//│ Mapper = Partial → IntList → IntList
+
+type MixedStep = [F, E, X, Y, K, Z] -> ([F <:< (E -> (NoneV | ({value: K} & SomeV)))] =>
+  ((F -> X -> (Y & Z)) -> F -> (End | (({tail: X} & {head: E}) & More)) ->
+    (End | (Y | ((More & {head: K}) & {tail: Z})))))
+//│ MixedStep = ∀F, E, X, Y, K, Z. {F ≤ E → (NoneV ∨ ({value: K} ∧ SomeV))} ⟹ (F → X → (Y ∧ Z)) → F → (End ∨ (({tail: X} ∧ {head: E}) ∧ More)) → (End ∨ Y ∨ ((More ∧ {head: K}) ∧ {tail: Z}))
+
+declare fun mapMaybeStep: MixedStep
+//│ mapMaybeStep: MixedStep
+
+/** The skip result and the new tail receive the same incoming list. */
+declare fun split: [Y,Z] -> ((Y & Z) -> (Y | (More & {head: Int} & {tail: Z})))
+//│ split: ∀Y, Z. (Y ∧ Z) → (Y ∨ ((More ∧ {head: Int}) ∧ {tail: Z}))
+
+/** The recursive consumer bounds X above, and the list layer bounds X below. */
+declare fun input: [X] -> ((X -> Int) -> (End | (More & {head: Int} & {tail: X})) -> Int)
+//│ input: ∀X. (X → Int) → (End ∨ ((More ∧ {head: Int}) ∧ {tail: X})) → Int
+
+val outputOnly: IntList -> IntList = split
+//│ @ctml-search calls=70 cuts=0
+//│ outputOnly: IntList → IntList
+
+val inputOnly: (IntList -> Int) -> IntList -> Int = input
+//│ @ctml-search calls=137 cuts=0
+//│ inputOnly: (IntList → Int) → IntList → Int
+
+val full: Mapper -> Mapper = mapMaybeStep
+//│ @ctml-search calls=310 cuts=0
+//│ full: Mapper → Mapper
+
+val mapper = fix(full)
+declare fun cb: Partial
+declare fun xs: IntList
+//│ @ctml-search calls=16 cuts=0
+//│ mapper: Mapper
+//│ cb: Partial
+//│ xs: IntList
+
+val use: IntList = mapper(cb, xs)
+//│ @ctml-search calls=16 cuts=0
+//│ use: IntList
+
+:te
+val badResult: Bool = mapper(cb, xs)
+//│ @ctml-search calls=25 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool.
+//│ Typing error tree:
+//│   α ≤ Bool
+//│     IntList ≤ Bool
+//│       ∀X. {X ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ Bool
+//│         {β ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: β})} ⟹ β ≤ Bool
+//│           β ≤ Bool
+//│             End ∨ ((More ∧ {head: Int}) ∧ {tail: β}) ≤ Bool
+//│               End ≤ Bool
+
+:te
+val badHead: (IntList -> Int) -> (End | (More & {head: Bool} & {tail: IntList})) -> Int = input
+//│ @ctml-search calls=76 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀X. (X → Int) → (End ∨ ((More ∧ {head: Int}) ∧ {tail: X})) → Int ≤ (IntList → Int) → (End ∨ ((More ∧ {head: Bool}) ∧ {tail: IntList})) → Int.
+//│ Typing error tree:
+//│   ∀X. (X → Int) → (End ∨ ((More ∧ {head: Int}) ∧ {tail: X})) → Int ≤ (IntList → Int) → (End ∨ ((More ∧ {head: Bool}) ∧ {tail: IntList})) → Int
+//│     ∀X. (X → Int) → (End ∨ ((More ∧ {head: Int}) ∧ {tail: X})) → Int ≤ (IntList → Int) → ((More ∧ {head: Bool}) ∧ {tail: IntList}) → Int
+//│       (α → Int) → (End ∨ ((More ∧ {head: Int}) ∧ {tail: α})) → Int ≤ (IntList → Int) → ((More ∧ {head: Bool}) ∧ {tail: IntList}) → Int
+//│         (End ∨ ((More ∧ {head: Int}) ∧ {tail: α})) → Int ≤ ((More ∧ {head: Bool}) ∧ {tail: IntList}) → Int
+//│           (More ∧ {head: Bool}) ∧ {tail: IntList} ≤ End ∨ ((More ∧ {head: Int}) ∧ {tail: α})
+//│             (More ∧ {head: Bool}) ∧ {tail: IntList} ≤ End
+//│               More ∧ {head: Bool} ≤ End
+//│                 More ≤ End
+//│                 {head: Bool} ≤ End
+//│                   Bool ≤ ⊥
+//│               {tail: IntList} ≤ End
+//│                 IntList ≤ ⊥
+//│                   ∀X. {X ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ ⊥
+//│                     {β ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: β})} ⟹ β ≤ ⊥
+//│                       β ≤ ⊥
+//│                         End ∨ ((More ∧ {head: Int}) ∧ {tail: β}) ≤ ⊥
+//│                           End ≤ ⊥
+//│             (More ∧ {head: Bool}) ∧ {tail: IntList} ≤ (More ∧ {head: Int}) ∧ {tail: α}
+//│               (More ∧ {head: Bool}) ∧ {tail: IntList} ≤ More ∧ {head: Int}
+//│                 (More ∧ {head: Bool}) ∧ {tail: IntList} ≤ {head: Int}
+//│                   More ∧ {head: Bool} ≤ {head: Int}
+//│                     More ≤ {head: Int}
+//│                     {head: Bool} ≤ {head: Int}
+//│                       Bool ≤ Int
+//│                   {tail: IntList} ≤ {head: Int}
+//│                     IntList ≤ ⊥
+//│                       ∀X. {X ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ ⊥
+//│                         {γ ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: γ})} ⟹ γ ≤ ⊥
+//│                           γ ≤ ⊥
+//│                             End ∨ ((More ∧ {head: Int}) ∧ {tail: γ}) ≤ ⊥
+//│                               End ≤ ⊥
+
+/** Only Top closes this layer. Instantiating it at End would leave its guard unpaid. */
+type Anti = [X restricts (End | ~X)] -> X
+type AntiLayer = End | ~Anti
+declare fun requireField: [Y] -> (Y -> Int) -> (AntiLayer | {value: Y}) -> Int
+//│ Anti = ∀X. {X ≥ End ∨ ¬X} ⟹ X
+//│ AntiLayer = End ∨ ¬Anti
+//│ requireField: ∀Y. (Y → Int) → (AntiLayer ∨ {value: Y}) → Int
+
+:te
+val badLayer: (Anti -> Int) -> Anti -> Int = requireField
+//│ @ctml-search calls=921 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀Y. (Y → Int) → (AntiLayer ∨ {value: Y}) → Int ≤ (Anti → Int) → Anti → Int.
+//│ Typing error tree:
+//│   ∀Y. (Y → Int) → (AntiLayer ∨ {value: Y}) → Int ≤ (Anti → Int) → Anti → Int
+//│     (α → Int) → (AntiLayer ∨ {value: α}) → Int ≤ (Anti → Int) → Anti → Int
+//│       (AntiLayer ∨ {value: α}) → Int ≤ Anti → Int
+//│         Anti ≤ AntiLayer ∨ {value: α}
+//│           ∀X. {X ≥ End ∨ ¬X} ⟹ X ≤ AntiLayer ∨ {value: α}
+//│             ∀X. {X ≥ End ∨ ¬X} ⟹ X ≤ AntiLayer
+//│               ∀X. {X ≥ End ∨ ¬X} ⟹ X ≤ End ∨ ¬Anti
+//│                 ∀X. {X ≥ End ∨ ¬X} ⟹ X ≤ End
+//│                   {β ≥ End ∨ ¬β} ⟹ β ≤ End
+//│                     β ≤ End
+//│                       ⊤ ≤ End
+//│                 ∀X. {X ≥ End ∨ ¬X} ⟹ X ≤ ¬Anti
+//│                   {γ ≥ End ∨ ¬γ} ⟹ γ ≤ ¬Anti
+//│                     γ ≤ ¬Anti
+//│                       ⊤ ≤ ¬Anti
+//│                 ¬End ≤ End ∨ ¬Anti
+//│                   ¬End ≤ End
+//│                   ¬End ≤ ¬Anti
+//│                     Anti ≤ End
+//│                       ∀X. {X ≥ End ∨ ¬X} ⟹ X ≤ End
+//│                         {δ ≥ End ∨ ¬δ} ⟹ δ ≤ End
+//│                           δ ≤ End
+//│                             ⊤ ≤ End
+//│             ∀X. {X ≥ End ∨ ¬X} ⟹ X ≤ {value: α}
+//│               {ε ≥ End ∨ ¬ε} ⟹ ε ≤ {value: α}
+//│                 ε ≤ {value: α}
+//│                   ⊤ ≤ {value: α}
+
+/** The union containing the carrier itself still admits the ordinary injection. */
+declare fun acceptCarrier: [Y] -> (Y -> Int) -> (Anti | {value: Y}) -> Int
+val byInjection: (Anti -> Int) -> Anti -> Int = acceptCarrier
+//│ acceptCarrier: ∀Y. (Y → Int) → (Anti ∨ {value: Y}) → Int
+//│ @ctml-search calls=10 cuts=0
+//│ byInjection: (Anti → Int) → Anti → Int
+
+data class Leaf()
+data class Fork(left, right)
+//│ @ctml-search calls=0 cuts=0
+//│ Leaf: Unit → Leaf
+//│ @ctml-search calls=75 cuts=0
+//│ Fork: ∀α, β. α → β → ((Fork ∧ {left: α}) ∧ {right: β})
+
+type Tree = [T restricts (Leaf | (Fork & {left: T} & {right: T}))] -> T
+declare fun walk: [A, B] -> ((A -> B -> Int) -> (Leaf | (Fork & {left: A} & {right: B})) -> Int)
+//│ Tree = ∀T. {T ≥ Leaf ∨ ((Fork ∧ {left: T}) ∧ {right: T})} ⟹ T
+//│ walk: ∀A, B. (A → B → Int) → (Leaf ∨ ((Fork ∧ {left: A}) ∧ {right: B})) → Int
+
+/** One layer supplies both child types to a separately declared consumer. */
+val treeInput: (Tree -> Tree -> Int) -> Tree -> Int = walk
+//│ @ctml-search calls=651 cuts=0
+//│ treeInput: (Tree → Tree → Int) → Tree → Int

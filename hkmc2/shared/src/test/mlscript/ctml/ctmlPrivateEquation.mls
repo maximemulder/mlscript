@@ -1,0 +1,78 @@
+:ctml
+
+data class End()
+data class More(head, tail)
+data class NoneV()
+data class SomeV(value)
+//│ @ctml-search calls=0 cuts=0
+//│ End: Unit → End
+//│ @ctml-search calls=75 cuts=0
+//│ More: ∀α, β. α → β → ((More ∧ {head: α}) ∧ {tail: β})
+//│ @ctml-search calls=0 cuts=0
+//│ NoneV: Unit → NoneV
+//│ @ctml-search calls=16 cuts=0
+//│ SomeV: ∀γ. γ → (SomeV ∧ {value: γ})
+
+// The step is opaque. Its input and output list payloads are independently inferred.
+type Mixed = [F,E,X,Y,K,Z] -> ([F <:< (E -> (NoneV | (SomeV & {value: K})))] =>
+  ((F -> X -> (Y & Z)) -> F -> (End | (More & {head: E} & {tail: X})) ->
+    (End | Y | (More & {head: K} & {tail: Z}))))
+//│ Mixed = ∀F, E, X, Y, K, Z. {F ≤ E → (NoneV ∨ (SomeV ∧ {value: K}))} ⟹ (F → X → (Y ∧ Z)) → F → (End ∨ ((More ∧ {head: E}) ∧ {tail: X})) → ((End ∨ Y) ∨ ((More ∧ {head: K}) ∧ {tail: Z}))
+
+declare fun step: Mixed
+type IntList = [X restricts (End | (More & {head: Int} & {tail: X}))] -> X
+type BoolList = [X restricts (End | (More & {head: Bool} & {tail: X}))] -> X
+declare fun xs: IntList
+declare fun cb: Int -> (NoneV | (SomeV & {value: Bool}))
+//│ step: Mixed
+//│ IntList = ∀X. {X ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│ BoolList = ∀X. {X ≥ End ∨ ((More ∧ {head: Bool}) ∧ {tail: X})} ⟹ X
+//│ xs: IntList
+//│ cb: Int → (NoneV ∨ (SomeV ∧ {value: Bool}))
+
+val mapper = fix(step)
+//│ @ctml-search calls=290 cuts=0
+//│ mapper: ∀α, β, γ, δ. {δ ≥ End ∨ ((More ∧ {head: γ}) ∧ {tail: δ}), β ≤ End ∨ ((More ∧ {head: α}) ∧ {tail: β})} ⟹ (α → (NoneV ∨ (SomeV ∧ {value: γ}))) → (End ∨ ((More ∧ {head: α}) ∧ {tail: β})) → (End ∨ ((More ∧ {head: γ}) ∧ {tail: δ}))
+
+// An opaque IntList leaves a private equation on its tail after the call.
+val use: BoolList = mapper(cb, xs)
+//│ @ctml-search calls=506 cuts=0
+//│ use: BoolList
+
+:te
+val badResult: IntList = mapper(cb, xs)
+//│ @ctml-search calls=160 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntList.
+//│ Typing error tree:
+//│   α ≤ IntList
+//│     End ∨ ((More ∧ {head: β}) ∧ {tail: ∀γ. {γ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: γ})} ⟹ γ}) ≤ IntList
+//│       End ∨ ((More ∧ {head: β}) ∧ {tail: ∀γ. {γ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: γ})} ⟹ γ}) ≤ ∀X. {X ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│         End ∨ ((More ∧ {head: β}) ∧ {tail: ∀γ. {γ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: γ})} ⟹ γ}) ≤ {δ ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: δ})} ⟹ δ
+//│           End ∨ ((More ∧ {head: β}) ∧ {tail: ∀γ. {γ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: γ})} ⟹ γ}) ≤ δ
+//│             (More ∧ {head: β}) ∧ {tail: ∀γ. {γ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: γ})} ⟹ γ} ≤ δ
+//│               (More ∧ {head: β}) ∧ {tail: ∀γ. {γ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: γ})} ⟹ γ} ≤ End
+//│                 More ∧ {head: β} ≤ End
+//│                   More ≤ End
+//│                   {head: β} ≤ End
+//│                     β ≤ ⊥
+//│                       Bool ≤ ⊥
+//│                 {tail: ∀γ. {γ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: γ})} ⟹ γ} ≤ End
+//│                   ∀γ. {γ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: γ})} ⟹ γ ≤ ⊥
+//│                     {ε ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: ε})} ⟹ ε ≤ ⊥
+//│                       ε ≤ ⊥
+//│                         End ∨ ((More ∧ {head: β}) ∧ {tail: ε}) ≤ ⊥
+//│                           End ≤ ⊥
+//│               (More ∧ {head: β}) ∧ {tail: ∀γ. {γ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: γ})} ⟹ γ} ≤ (More ∧ {head: Int}) ∧ {tail: δ}
+//│                 (More ∧ {head: β}) ∧ {tail: ∀γ. {γ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: γ})} ⟹ γ} ≤ More ∧ {head: Int}
+//│                   (More ∧ {head: β}) ∧ {tail: ∀γ. {γ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: γ})} ⟹ γ} ≤ {head: Int}
+//│                     More ∧ {head: β} ≤ {head: Int}
+//│                       More ≤ {head: Int}
+//│                       {head: β} ≤ {head: Int}
+//│                         β ≤ Int
+//│                           Bool ≤ Int
+//│                     {tail: ∀γ. {γ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: γ})} ⟹ γ} ≤ {head: Int}
+//│                       ∀γ. {γ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: γ})} ⟹ γ ≤ ⊥
+//│                         {ζ ≥ End ∨ ((More ∧ {head: β}) ∧ {tail: ζ})} ⟹ ζ ≤ ⊥
+//│                           ζ ≤ ⊥
+//│                             End ∨ ((More ∧ {head: β}) ∧ {tail: ζ}) ≤ ⊥
+//│                               End ≤ ⊥

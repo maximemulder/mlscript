@@ -233,6 +233,32 @@ class OpenEliminationTest extends AnyFunSuite:
       val fixed = Map(a -> av, b -> bv)
       assert(denote(original, fixed) == denote(packaged, fixed))
 
+  test("packaging discharges an unobserved positive fixed equation at each caller assignment"):
+    val layer = TJointType(JointMode.Union, TVar(a), TField("tail", TVar(x)))
+    val keep = upper(b, int)
+    val lo = lower(x, layer)
+    val hi = upper(x, layer)
+    for (first, second) <- List((lo, hi), (hi, lo)) do
+      val outs = clauses(first, keep, second)
+      val result = TVar(a).packageLevel(outs, ctx.level, NoInlineVars.empty)
+      assert(result == TVar(a).wrapCtx(clauses(keep)))
+      for av <- subsets; bv <- subsets do
+        val fixed = Map(a -> av, b -> bv)
+        assert(denote(TVar(a).wrapCtx(outs), fixed) == denote(result, fixed))
+
+  test("packaging retains observed, negative, quantified, and unequal recursive bounds"):
+    val layer = TField("tail", TVar(x))
+    val pair = clauses(upper(x, layer), lower(x, layer))
+    assert(TVar(x).packageLevel(pair, ctx.level, NoInlineVars.empty) == TVar(x).wrapCtx(pair))
+    assert(int.packageLevel(pair, ctx.level, NoInlineVars(Set(x))) == int.wrapCtx(pair))
+    val negative = TNeg(TVar(x))
+    val quantified = TField("tail", TUniv(b, TJointType(JointMode.Union, TVar(b), TVar(x))))
+    for outs <- List(clauses(lower(x, layer), upper(b, layer), upper(x, layer)),
+        clauses(lower(x, negative), upper(x, negative)),
+        clauses(lower(x, quantified), upper(x, quantified)),
+        clauses(lower(x, layer), upper(x, TField("head", TVar(x))))) do
+      assert(int.packageLevel(outs, ctx.level, NoInlineVars.empty) == int.wrapCtx(outs))
+
   test("a join projects each sibling's local chain using only that sibling's assertions"):
     /** The guard fixes the scrutinee A. The result B has a branch-specific lower bound via
      *  two private variables. The effective bound is specific to the solver's inner scope. */

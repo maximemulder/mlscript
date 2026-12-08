@@ -1,0 +1,447 @@
+:ctml
+
+data class Nil()
+data class Link(next)
+//│ @ctml-search calls=0 cuts=0
+//│ Nil: Unit → Nil
+//│ @ctml-search calls=16 cuts=0
+//│ Link: ∀α. α → (Link ∧ {next: α})
+
+type Chain = [X restricts (Nil | (Link & {next: X}))] -> X
+type UpperFirst = [A restricts (Link & {next: A})] -> (A -> Bool) -> A -> A
+type LowerFirst = [A restricts (Link & {next: A})] -> A -> (A -> Bool) -> A
+declare fun upper: UpperFirst
+declare fun lower: LowerFirst
+declare fun chainOnly: Chain -> Bool
+declare fun nilOnly: Nil -> Bool
+declare fun any: Top -> Bool
+//│ Chain = ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X
+//│ UpperFirst = ∀A. {A ≥ Link ∧ {next: A}} ⟹ (A → Bool) → A → A
+//│ LowerFirst = ∀A. {A ≥ Link ∧ {next: A}} ⟹ A → (A → Bool) → A
+//│ upper: UpperFirst
+//│ lower: LowerFirst
+//│ chainOnly: Chain → Bool
+//│ nilOnly: Nil → Bool
+//│ any: ⊤ → Bool
+
+/** Chain pays the recursive guard and admits the empty seed. */
+(Link & {next: Chain}) <:< Chain
+Nil <:< Chain
+UpperFirst <:< ((Chain -> Bool) -> (Nil -> Chain))
+//│ @ctml-search calls=35 cuts=0
+//│ OK
+//│ @ctml-search calls=5 cuts=0
+//│ OK
+//│ @ctml-search calls=47 cuts=0
+//│ OK
+
+/** The second argument and the expected result both observe the carrier of the first call. */
+val useConsumer = upper(chainOnly)
+val useSeed = lower(Nil())
+//│ @ctml-search calls=49 cuts=0
+//│ useConsumer: ∀α. {α ≤ Chain, α ≥ Link ∧ {next: α}} ⟹ α → α
+//│ @ctml-search calls=49 cuts=0
+//│ useSeed: ∀β. {β ≥ Nil ∨ (Link ∧ {next: β})} ⟹ (β → Bool) → β
+
+val upperInline: Chain = upper(chainOnly, Nil())
+//│ @ctml-search calls=3664 cuts=0
+//│ upperInline: ∀α, β. {β ≤ Chain, α ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ β ∧ Chain, β ≥ Nil ∨ (Link ∧ {next: α}), α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ Chain
+
+val upperNamed: Chain = useConsumer(Nil())
+//│ @ctml-search calls=3561 cuts=0
+//│ upperNamed: ∀α, β. {α ≤ Chain, β ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ α ∧ Chain, α ≥ Nil ∨ (Link ∧ {next: β}), β ≥ Nil ∨ (Link ∧ {next: β})} ⟹ Chain
+
+val upperLocal: Chain =
+  let use = upper(chainOnly)
+  use(Nil())
+//│ @ctml-search calls=1528 cuts=0
+//│ upperLocal: ∀α, β. {β ≤ Chain, α ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ β ∧ Chain, β ≥ (Link ∧ {next: α}) ∨ Nil, α ≥ (Link ∧ {next: α}) ∨ Nil} ⟹ Chain
+
+val lowerInline: Chain = lower(Nil(), chainOnly)
+//│ @ctml-search calls=3464 cuts=0
+//│ lowerInline: ∀α, β. {β ≤ Chain, α ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ β ∧ Chain, β ≥ Nil ∨ (Link ∧ {next: α}), α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ Chain
+
+val lowerNamed: Chain = useSeed(chainOnly)
+//│ @ctml-search calls=62 cuts=0
+//│ lowerNamed: Chain
+
+val lowerLocal: Chain =
+  let use = lower(Nil())
+  use(chainOnly)
+//│ @ctml-search calls=3587 cuts=0
+//│ lowerLocal: ∀α, β. {β ≤ Chain, α ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ β ∧ Chain, β ≥ Nil ∨ (Link ∧ {next: α}), α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ Chain
+
+/** An unrestricted first observation permits the later Boolean seed. */
+val underTop: Top = upper(any, false)
+//│ @ctml-search calls=58 cuts=0
+//│ underTop: ⊤
+
+:te
+val badChainUpper = upper(chainOnly, false)
+//│ @ctml-search calls=59 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool → β.
+//│ Typing error tree:
+//│   α ≤ Bool → β
+//│     γ → γ ≤ Bool → β
+//│       Bool ≤ γ
+//│         Bool ≤ Chain
+//│           Bool ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X
+//│             Bool ≤ {δ ≥ Nil ∨ (Link ∧ {next: δ})} ⟹ δ
+//│               Bool ≤ δ
+//│                 Bool ≤ Nil
+//│                 Bool ≤ Link ∧ {next: δ}
+//│                   Bool ≤ Link
+
+:te
+val badChainLower = lower(false, chainOnly)
+//│ @ctml-search calls=98 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ (Chain → Bool) → β.
+//│ Typing error tree:
+//│   α ≤ (Chain → Bool) → β
+//│     (γ → Bool) → γ ≤ (Chain → Bool) → β
+//│       Chain → Bool ≤ γ → Bool
+//│         γ ≤ Chain
+//│           (Link ∧ {next: γ}) ∨ Bool ≤ Chain
+//│             (Link ∧ {next: γ}) ∨ Bool ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X
+//│               (Link ∧ {next: γ}) ∨ Bool ≤ {δ ≥ Nil ∨ (Link ∧ {next: δ})} ⟹ δ
+//│                 (Link ∧ {next: γ}) ∨ Bool ≤ δ
+//│                   Link ∧ {next: γ} ≤ δ
+//│                     Link ∧ {next: γ} ≤ Nil
+//│                       Link ≤ Nil
+//│                       {next: γ} ≤ Nil
+//│                         γ ≤ ⊥
+//│                           (Link ∧ {next: γ}) ∨ Bool ≤ ⊥
+//│                             Bool ≤ ⊥
+//│                     Link ∧ {next: γ} ≤ Link ∧ {next: δ}
+//│                       Link ∧ {next: γ} ≤ {next: δ}
+//│                         Link ≤ {next: δ}
+//│                         {next: γ} ≤ {next: δ}
+//│                           γ ≤ δ
+//│                             (Link ∧ {next: γ}) ∨ Bool ≤ δ
+
+:te
+/** Neither order can put Bool below Nil through the shared carrier. */
+val badUpper: Top = upper(nilOnly, false)
+//│ @ctml-search calls=28 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool → β.
+//│ Typing error tree:
+//│   α ≤ Bool → β
+//│     γ → γ ≤ Bool → β
+//│       Bool ≤ γ
+//│         Bool ≤ ⊥
+
+:te
+val badLower: Top = lower(false, nilOnly)
+//│ @ctml-search calls=34 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ (Nil → Bool) → β.
+//│ Typing error tree:
+//│   α ≤ (Nil → Bool) → β
+//│     (γ → Bool) → γ ≤ (Nil → Bool) → β
+//│       Nil → Bool ≤ γ → Bool
+//│         γ ≤ Nil
+//│           (Link ∧ {next: γ}) ∨ Bool ≤ Nil
+//│             Link ∧ {next: γ} ≤ Nil
+//│               Link ≤ Nil
+//│               {next: γ} ≤ Nil
+//│                 γ ≤ ⊥
+//│                   (Link ∧ {next: γ}) ∨ Bool ≤ ⊥
+//│                     Bool ≤ ⊥
+
+:te
+/** Nil admits the seed alone, but excludes its Link successor. */
+val badUpperLayer: Top = upper(nilOnly, Nil())
+//│ @ctml-search calls=34 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
+//│ Typing error tree:
+//│   α ≤ β → γ
+//│     δ → δ ≤ β → γ
+//│       β ≤ δ
+//│         β ≤ ⊥
+//│           Nil ≤ ⊥
+
+:te
+val badLowerLayer: Top = useSeed(nilOnly)
+//│ @ctml-search calls=38 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ (α → Bool) → α ≤ (Nil → Bool) → β.
+//│ Typing error tree:
+//│   ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ (α → Bool) → α ≤ (Nil → Bool) → β
+//│     ((∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α) → Bool) → (∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α) ≤ (Nil → Bool) → β
+//│       Nil → Bool ≤ (∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α) → Bool
+//│         ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Nil
+//│           {γ ≥ Nil ∨ (Link ∧ {next: γ})} ⟹ γ ≤ Nil
+//│             γ ≤ Nil
+//│               Nil ∨ (Link ∧ {next: γ}) ≤ Nil
+//│                 Link ∧ {next: γ} ≤ Nil
+//│                   Link ≤ Nil
+//│                   {next: γ} ≤ Nil
+//│                     γ ≤ ⊥
+//│                       Nil ∨ (Link ∧ {next: γ}) ≤ ⊥
+//│                         Nil ≤ ⊥
+
+:te
+/** Even an unrestricted consumer must respect the separate upper bound from the result. */
+val badUpperResult: Nil = upper(any, Nil())
+//│ @ctml-search calls=55 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Nil.
+//│ Typing error tree:
+//│   α ≤ Nil
+//│     β ∨ (Link ∧ {next: γ}) ≤ Nil
+//│       Link ∧ {next: γ} ≤ Nil
+//│         Link ≤ Nil
+//│         {next: γ} ≤ Nil
+//│           γ ≤ ⊥
+//│             β ∨ (Link ∧ {next: γ}) ≤ ⊥
+//│               β ≤ ⊥
+//│                 Nil ≤ ⊥
+
+:te
+val badLowerResult: Nil = lower(Nil(), any)
+//│ @ctml-search calls=55 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Nil.
+//│ Typing error tree:
+//│   α ≤ Nil
+//│     β ∨ (Link ∧ {next: γ}) ≤ Nil
+//│       Link ∧ {next: γ} ≤ Nil
+//│         Link ≤ Nil
+//│         {next: γ} ≤ Nil
+//│           γ ≤ ⊥
+//│             β ∨ (Link ∧ {next: γ}) ≤ ⊥
+//│               β ≤ ⊥
+//│                 Nil ≤ ⊥
+
+/** A bound may admit a smaller closed carrier without being closed itself. */
+type Wide = Chain | Bool
+declare fun wideOnly: Wide -> Bool
+//│ Wide = Chain ∨ Bool
+//│ wideOnly: Wide → Bool
+
+val upperWide: Chain = upper(wideOnly, Nil())
+//│ @ctml-search calls=2417 cuts=0
+//│ upperWide: ∀α, β. {β ≤ Chain, α ≤ β ∧ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X), β ≥ Nil ∨ (Link ∧ {next: α}), α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ Chain
+
+val lowerWide: Chain = lower(Nil(), wideOnly)
+//│ @ctml-search calls=1312 cuts=0
+//│ lowerWide: ∀α, β. {(α → Bool) → α ≤ (Wide → Bool) → β, β ≤ Chain, α ≤ β ∧ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X), β ≥ Nil ∨ (Link ∧ {next: α}), α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ Chain
+
+:te
+val badWideUpper: Top = upper(wideOnly, false)
+//│ @ctml-search calls=480 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool → β.
+//│ Typing error tree:
+//│   α ≤ Bool → β
+//│     γ → γ ≤ Bool → β
+//│       Bool ≤ γ
+//│         Bool ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X
+//│           Bool ≤ {δ ≥ Nil ∨ (Link ∧ {next: δ})} ⟹ δ
+//│             Bool ≤ δ
+//│               Bool ≤ Nil
+//│               Bool ≤ Link ∧ {next: δ}
+//│                 Bool ≤ Link
+
+:te
+val badWideLower: Top = lower(false, wideOnly)
+//│ @ctml-search calls=150 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ (Wide → Bool) → β.
+//│ Typing error tree:
+//│   α ≤ (Wide → Bool) → β
+//│     (γ → Bool) → γ ≤ (Wide → Bool) → β
+//│       Wide → Bool ≤ γ → Bool
+//│         γ ≤ Wide
+//│           (Link ∧ {next: γ}) ∨ Bool ≤ Wide
+//│             (Link ∧ {next: γ}) ∨ Bool ≤ Chain ∨ Bool
+//│               Link ∧ {next: γ} ≤ Chain ∨ Bool
+//│                 Link ∧ {next: γ} ≤ Chain
+//│                   Link ∧ {next: γ} ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X
+//│                     Link ∧ {next: γ} ≤ {δ ≥ Nil ∨ (Link ∧ {next: δ})} ⟹ δ
+//│                       Link ∧ {next: γ} ≤ δ
+//│                         Link ∧ {next: γ} ≤ Nil
+//│                           Link ≤ Nil
+//│                           {next: γ} ≤ Nil
+//│                             γ ≤ ⊥
+//│                               (Link ∧ {next: γ}) ∨ Bool ≤ ⊥
+//│                                 Bool ≤ ⊥
+//│                         Link ∧ {next: γ} ≤ Link ∧ {next: δ}
+//│                           Link ∧ {next: γ} ≤ {next: δ}
+//│                             Link ≤ {next: δ}
+//│                             {next: γ} ≤ {next: δ}
+//│                               γ ≤ δ
+//│                                 (Link ∧ {next: γ}) ∨ Bool ≤ δ
+//│                                   Link ∧ {next: γ} ≤ δ
+//│                 Link ∧ {next: γ} ≤ Bool
+//│                   Link ≤ Bool
+//│                   {next: γ} ≤ Bool
+//│                     γ ≤ ⊥
+//│                       (Link ∧ {next: γ}) ∨ Bool ≤ ⊥
+//│                         Bool ≤ ⊥
+
+/** Caller assignments to an inferred seed must admit one shared solution. */
+fun upperSeed(x) = upper(chainOnly, x)
+//│ @ctml-search calls=1194 cuts=0
+//│ upperSeed: ∀α. {α ≥ Link ∧ {next: α}, α ≤ Chain} ⟹ α → α
+
+fun lowerSeed(x) = lower(x, chainOnly)
+//│ @ctml-search calls=1174 cuts=0
+//│ lowerSeed: ∀α. {α ≥ Link ∧ {next: α}, α ≤ Chain} ⟹ α → α
+
+val upperCaller: Chain = upperSeed(Nil())
+//│ @ctml-search calls=3561 cuts=0
+//│ upperCaller: ∀α, β. {α ≤ Chain, β ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ α ∧ Chain, α ≥ Nil ∨ (Link ∧ {next: β}), β ≥ Nil ∨ (Link ∧ {next: β})} ⟹ Chain
+
+val lowerCaller: Chain = lowerSeed(Nil())
+//│ @ctml-search calls=3561 cuts=0
+//│ lowerCaller: ∀α, β. {α ≤ Chain, β ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ α ∧ Chain, α ≥ Nil ∨ (Link ∧ {next: β}), β ≥ Nil ∨ (Link ∧ {next: β})} ⟹ Chain
+
+:te
+val badUpperCaller = upperSeed(false)
+//│ @ctml-search calls=103 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≥ Link ∧ {next: α}, α ≤ Chain} ⟹ α → α ≤ Bool → β.
+//│ Typing error tree:
+//│   ∀α. {α ≥ Link ∧ {next: α}, α ≤ Chain} ⟹ α → α ≤ Bool → β
+//│     {γ ≥ Link ∧ {next: γ}, γ ≤ Chain} ⟹ γ → γ ≤ Bool → β
+//│       {γ ≤ Chain} ⟹ γ → γ ≤ Bool → β
+//│         γ → γ ≤ Bool → β
+//│           Bool ≤ γ
+//│             Bool ≤ Chain
+//│               Bool ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X
+//│                 Bool ≤ {δ ≥ Nil ∨ (Link ∧ {next: δ})} ⟹ δ
+//│                   Bool ≤ δ
+//│                     Bool ≤ Nil
+//│                     Bool ≤ Link ∧ {next: δ}
+//│                       Bool ≤ Link
+
+:te
+val badLowerCaller = lowerSeed(false)
+//│ @ctml-search calls=103 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≥ Link ∧ {next: α}, α ≤ Chain} ⟹ α → α ≤ Bool → β.
+//│ Typing error tree:
+//│   ∀α. {α ≥ Link ∧ {next: α}, α ≤ Chain} ⟹ α → α ≤ Bool → β
+//│     {γ ≥ Link ∧ {next: γ}, γ ≤ Chain} ⟹ γ → γ ≤ Bool → β
+//│       {γ ≤ Chain} ⟹ γ → γ ≤ Bool → β
+//│         γ → γ ≤ Bool → β
+//│           Bool ≤ γ
+//│             Bool ≤ Chain
+//│               Bool ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X
+//│                 Bool ≤ {δ ≥ Nil ∨ (Link ∧ {next: δ})} ⟹ δ
+//│                   Bool ≤ δ
+//│                     Bool ≤ Nil
+//│                     Bool ≤ Link ∧ {next: δ}
+//│                       Bool ≤ Link
+
+/** An implicitly inferred seed and a later consumer must agree on the exported result. */
+val inferred = upper(chainOnly, Nil())
+//│ @ctml-search calls=2022 cuts=3
+//│ inferred: ∀α. {α ≤ Chain, α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α
+
+val readInferred = chainOnly(inferred)
+//│ @ctml-search calls=22 cuts=0
+//│ readInferred: Bool
+
+:fixme // FIXME: The result ascription retains private guards that the next consumer cannot pay.
+val readAscribed = chainOnly(upperInline)
+//│ @ctml-search calls=57 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Chain → Bool ≤ (∀α, β. {β ≤ Chain, α ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ β ∧ Chain, β ≥ Nil ∨ (Link ∧ {next: α}), α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ Chain) → γ.
+//│ Typing error tree:
+//│   Chain → Bool ≤ (∀α, β. {β ≤ Chain, α ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ β ∧ Chain, β ≥ Nil ∨ (Link ∧ {next: α}), α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ Chain) → γ
+//│     ∀α, β. {β ≤ Chain, α ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ β ∧ Chain, β ≥ Nil ∨ (Link ∧ {next: α}), α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ Chain ≤ Chain
+//│       ∀α, β. {β ≤ Chain, α ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ β ∧ Chain, β ≥ Nil ∨ (Link ∧ {next: α}), α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ Chain ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X
+//│         ∀β. {β ≤ Chain, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ β, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ β} ⟹ Chain ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X
+//│           ∀β. {β ≤ Chain, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ β, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ β} ⟹ Chain ≤ {δ ≥ Nil ∨ (Link ∧ {next: δ})} ⟹ δ
+//│             ∀β. {β ≤ Chain, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ β, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ β} ⟹ Chain ≤ δ
+//│               ∀β. {β ≤ Chain, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ β, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ β} ⟹ Chain ≤ Nil
+//│                 {ε ≤ Chain, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ ε, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ ε} ⟹ Chain ≤ Nil
+//│                   {∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ ε, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ ε} ⟹ Chain ≤ Nil
+//│                     {∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ ε, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ ε} ⟹ Chain ≤ Nil
+//│                       {∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ ε} ⟹ Chain ≤ Nil
+//│                         {Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ ε} ⟹ Chain ≤ Nil
+//│                           Chain ≤ Nil
+//│                             ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X ≤ Nil
+//│                               {ζ ≥ Nil ∨ (Link ∧ {next: ζ})} ⟹ ζ ≤ Nil
+//│                                 ζ ≤ Nil
+//│                                   Nil ∨ (Link ∧ {next: ζ}) ≤ Nil
+//│                                     Link ∧ {next: ζ} ≤ Nil
+//│                                       Link ≤ Nil
+//│                                       {next: ζ} ≤ Nil
+//│                                         ζ ≤ ⊥
+//│                                           Nil ∨ (Link ∧ {next: ζ}) ≤ ⊥
+//│                                             Nil ≤ ⊥
+//│               ∀β. {β ≤ Chain, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ β, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ β} ⟹ Chain ≤ Link ∧ {next: δ}
+//│                 ∀β. {β ≤ Chain, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ β, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ β} ⟹ Chain ≤ Link
+//│                   {η ≤ Chain, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ η, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ η} ⟹ Chain ≤ Link
+//│                     {∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ η, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ η} ⟹ Chain ≤ Link
+//│                       {∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ η, ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ η} ⟹ Chain ≤ Link
+//│                         {∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain, Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ η} ⟹ Chain ≤ Link
+//│                           {Nil ∨ (Link ∧ {next: ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α}) ≤ η} ⟹ Chain ≤ Link
+//│                             Chain ≤ Link
+//│                               ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X ≤ Link
+//│                                 {θ ≥ Nil ∨ (Link ∧ {next: θ})} ⟹ θ ≤ Link
+//│                                   θ ≤ Link
+//│                                     Nil ∨ (Link ∧ {next: θ}) ≤ Link
+//│                                       Nil ≤ Link
+
+:te
+val wrongInferred: Bool = inferred
+//│ @ctml-search calls=12 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Chain, α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Bool.
+//│ Typing error tree:
+//│   ∀α. {α ≤ Chain, α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Bool
+//│     {∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Chain} ⟹ ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Bool
+//│       ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Bool
+//│         {β ≥ Nil ∨ (Link ∧ {next: β})} ⟹ β ≤ Bool
+//│           β ≤ Bool
+//│             Nil ∨ (Link ∧ {next: β}) ≤ Bool
+//│               Nil ≤ Bool
+
+/** Both fields of a binary tree share the carrier seen by the consumer and seed. */
+type Tree = [T restricts (Int | ({left: T} & {right: T}))] -> T
+type FoldArg = [T restricts ({left: T} & {right: T})] -> (T -> Bool) -> T -> T
+declare fun call: FoldArg
+declare fun visit: Tree -> Bool
+//│ Tree = ∀T. {T ≥ Int ∨ ({left: T} ∧ {right: T})} ⟹ T
+//│ FoldArg = ∀T. {T ≥ {left: T} ∧ {right: T}} ⟹ (T → Bool) → T → T
+//│ call: FoldArg
+//│ visit: Tree → Bool
+
+val tree: Tree = call(visit, 1)
+//│ @ctml-search calls=2573 cuts=0
+//│ tree: ∀α, β. {β ≤ Tree, α ≤ (∀T. {T ≥ Int ∨ ({left: T} ∧ {right: T})} ⟹ T) ∧ β ∧ Tree, β ≥ ({left: α} ∧ {right: α}) ∨ Int, α ≥ ({left: α} ∧ {right: α}) ∨ Int} ⟹ Tree
+
+val inferredTree = call(visit, 1)
+//│ @ctml-search calls=1448 cuts=3
+//│ inferredTree: ∀α. {α ≤ Tree, α ≥ ({left: α} ∧ {right: α}) ∨ Int} ⟹ α
+
+val readTree = visit(inferredTree)
+//│ @ctml-search calls=95 cuts=0
+//│ readTree: Bool
+
+:te
+val badTreeSeed = call(visit, false)
+//│ @ctml-search calls=98 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool → β.
+//│ Typing error tree:
+//│   α ≤ Bool → β
+//│     γ → γ ≤ Bool → β
+//│       Bool ≤ γ
+//│         Bool ≤ Tree
+//│           Bool ≤ ∀T. {T ≥ Int ∨ ({left: T} ∧ {right: T})} ⟹ T
+//│             Bool ≤ {δ ≥ Int ∨ ({left: δ} ∧ {right: δ})} ⟹ δ
+//│               Bool ≤ δ
+//│                 Bool ≤ Int
+//│                 Bool ≤ {left: δ} ∧ {right: δ}
+//│                   Bool ≤ {left: δ}
+
+:te
+val badTreeResult: Int = call(visit, 1)
+//│ @ctml-search calls=221 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
+//│ Typing error tree:
+//│   α ≤ Int
+//│     ({left: β} ∧ {right: β}) ∨ Int ≤ Int
+//│       {left: β} ∧ {right: β} ≤ Int
+//│         {left: β} ≤ Int
+//│           β ≤ ⊥
+//│             ({left: β} ∧ {right: β}) ∨ Int ≤ ⊥
+//│               Int ≤ ⊥
+//│         {right: β} ≤ Int
+//│           β ≤ ⊥
+//│             ({left: β} ∧ {right: β}) ∨ Int ≤ ⊥
+//│               Int ≤ ⊥

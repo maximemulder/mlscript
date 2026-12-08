@@ -2,7 +2,7 @@ package hkmc2.ctml.core.subtyping
 
 import org.scalatest.funsuite.AnyFunSuite
 
-import hkmc2.ctml.core.var_.declClass
+import hkmc2.ctml.core.var_.{declClass, declTypeVar}
 import hkmc2.ctml.core.structural.getVars
 import hkmc2.ctml.types.*
 
@@ -80,3 +80,19 @@ class LeastCarrierTest extends AnyFunSuite:
     assert(subtypeProjectedInstance(scheme, TTuple(seed, TTuple(back, seed))).nonEmpty)
     assert(subtypeProjectedInstance(scheme, TTuple(seed, TTuple(TField("back", other), seed))).isEmpty)
     assert(subtypeProjectedInstance(scheme, TTuple(seed, TTuple(back, other))).isEmpty)
+
+  test("only a closed unary data layer is discharged during propagation"):
+    val x = TypeVar("X")
+    val p = TypeVar("P")
+    val t = TypeVar("T")
+    given SubContext = SubContext.empty.declClass("Nil", None)
+      .declTypeVar(x, TypeVarKind.Flex).declTypeVar(p, TypeVarKind.Flex)
+    val seed = TClass(ClassVar("Nil"))
+    val layer = TField("next", TVar(x))
+    val body = TJointType(JointMode.Union, seed, TField("next", TVar(t)))
+    val chain = TUniv(t, TConstrained(TVar(t), Constraint(body, Direction.Sub, TVar(t))))
+    val lowers = TJointType(JointMode.Union, TVar(p), layer)
+    assert(unpaidLowerBounds(x, lowers, chain).contains(List(TVar(p))))
+    assert(unpaidLowerBounds(x, TField("next", TTuple(TVar(x), TVar(p))), chain).isEmpty)
+    assert(unpaidLowerBounds(x, TField("next", TNeg(TVar(x))), chain).isEmpty)
+    assert(unpaidLowerBounds(x, layer, TJointType(JointMode.Union, seed, TVar(x))).isEmpty)

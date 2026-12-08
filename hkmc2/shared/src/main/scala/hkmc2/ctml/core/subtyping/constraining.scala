@@ -614,14 +614,20 @@ def subtypeFlexVar(var_ : TypeVar, type_ : Type, dir: Direction)(using ctx: SubC
   else
     (normalized, SubClauses.empty)
 
-  val bound = var_.bound(using ctx.extend(outs))(dir)
-  val oppositeBound = var_.bound(using ctx.extend(outs))(!dir)
+  val scope = ctx.extend(outs)
+  val bound = var_.bound(using scope)(dir)
+  val oppositeBound = var_.bound(using scope)(!dir)
   // Propagation may discover another opposite bound through a recursive occurrence. That new
   // bound must see this pending assertion too: checking only the old opposite bound can leave
   // the new interval inconsistent. The assertion is returned only if propagation succeeds.
   val pending = Bound(var_, dir, extrudedType, BoundKind.Asserted)
-  val clauses = outs.concat(subtypeDir(oppositeBound, extrudedType, dir)(using
-    ctx.extend(outs.concat(pending.asSubClauses))))
+  val (lower, upper) = if dir == Direction.Sub then (oppositeBound, extrudedType)
+    else (extrudedType, oppositeBound)
+  val asserted = scope.extend(pending.asSubClauses)
+  val propagated = withAlternative(unpaidLowerBounds(var_, lower, upper)(using scope).map: parts =>
+    parts.foldLeft(SubClauses.empty)((cs, part) => subtypeSeq(part, upper, cs)(using asserted))
+  )(subtype(lower, upper)(using asserted))
+  val clauses = outs.concat(propagated)
   // The new type is asserted as a bound of the variable, and its combination with the current bound
   // becomes the effective bound of the variable, so that it does not need to be recomputed whenever
   // the variable is used (see `BoundKind`).

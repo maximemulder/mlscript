@@ -4,7 +4,7 @@ import hkmc2.ctml.config.*
 import hkmc2.ctml.core.clauses.*
 import hkmc2.ctml.core.context.*
 import hkmc2.ctml.core.combine.*
-import hkmc2.ctml.core.structural.{getVars, hasVar}
+import hkmc2.ctml.core.structural.{getVars, hasVar, sameTypeSyntax}
 import hkmc2.ctml.core.subtyping.*
 import hkmc2.ctml.types.*
 import hkmc2.ctml.utils.*
@@ -162,7 +162,10 @@ private def checkApplication(callee: Type, argument: Type, expected: Option[Type
         List(chosen, argument, target).exists(_.getVars.exists(incoming))
       val outs = withAlternative(instance.map { chosen =>
         val (arrow, paid) = payInstanceGuards(chosen)
-        subtypeSeq(arrow, TLam(argument, target), paid)
+        arrow match
+          case TLam(domain, result) if sameTypeSyntax(result, target) &&
+              projectsDomain(argument, domain)(using ctx.extend(paid)) => paid
+          case _ => subtypeSeq(arrow, TLam(argument, target), paid)
       }.filterNot { obligations =>
         // A rigid alias or an existing bound can also lead search back to a caller variable.
         obligations.assertedBounds.exists(b => incoming(b.var_) || b.type_.getVars.exists(incoming))
@@ -170,6 +173,21 @@ private def checkApplication(callee: Type, argument: Type, expected: Option[Type
         val (ret, bounds) = synthesize()
         subtypeSeq(ret, target, bounds)
       (target, outs)
+
+/** An argument with the required domain as a conjunct can supply it by intersection
+ *  elimination. Follow only exact rigid aliases. A shared or cyclic alias needs one visit. */
+private def projectsDomain(argument: Type, domain: Type)(using SubContext): Boolean =
+  val seen = scala.collection.mutable.Set.empty[TypeVar]
+  /** Inspect the intersection without opening any quantified or guarded alternatives. */
+  @scala.annotation.tailrec
+  def visit(pending: List[Type], projected: Boolean): Boolean = pending match
+    case Nil => false
+    case head :: rest if projected && sameTypeSyntax(head, domain) => true
+    case TJointType(JointMode.Inter, left, right) :: rest => visit(left :: right :: rest, true)
+    case TVar(v) :: rest if v.isRigid && seen.add(v) && v.hasEqualBounds =>
+      visit(v.upperBound :: rest, projected)
+    case _ :: rest => visit(rest, projected)
+  visit(List(argument), false)
 
 /** Discharge the instantiated guards in the same order for explicit and inferred witnesses. */
 private def payInstanceGuards(instance: Type)(using SubContext): (Type, SubClauses) =

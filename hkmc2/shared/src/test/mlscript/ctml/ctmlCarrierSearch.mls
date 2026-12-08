@@ -372,3 +372,106 @@ val badForwarded = forwardedFrom(changes)
 //│         Int → Bool ≤ γ → γ
 //│           Bool ≤ γ
 //│             Bool ≤ Int
+
+/** Both overloads of the step remain available to separately ascribed applications. */
+type Numeric = Int -> Int
+type Logical = Bool -> Bool
+type Steps = (Numeric -> Numeric) & (Logical -> Logical)
+declare fun overloaded: Steps
+//│ Numeric = Int → Int
+//│ Logical = Bool → Bool
+//│ Steps = (Numeric → Numeric) ∧ (Logical → Logical)
+//│ overloaded: Steps
+
+val atInts: Numeric = fix(overloaded)
+//│ @ctml-search calls=0 cuts=0
+//│ atInts: Numeric
+
+val atBools: Logical = fix(overloaded)
+//│ @ctml-search calls=0 cuts=0
+//│ atBools: Logical
+
+val intResult: Int = atInts(1)
+//│ @ctml-search calls=9 cuts=0
+//│ intResult: Int
+
+val boolResult: Bool = atBools(false)
+//│ @ctml-search calls=9 cuts=0
+//│ boolResult: Bool
+
+:te
+val wrongIntResult: Bool = atInts(1)
+//│ @ctml-search calls=8 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool.
+//│ Typing error tree:
+//│   α ≤ Bool
+//│     Int ≤ Bool
+
+/** The whole input can be required by a single instance. */
+declare fun needsBoth: [R] -> ([Str <:< R] => (Steps -> R))
+declare fun justNumeric: Numeric -> Numeric
+//│ needsBoth: ∀R. {Str ≤ R} ⟹ Steps → R
+//│ justNumeric: Numeric → Numeric
+
+val wholeResult: Str = needsBoth(overloaded)
+//│ @ctml-search calls=2 cuts=0
+//│ wholeResult: Str
+
+:te
+val missingOverload: Str = needsBoth(justNumeric)
+//│ @ctml-search calls=37 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀R. {Str ≤ R} ⟹ Steps → R ≤ (Numeric → Numeric) → α.
+//│ Typing error tree:
+//│   ∀R. {Str ≤ R} ⟹ Steps → R ≤ (Numeric → Numeric) → α
+//│     {Str ≤ β} ⟹ Steps → β ≤ (Numeric → Numeric) → α
+//│       Steps → β ≤ (Numeric → Numeric) → α
+//│         Numeric → Numeric ≤ Steps
+//│           Numeric → Numeric ≤ (Numeric → Numeric) ∧ (Logical → Logical)
+//│             Numeric → Numeric ≤ Logical → Logical
+//│               Logical ≤ Numeric
+//│                 Bool → Bool ≤ Numeric
+//│                   Bool → Bool ≤ Int → Int
+//│                     Int ≤ Bool
+
+/** Exact argument projection also needs the callee guard and both factory inputs. */
+declare fun pickOverload: [R] -> ([R <:< Numeric] => ((R -> R) -> R))
+declare fun makeOverload: Bool -> Steps
+//│ pickOverload: ∀R. {R ≤ Numeric} ⟹ (R → R) → R
+//│ makeOverload: Bool → Steps
+
+fun applyFactories(i, b) =
+  (makeFix(i) as [A] -> ((A -> A) -> A))(makeOverload(b) as Steps) as Numeric
+//│ @ctml-search calls=23 cuts=0
+//│ applyFactories: Int → Bool → Numeric
+
+val fromFactories: Int = applyFactories(1, true)(1)
+//│ @ctml-search calls=28 cuts=0
+//│ fromFactories: Int
+
+:te
+val badFactory: Numeric = applyFactories(false, true)
+//│ @ctml-search calls=2 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → Bool → Numeric ≤ Bool → α.
+//│ Typing error tree:
+//│   Int → Bool → Numeric ≤ Bool → α
+//│     Bool ≤ Int
+
+:te
+val badOperand: Numeric = applyFactories(1, 1)
+//│ @ctml-search calls=8 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
+//│ Typing error tree:
+//│   α ≤ Int → β
+//│     Bool → Numeric ≤ Int → β
+//│       Int ≤ Bool
+
+:te
+val unpaidOverload: Logical = pickOverload(overloaded)
+//│ @ctml-search calls=48 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Logical.
+//│ Typing error tree:
+//│   α ≤ Logical
+//│     Numeric ≤ Logical
+//│       Int → Int ≤ Logical
+//│         Int → Int ≤ Bool → Bool
+//│           Bool ≤ Int

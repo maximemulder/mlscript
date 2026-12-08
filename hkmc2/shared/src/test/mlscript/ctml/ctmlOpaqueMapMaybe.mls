@@ -211,3 +211,95 @@ val fullMap: Mapper -> Mapper = self => f => xs => if xs is
 val fixedMap: Mapper = fix(mapMaybeStep)
 //│ @ctml-search calls=20001 cuts=0
 //│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Both arguments expose an exact mapper contract beside the single-outcome scheme. */
+type Contract = Mapper -> Mapper
+type ContractLast = Exported & Contract
+type ContractFirst = Contract & Exported
+declare fun stepLast: ContractLast
+declare fun stepFirst: ContractFirst
+//│ Contract = Mapper → Mapper
+//│ ContractLast = Exported ∧ Contract
+//│ ContractFirst = Contract ∧ Exported
+//│ stepLast: ContractLast
+//│ stepFirst: ContractFirst
+
+val fromLast: Mapper = fix(stepLast)
+//│ @ctml-search calls=0 cuts=0
+//│ fromLast: Mapper
+
+val fromFirst: Mapper = fix(stepFirst)
+//│ @ctml-search calls=0 cuts=0
+//│ fromFirst: Mapper
+
+declare val cb: Partial
+declare val xs: IntList
+//│ cb: Partial
+//│ xs: IntList
+
+val use: IntList = fromLast(cb, xs)
+//│ @ctml-search calls=16 cuts=0
+//│ use: IntList
+
+:te
+val wrong: Bool = fromLast(cb, xs)
+//│ @ctml-search calls=25 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool.
+//│ Typing error tree:
+//│   α ≤ Bool
+//│     IntList ≤ Bool
+//│       ∀X. {X ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ Bool
+//│         {β ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: β})} ⟹ β ≤ Bool
+//│           β ≤ Bool
+//│             End ∨ ((More ∧ {head: Int}) ∧ {tail: β}) ≤ Bool
+//│               End ≤ Bool
+
+:fixme // FIXME: Inference exhausts the budget on the nested call to the source-defined step.
+val nestedMap: IntList = fix(mapMaybeStep)(cb, xs)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the budget on the inline mixed step.
+val inlineMap: Mapper = fix(self => f => xs => if xs is
+  End() then End()
+  More(h, t) and f(h) is
+    NoneV() then self(f, t)
+    SomeV(k) then More(k, self(f, t)))
+//│ @ctml-search calls=20001 cuts=2
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** A callable capture is required precisely when the SomeV branch can reach its use. */
+fun dispatch(k, outcome) = if outcome is
+  NoneV() then End()
+  SomeV(v) then k(v)
+//│ @ctml-search calls=1728 cuts=6
+//│ dispatch: ∀α, β, γ, δ. {α ≤ ¬({β ≤ NoneV, γ ≥ End} ⟹ ⊥) ∨ ¬({β ≤ {value: δ} ∧ SomeV} ⟹ ¬(δ → γ)), β ≤ ¬({γ ≥ End} ⟹ ¬NoneV) ∨ ¬({α ≤ δ → γ} ⟹ ¬({value: δ} ∧ SomeV)), γ ≥ ({β ≤ NoneV} ⟹ End) ∧ ({α ≤ δ → γ, β ≤ {value: δ} ∧ SomeV} ⟹ ⊥)} ⟹ α → β → γ
+
+val skipCapture: Bool -> NoneV -> End = dispatch
+//│ @ctml-search calls=129 cuts=0
+//│ skipCapture: Bool → NoneV → End
+
+val mixedCapture: (Int -> End) -> (NoneV | (SomeV & {value: Int})) -> End = dispatch
+//│ @ctml-search calls=684 cuts=0
+//│ mixedCapture: (Int → End) → (NoneV ∨ (SomeV ∧ {value: Int})) → End
+
+:te
+val badCapture: Bool -> (NoneV | (SomeV & {value: Int})) -> End = dispatch
+//│ @ctml-search calls=147 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ. {α ≤ ¬({β ≤ NoneV, γ ≥ End} ⟹ ⊥) ∨ ¬({β ≤ {value: δ} ∧ SomeV} ⟹ ¬(δ → γ)), β ≤ ¬({γ ≥ End} ⟹ ¬NoneV) ∨ ¬({α ≤ δ → γ} ⟹ ¬({value: δ} ∧ SomeV)), γ ≥ ({β ≤ NoneV} ⟹ End) ∧ ({α ≤ δ → γ, β ≤ {value: δ} ∧ SomeV} ⟹ ⊥)} ⟹ α → β → γ ≤ Bool → (NoneV ∨ (SomeV ∧ {value: Int})) → End.
+//│ Typing error tree:
+//│   ∀α, β, γ, δ. {α ≤ ¬({β ≤ NoneV, γ ≥ End} ⟹ ⊥) ∨ ¬({β ≤ {value: δ} ∧ SomeV} ⟹ ¬(δ → γ)), β ≤ ¬({γ ≥ End} ⟹ ¬NoneV) ∨ ¬({α ≤ δ → γ} ⟹ ¬({value: δ} ∧ SomeV)), γ ≥ ({β ≤ NoneV} ⟹ End) ∧ ({α ≤ δ → γ, β ≤ {value: δ} ∧ SomeV} ⟹ ⊥)} ⟹ α → β → γ ≤ Bool → (NoneV ∨ (SomeV ∧ {value: Int})) → End
+//│     ∀α, β, γ, δ. {α ≤ ¬({β ≤ NoneV, γ ≥ End} ⟹ ⊥) ∨ ¬({β ≤ {value: δ} ∧ SomeV} ⟹ ¬(δ → γ)), β ≤ ¬({γ ≥ End} ⟹ ¬NoneV) ∨ ¬({α ≤ δ → γ} ⟹ ¬({value: δ} ∧ SomeV)), γ ≥ ({β ≤ NoneV} ⟹ End) ∧ ({α ≤ δ → γ, β ≤ {value: δ} ∧ SomeV} ⟹ ⊥)} ⟹ α → β → γ ≤ Bool → (SomeV ∧ {value: Int}) → End
+//│       {ε ≤ ¬({ζ ≤ NoneV, η ≥ End} ⟹ ⊥) ∨ ¬({ζ ≤ {value: θ} ∧ SomeV} ⟹ ¬(θ → η)), ζ ≤ ¬({η ≥ End} ⟹ ¬NoneV) ∨ ¬({ε ≤ θ → η} ⟹ ¬({value: θ} ∧ SomeV)), η ≥ ({ζ ≤ NoneV} ⟹ End) ∧ ({ε ≤ θ → η, ζ ≤ {value: θ} ∧ SomeV} ⟹ ⊥)} ⟹ ε → ζ → η ≤ Bool → (SomeV ∧ {value: Int}) → End
+//│         {ζ ≤ ¬({η ≥ End} ⟹ ¬NoneV) ∨ ¬({ε ≤ θ → η} ⟹ ¬({value: θ} ∧ SomeV)), η ≥ ({ζ ≤ NoneV} ⟹ End) ∧ ({ε ≤ θ → η, ζ ≤ {value: θ} ∧ SomeV} ⟹ ⊥)} ⟹ ε → ζ → η ≤ Bool → (SomeV ∧ {value: Int}) → End
+//│           {η ≥ ({ζ ≤ NoneV} ⟹ End) ∧ ({ε ≤ θ → η, ζ ≤ {value: θ} ∧ SomeV} ⟹ ⊥)} ⟹ ε → ζ → η ≤ Bool → (SomeV ∧ {value: Int}) → End
+//│             ({ζ ≤ NoneV} ⟹ End) ∧ ({ε ≤ θ → η, ζ ≤ {value: θ} ∧ SomeV} ⟹ ⊥) ≤ η
+//│               ({ζ ≤ NoneV} ⟹ End) ∧ ({ε ≤ θ → η, ζ ≤ {value: θ} ∧ SomeV} ⟹ ⊥) ≤ End
+//│                 ζ ≤ NoneV
+//│                   SomeV ∧ {value: Int} ≤ NoneV
+//│                     SomeV ≤ NoneV
+//│                     {value: Int} ≤ NoneV
+//│                       Int ≤ ⊥
+//│                 {ε ≤ θ → η, ζ ≤ {value: θ} ∧ SomeV} ⟹ ⊥ ≤ End
+//│                   ε ≤ θ → η
+//│                     Bool ≤ θ → η

@@ -4,6 +4,8 @@ import scala.annotation.tailrec
 
 import hkmc2.ctml.core.makeJointType
 import hkmc2.ctml.core.clauses.*
+import hkmc2.ctml.core.structural.sameTypeSyntax
+import hkmc2.ctml.core.type_.impls.getVarPolarities.getVarPolarities
 import hkmc2.ctml.core.type_.wrapCtx
 import hkmc2.ctml.core.type_.impls.containsVar
 import hkmc2.ctml.types.*
@@ -35,6 +37,9 @@ extension (body: Type)
 private def projectInterval(h: TypeVar, guards: List[Constraint]): Option[List[Constraint]] =
   val (related, independent) = guards.partition(_.containsVar(h))
   if related.isEmpty then return None
+  related match
+    case first :: second :: Nil if fixedEquation(h, first, second) => return Some(independent)
+    case _ => ()
   val lowers = List.newBuilder[Type]
   val uppers = List.newBuilder[Type]
   val it = related.iterator
@@ -50,6 +55,16 @@ private def projectInterval(h: TypeVar, guards: List[Constraint]): Option[List[C
   val upper = uppers.result().foldRight[Type](TTop)(makeJointType(JointMode.Inter, _, _))
   Some(if lower == TBot || upper == TTop then independent
     else Constraint(lower, Direction.Sub, upper) :: independent)
+
+/** Fold and unfold supply a witness for X = F(X) at every assignment of the other variables.
+ *  The caller checks that the result and all remaining guards are independent of X. */
+private def fixedEquation(x: TypeVar, first: Constraint, second: Constraint): Boolean =
+  /** The two constraints may occur in either order. */
+  def matches(lower: Constraint, upper: Constraint): Boolean =
+    lower.boundOf(x, Direction.Super).exists: layer =>
+      upper.boundOf(x, Direction.Sub).exists(sameTypeSyntax(layer, _)) &&
+        layer.containsVar(x) && monotype(layer) && !layer.getVarPolarities(x).negative
+  matches(first, second) || matches(second, first)
 
 /** Check all constructor positions, including both endpoints of nested guards. */
 private def monotype(t: Type): Boolean = t match

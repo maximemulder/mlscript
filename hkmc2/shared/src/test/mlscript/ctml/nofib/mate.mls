@@ -268,6 +268,19 @@ fun words(s) = if leaveWhile(x => x === " ", s) is
 //│ @ctml-search calls=6242 cuts=0
 //│ words: LNil → LNil
 
+// Splitting the empty input preserves the empty list at an implicit call.
+val emptyWords: LNil = words(LNil())
+//│ @ctml-search calls=14 cuts=0
+//│ emptyWords: LNil
+
+:te
+val wrongWords: Bool = words(LNil())
+//│ @ctml-search calls=14 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool.
+//│ Typing error tree:
+//│   α ≤ Bool
+//│     LNil ≤ Bool
+
 :fixme // FIXME: Inference exhausts the solver budget.
 /** Split at newlines, keeping the final line before end of input. */
 fun lines(s) = if break_(x => x === "\n", s) is [l, rest] then

@@ -48,28 +48,28 @@ val upperInline: Chain = upper(chainOnly, Nil())
 //│ upperInline: ∀α, β. {β ≤ Chain, α ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ β ∧ Chain, β ≥ Nil ∨ (Link ∧ {next: α}), α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ Chain
 
 val upperNamed: Chain = useConsumer(Nil())
-//│ @ctml-search calls=3561 cuts=0
-//│ upperNamed: ∀α, β. {α ≤ Chain, β ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ α ∧ Chain, α ≥ Nil ∨ (Link ∧ {next: β}), β ≥ Nil ∨ (Link ∧ {next: β})} ⟹ Chain
+//│ @ctml-search calls=50 cuts=0
+//│ upperNamed: Chain
 
 val upperLocal: Chain =
   let use = upper(chainOnly)
   use(Nil())
-//│ @ctml-search calls=1528 cuts=0
-//│ upperLocal: ∀α, β. {β ≤ Chain, α ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ β ∧ Chain, β ≥ (Link ∧ {next: α}) ∨ Nil, α ≥ (Link ∧ {next: α}) ∨ Nil} ⟹ Chain
+//│ @ctml-search calls=157 cuts=0
+//│ upperLocal: Chain
 
 val lowerInline: Chain = lower(Nil(), chainOnly)
 //│ @ctml-search calls=3464 cuts=0
 //│ lowerInline: ∀α, β. {β ≤ Chain, α ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ β ∧ Chain, β ≥ Nil ∨ (Link ∧ {next: α}), α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ Chain
 
 val lowerNamed: Chain = useSeed(chainOnly)
-//│ @ctml-search calls=62 cuts=0
+//│ @ctml-search calls=39 cuts=0
 //│ lowerNamed: Chain
 
 val lowerLocal: Chain =
   let use = lower(Nil())
   use(chainOnly)
-//│ @ctml-search calls=3587 cuts=0
-//│ lowerLocal: ∀α, β. {β ≤ Chain, α ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ β ∧ Chain, β ≥ Nil ∨ (Link ∧ {next: α}), α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ Chain
+//│ @ctml-search calls=160 cuts=0
+//│ lowerLocal: Chain
 
 /** An unrestricted first observation permits the later Boolean seed. */
 val underTop: Top = upper(any, false)
@@ -161,7 +161,7 @@ val badUpperLayer: Top = upper(nilOnly, Nil())
 
 :te
 val badLowerLayer: Top = useSeed(nilOnly)
-//│ @ctml-search calls=38 cuts=0
+//│ @ctml-search calls=42 cuts=0
 //│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ (α → Bool) → α ≤ (Nil → Bool) → β.
 //│ Typing error tree:
 //│   ∀α. {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ (α → Bool) → α ≤ (Nil → Bool) → β
@@ -284,12 +284,12 @@ fun lowerSeed(x) = lower(x, chainOnly)
 //│ lowerSeed: ∀α. {α ≥ Link ∧ {next: α}, α ≤ Chain} ⟹ α → α
 
 val upperCaller: Chain = upperSeed(Nil())
-//│ @ctml-search calls=3561 cuts=0
-//│ upperCaller: ∀α, β. {α ≤ Chain, β ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ α ∧ Chain, α ≥ Nil ∨ (Link ∧ {next: β}), β ≥ Nil ∨ (Link ∧ {next: β})} ⟹ Chain
+//│ @ctml-search calls=50 cuts=0
+//│ upperCaller: Chain
 
 val lowerCaller: Chain = lowerSeed(Nil())
-//│ @ctml-search calls=3561 cuts=0
-//│ lowerCaller: ∀α, β. {α ≤ Chain, β ≤ (∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X) ∧ α ∧ Chain, α ≥ Nil ∨ (Link ∧ {next: β}), β ≥ Nil ∨ (Link ∧ {next: β})} ⟹ Chain
+//│ @ctml-search calls=50 cuts=0
+//│ lowerCaller: Chain
 
 :te
 val badUpperCaller = upperSeed(false)
@@ -335,6 +335,23 @@ val inferred = upper(chainOnly, Nil())
 val readInferred = chainOnly(inferred)
 //│ @ctml-search calls=22 cuts=0
 //│ readInferred: Bool
+
+/** A second consumer sees the result exported by the named partial application. */
+val readNamed = chainOnly(upperNamed)
+//│ @ctml-search calls=5 cuts=0
+//│ readNamed: Bool
+
+:te
+val wrongNamed: Bool = upperNamed
+//│ @ctml-search calls=11 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Chain ≤ Bool.
+//│ Typing error tree:
+//│   Chain ≤ Bool
+//│     ∀X. {X ≥ Nil ∨ (Link ∧ {next: X})} ⟹ X ≤ Bool
+//│       {α ≥ Nil ∨ (Link ∧ {next: α})} ⟹ α ≤ Bool
+//│         α ≤ Bool
+//│           Nil ∨ (Link ∧ {next: α}) ≤ Bool
+//│             Nil ≤ Bool
 
 :fixme // FIXME: The result ascription retains private guards that the next consumer cannot pay.
 val readAscribed = chainOnly(upperInline)

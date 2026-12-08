@@ -174,3 +174,201 @@ declare fun walk: [A, B] -> ((A -> B -> Int) -> (Leaf | (Fork & {left: A} & {rig
 val treeInput: (Tree -> Tree -> Int) -> Tree -> Int = walk
 //│ @ctml-search calls=651 cuts=0
 //│ treeInput: (Tree → Tree → Int) → Tree → Int
+
+/** The fixed point uses the six-binder step directly, with all witnesses implicit. */
+val fixOpaque: Mapper = fix(mapMaybeStep)
+//│ @ctml-search calls=312 cuts=0
+//│ fixOpaque: Mapper
+
+val fixedUse: IntList = fixOpaque(cb, xs)
+//│ @ctml-search calls=16 cuts=0
+//│ fixedUse: IntList
+
+:te
+val wrongFixedUse: Bool = fixOpaque(cb, xs)
+//│ @ctml-search calls=25 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool.
+//│ Typing error tree:
+//│   α ≤ Bool
+//│     IntList ≤ Bool
+//│       ∀X. {X ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ Bool
+//│         {β ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: β})} ⟹ β ≤ Bool
+//│           β ≤ Bool
+//│             End ∨ ((More ∧ {head: Int}) ∧ {tail: β}) ≤ Bool
+//│               End ≤ Bool
+
+/** A wider result needs the smaller invariant Int. Both sides of the step still matter. */
+declare fun intsOnly: Int -> Int
+declare fun changes: Int -> Bool
+//│ intsOnly: Int → Int
+//│ changes: Int → Bool
+
+val wider: (Int | Bool) = fix(intsOnly)
+//│ @ctml-search calls=27 cuts=0
+//│ wider: Int ∨ Bool
+
+/** A later caller can supply an endofunction at a strict subtype of the annotated union. */
+fun widerFrom(step): (Int | Bool) = fix(step)
+//│ @ctml-search calls=101 cuts=0
+//│ widerFrom: ∀α. {α ≤ Int ∨ Bool} ⟹ (α → α) → (Int ∨ Bool)
+
+val narrowerStep = widerFrom(intsOnly)
+//│ @ctml-search calls=21 cuts=0
+//│ narrowerStep: Int ∨ Bool
+
+:te
+val wrongNarrowerStep = widerFrom(changes)
+//│ @ctml-search calls=15 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Int ∨ Bool} ⟹ (α → α) → (Int ∨ Bool) ≤ (Int → Bool) → β.
+//│ Typing error tree:
+//│   ∀α. {α ≤ Int ∨ Bool} ⟹ (α → α) → (Int ∨ Bool) ≤ (Int → Bool) → β
+//│     {γ ≤ Int ∨ Bool} ⟹ (γ → γ) → (Int ∨ Bool) ≤ (Int → Bool) → β
+//│       (γ → γ) → (Int ∨ Bool) ≤ (Int → Bool) → β
+//│         Int → Bool ≤ γ → γ
+//│           Bool ≤ γ
+//│             Bool ≤ Int
+
+:te
+val wrongResult: Bool = fix(intsOnly)
+//│ @ctml-search calls=19 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool.
+//│ Typing error tree:
+//│   α ≤ Bool
+//│     Int ≤ Bool
+
+:te
+val wrongStep: Int = fix(changes)
+//│ @ctml-search calls=12 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀A. (A → A) → A ≤ (Int → Bool) → α.
+//│ Typing error tree:
+//│   ∀A. (A → A) → A ≤ (Int → Bool) → α
+//│     (β → β) → β ≤ (Int → Bool) → α
+//│       Int → Bool ≤ β → β
+//│         Bool ≤ β
+//│           Bool ≤ Int
+
+/** A guarded result binder under a transparent alias uses the same witness in both guards. */
+type Pick = [A] -> ([A <:< Int, A <:< (Nat | Str)] => ((A -> A) -> A))
+declare fun pick: Pick
+declare fun natsOnly: Nat -> Nat
+declare fun strsOnly: Str -> Str
+//│ Pick = ∀A. {A ≤ Int, A ≤ Nat ∨ Str} ⟹ (A → A) → A
+//│ pick: Pick
+//│ natsOnly: Nat → Nat
+//│ strsOnly: Str → Str
+
+val picked: Nat = pick(natsOnly)
+//│ @ctml-search calls=3 cuts=0
+//│ picked: Nat
+
+:te
+val unpaid: Int = pick(intsOnly)
+//│ @ctml-search calls=90 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Pick ≤ (Int → Int) → α.
+//│ Typing error tree:
+//│   Pick ≤ (Int → Int) → α
+//│     ∀A. {A ≤ Int, A ≤ Nat ∨ Str} ⟹ (A → A) → A ≤ (Int → Int) → α
+//│       {β ≤ Int, β ≤ Nat ∨ Str} ⟹ (β → β) → β ≤ (Int → Int) → α
+//│         {β ≤ Nat ∨ Str} ⟹ (β → β) → β ≤ (Int → Int) → α
+//│           (β → β) → β ≤ (Int → Int) → α
+//│             Int → Int ≤ β → β
+//│               Int ≤ β
+//│                 Int ≤ Int ∧ (Nat ∨ Str)
+//│                   Int ≤ Nat ∨ Str
+//│                     Int ≤ Nat
+//│                     Int ≤ Str
+//│                     Int ∧ ¬Nat ≤ Nat ∨ Str
+//│                       Int ∧ ¬Nat ≤ Nat
+//│                         Int ≤ Nat
+//│                         ¬Nat ≤ Nat
+//│                       Int ∧ ¬Nat ≤ Str
+//│                         Int ≤ Str
+//│                         ¬Nat ≤ Str
+
+:te
+val outsideInt: Str = pick(strsOnly)
+//│ @ctml-search calls=51 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Pick ≤ (Str → Str) → α.
+//│ Typing error tree:
+//│   Pick ≤ (Str → Str) → α
+//│     ∀A. {A ≤ Int, A ≤ Nat ∨ Str} ⟹ (A → A) → A ≤ (Str → Str) → α
+//│       {β ≤ Int, β ≤ Nat ∨ Str} ⟹ (β → β) → β ≤ (Str → Str) → α
+//│         {β ≤ Nat ∨ Str} ⟹ (β → β) → β ≤ (Str → Str) → α
+//│           (β → β) → β ≤ (Str → Str) → α
+//│             Str → Str ≤ β → β
+//│               Str ≤ β
+//│                 Str ≤ (Int ∧ (Nat ∨ Str)) ∧ Str
+//│                   Str ≤ Int ∧ (Nat ∨ Str)
+//│                     Str ≤ Int
+
+/** Building the callee and the step imposes an independent requirement on each input. */
+declare fun makeFix: Int -> ([A] -> ((A -> A) -> A))
+declare fun makeStep: Bool -> MixedStep
+//│ makeFix: Int → (∀A. (A → A) → A)
+//│ makeStep: Bool → MixedStep
+
+fun fromOperands(i, b): Mapper = makeFix(i)(makeStep(b))
+//│ @ctml-search calls=1738 cuts=2
+//│ fromOperands: Int → ({MixedStep ≤ Mapper → Mapper} ⟹ Bool → Mapper)
+
+val fromBoth: Mapper = fromOperands(1, true)
+//│ @ctml-search calls=2576 cuts=9
+//│ fromBoth: {{MixedStep ≤ Mapper → Mapper} ⟹ Bool → Mapper ≤ Bool → Mapper} ⟹ Mapper
+
+:te
+val badCalleeInput = fromOperands(true, true)
+//│ @ctml-search calls=2 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → ({MixedStep ≤ Mapper → Mapper} ⟹ Bool → Mapper) ≤ Bool → α.
+//│ Typing error tree:
+//│   Int → ({MixedStep ≤ Mapper → Mapper} ⟹ Bool → Mapper) ≤ Bool → α
+//│     Bool ≤ Int
+
+:te
+val badStepInput = fromOperands(1, 1)
+//│ @ctml-search calls=298 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
+//│ Typing error tree:
+//│   α ≤ Int → β
+//│     {MixedStep ≤ Mapper → Mapper} ⟹ Bool → Mapper ≤ Int → β
+//│       Bool → Mapper ≤ Int → β
+//│         Int ≤ Bool
+
+val useFromBoth: IntList = fromBoth(cb, xs)
+//│ @ctml-search calls=329 cuts=0
+//│ useFromBoth: IntList
+
+:te
+val wrongFromBoth: Bool = fromBoth(cb, xs)
+//│ @ctml-search calls=317 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Bool.
+//│ Typing error tree:
+//│   α ≤ Bool
+//│     IntList ≤ Bool
+//│       ∀X. {X ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ Bool
+//│         {β ≥ End ∨ ((More ∧ {head: Int}) ∧ {tail: β})} ⟹ β ≤ Bool
+//│           β ≤ Bool
+//│             End ∨ ((More ∧ {head: Int}) ∧ {tail: β}) ≤ Bool
+//│               End ≤ Bool
+
+/** The argument call forwards the caller's unknown step through a private result variable. */
+declare fun forward: [S] -> (S -> S)
+fun forwardedFrom(step): (Int | Bool) = fix(forward(step))
+//│ forward: ∀S. S → S
+//│ @ctml-search calls=130 cuts=0
+//│ forwardedFrom: ∀α. {α ≤ Int ∨ Bool} ⟹ (α → α) → (Int ∨ Bool)
+
+val forwardedInt = forwardedFrom(intsOnly)
+//│ @ctml-search calls=21 cuts=0
+//│ forwardedInt: Int ∨ Bool
+
+:te
+val badForwarded = forwardedFrom(changes)
+//│ @ctml-search calls=15 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Int ∨ Bool} ⟹ (α → α) → (Int ∨ Bool) ≤ (Int → Bool) → β.
+//│ Typing error tree:
+//│   ∀α. {α ≤ Int ∨ Bool} ⟹ (α → α) → (Int ∨ Bool) ≤ (Int → Bool) → β
+//│     {γ ≤ Int ∨ Bool} ⟹ (γ → γ) → (Int ∨ Bool) ≤ (Int → Bool) → β
+//│       (γ → γ) → (Int ∨ Bool) ≤ (Int → Bool) → β
+//│         Int → Bool ≤ γ → γ
+//│           Bool ≤ γ
+//│             Bool ≤ Int

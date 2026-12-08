@@ -4,7 +4,7 @@ import hkmc2.ctml.config.*
 import hkmc2.ctml.core.clauses.*
 import hkmc2.ctml.core.context.*
 import hkmc2.ctml.core.combine.*
-import hkmc2.ctml.core.structural.hasVar
+import hkmc2.ctml.core.structural.{getVars, hasVar}
 import hkmc2.ctml.core.subtyping.*
 import hkmc2.ctml.types.*
 import hkmc2.ctml.utils.*
@@ -112,22 +112,16 @@ def inferImpl(expr: Expr)(using ctx: TypeContext): (Type, SubClauses) =
 
     // Lambda application.
     case app: EApp =>
-      val (lamType, lamClauses) = inferCallee(app.lam)
-      val (argType, argClauses) = inferSeq(app.arg, lamClauses)
-      val retDecl = ctx.sub.declInferVar()
-      val retType = TVar(retDecl.var_)
-      val clauses = typingSubtypeSeq(lamType, TLam(argType, retType),
-        argClauses.concat(retDecl.asSubClauses))
-      (retType, clauses)
+      inferApplication(app, None)
 
     // Explicit instantiation constrains the selected guards, retaining their output obligations.
     case ETypeApp(expr, arguments) =>
       val (type_, clauses) = inferCallee(expr)
       val instance = instantiateExplicit(type_, arguments)(using ctx.sub.extend(clauses))
-      val (body, guards) = instance.getConstrainedComponents
-      val outs = guards.reverse.foldLeft(clauses)((outs, guard) =>
-        subtypeConstraintSeq(guard, outs)(using ctx.sub))
-      (body, outs)
+      ctx.sub.seq(payInstanceGuards(instance), clauses)
+
+    case EAscr(app: EApp, expected) =>
+      inferApplication(app, Some(expected))
 
     // Type ascription.
     case ascr: EAscr =>
@@ -138,6 +132,51 @@ def inferImpl(expr: Expr)(using ctx: TypeContext): (Type, SubClauses) =
     // Match.
     case match_ : EMatch =>
       inferMatch(match_)
+
+/** For an ascribed call to ∀X. {guards} ⇒ D(X) → X, try the expected type as X.
+ *  The instantiated arrow must accept the argument under all the original guards. A wider
+ *  expected type may require a smaller witness, so ordinary synthesis remains an alternative. */
+private def inferApplication(app: EApp, expected: Option[Type])
+    (using ctx: TypeContext): (Type, SubClauses) =
+  val (callee, calleeClauses) = inferCallee(app.lam)
+  val (argument, clauses) = inferSeq(app.arg, calleeClauses)
+  ctx.sub.seq(checkApplication(callee, argument, expected, ctx.sub), clauses)
+
+/** Choose the application result under the obligations already inferred for its operands. */
+private def checkApplication(callee: Type, argument: Type, expected: Option[Type],
+    caller: SubContext)
+    (using ctx: SubContext): (Type, SubClauses) =
+  /** Leave the result open for argument inference to constrain. */
+  def synthesize(): (Type, SubClauses) =
+    val result = ctx.declInferVar()
+    val ret = TVar(result.var_)
+    (ret, subtypeSeq(callee, TLam(argument, ret), result.asSubClauses))
+
+  expected match
+    case None => synthesize()
+    case Some(target) =>
+      // An open operand can need a smaller instance once the caller supplies its argument.
+      lazy val incoming = caller.typeVarDecls.iterator.filter(_.kind == TypeVarKind.Flex)
+        .map(_.var_).toSet
+      val instance = expectedResultInstance(callee, target).filterNot: chosen =>
+        List(chosen, argument, target).exists(_.getVars.exists(incoming))
+      val outs = withAlternative(instance.map { chosen =>
+        val (arrow, paid) = payInstanceGuards(chosen)
+        subtypeSeq(arrow, TLam(argument, target), paid)
+      }.filterNot { obligations =>
+        // A rigid alias or an existing bound can also lead search back to a caller variable.
+        obligations.assertedBounds.exists(b => incoming(b.var_) || b.type_.getVars.exists(incoming))
+      }):
+        val (ret, bounds) = synthesize()
+        subtypeSeq(ret, target, bounds)
+      (target, outs)
+
+/** Discharge the instantiated guards in the same order for explicit and inferred witnesses. */
+private def payInstanceGuards(instance: Type)(using SubContext): (Type, SubClauses) =
+  val (body, guards) = instance.getConstrainedComponents
+  val outs = guards.reverse.foldLeft(SubClauses.empty)((outs, guard) =>
+    subtypeConstraintSeq(guard, outs))
+  (body, outs)
 
 /** Infer the type of a match expression.
  *

@@ -808,7 +808,7 @@ private def subtypeCarrierTarget(sub: TUniv, sup: Type)(using ctx: SubContext): 
 
 /** A failed alternative or local cut leaves ordinary inference available. When looking for a
  *  discharged instance, keep a candidate with residual bounds in reserve during ordinary search. */
-private def withAlternative(check: => Option[SubClauses], preferDischarged: Boolean = false)
+private[core] def withAlternative(check: => Option[SubClauses], preferDischarged: Boolean = false)
     (fallback: => SubClauses): SubClauses =
   var inconclusive: Option[SearchInconclusive] = None
   val candidate = try check

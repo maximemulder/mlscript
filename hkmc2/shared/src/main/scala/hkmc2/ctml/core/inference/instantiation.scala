@@ -1,6 +1,7 @@
 package hkmc2.ctml.core.inference
 
 import hkmc2.ctml.core.context.*
+import hkmc2.ctml.core.subtyping.carrierSubstitutionFits
 import hkmc2.ctml.core.type_.*
 import hkmc2.ctml.core.type_.impls.substitute.substitute
 import hkmc2.ctml.types.*
@@ -26,3 +27,19 @@ private def instantiateArguments(type_ : Type, arguments: List[Type], seen: Set[
         instantiateArguments(variable.upperBound, arguments, seen + variable)
       case _ =>
         throw TypeError(Some(s"Cannot apply a type argument to non-universal type ${type_}."))
+
+/** Select the expected result for a universal whose arrow returns its bound variable.
+ *  Substitution retains every guard on the instance. Only exact rigid aliases expose a scheme. */
+private[inference] def expectedResultInstance(callee: Type, target: Type)
+    (using SubContext): Option[Type] =
+  /** Stop on alias cycles or a callee whose outer binder does not determine the result. */
+  def instance(t: Type, seen: Set[TypeVar]): Option[Type] = t match
+    case TUniv(x, body) => body.getConstrainedComponents._1 match
+      case TLam(_, TVar(y)) if x == y && carrierSubstitutionFits(List(body), x, target) =>
+        Some(body.substitute(x, target))
+      case _ => None
+    case TConstrained(body, guard) => instance(body, seen).map(TConstrained(_, guard))
+    case TVar(v) if !seen(v) && v.isRigid && v.hasEqualBounds =>
+      instance(v.upperBound, seen + v)
+    case _ => None
+  instance(callee, Set.empty)

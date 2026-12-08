@@ -1,9 +1,10 @@
 # Functions and bindings
 
-The [provenance investigation](../subtyping/provenance-design.md) records the comparison of Scala,
-Lean, FCCTI(+), and `backup/fix-recursion-1`, and the agreed direction for general cycle handling.
-The [experiment report](../subtyping/provenance-experiment.md) describes the implemented cuts,
-resource controls, measurements, and remaining recursive-inference failures.
+The [recursion roadmap][roadmap] tracks recursive subtyping and inference across MLScript
+and Lean. The [provenance investigation](../subtyping/provenance-design.md) and its
+[experiment report](../subtyping/provenance-experiment.md) cover cycle handling and search costs.
+
+[roadmap]: https://github.com/maximemulder/ctml/blob/recursive-contract-inference/lean/CTMLCore/notes/recursion.md
 
 The parser retains the elaborator's term-variable identities. Names are for display; resolved
 references use identity for lookup. Synthetic literal, operator, and fixed-point references select
@@ -21,8 +22,8 @@ Explicit type arguments such as `fix[Int -> Int]` select leading universal insta
 erased, use capture-avoiding substitution, and constrain exposed guards while retaining the
 operand's obligations. Partial and impredicative arguments are supported. A visible universal
 type is required, possibly under transparent aliases or guards; arbitrary inference-variable
-bounds do not select the universal to instantiate. The constrained recursive-type report in
-`../subtyping/recursive-encoding.md` describes the associated rules and list examples.
+bounds do not select the universal to instantiate. The [constrained recursive-type report](../subtyping/recursive-encoding.md)
+describes the associated rules and list examples.
 
 Local bindings are translated to lambda applications. Initializer clauses remain obligations even
 when the bound name is unused. Closing an extra level around an arbitrary initializer would hide

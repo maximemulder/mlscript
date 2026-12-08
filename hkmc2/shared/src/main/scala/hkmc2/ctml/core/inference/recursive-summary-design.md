@@ -1,11 +1,14 @@
 # Recursive summaries with local branch refinement
 
-For the agreed general solver direction, see the
-[provenance investigation and handoff](../subtyping/provenance-design.md). This document describes
-the recursive-summary option; its implementation is on `backup/fix-recursion-1`. It remains a
-comparison and potential invariant-synthesis layer, rather than the selected general cycle policy.
+This is the original design and its supplied-invariant controls. The corresponding structural
+prototype is MLScript `713d0854a` (`experiment/fix-recursion`). The
+[recursion roadmap][roadmap] compares it with subsequent experiments and records the open
+questions. The [provenance investigation](../subtyping/provenance-design.md) covers cycle
+handling in subtype search.
 
-## Recommendation
+[roadmap]: https://github.com/maximemulder/ctml/blob/recursive-contract-inference/lean/CTMLCore/notes/recursion.md
+
+## Original proposal
 
 Prototype candidate synthesis followed by checking the original recursive body against the
 candidate. Keep constructor alternatives and local branch refinement; summarize recursive calls

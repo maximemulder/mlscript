@@ -2,16 +2,13 @@
 
 ## Decision and scope
 
-The agreed next direction is to experiment with provenance-aware instantiation and cycle handling
-as the main route toward mitigating CTML's subtyping cycles and complexity, and eventually
-unifying the Scala and Lean algorithms. FCCTI+ supplies ideas for bounded instantiation and
-sharing; Lean supplies an explicit account of returned obligations and terminating search.
-Neither is a specification to copy unchanged.
+This investigation concerns provenance-aware instantiation and cycle handling. FCCTI+ supplies
+ideas for bounded instantiation and sharing. Lean supplies an explicit account of returned
+obligations and terminating search. The structural summary experiment discussed below is
+MLScript `713d0854a` (`experiment/fix-recursion`). The [recursion roadmap][roadmap] compares
+the subsequent experiments on recursive constraints and consumer inference.
 
-The recursive-summary approach in `backup/fix-recursion-1` remains a useful comparison and
-potential invariant-synthesis heuristic. It is not the selected foundation for the general solver.
-Its successful examples are benchmarks for the provenance experiment, not permission to weaken
-subtyping or discard constraints to reproduce their results.
+[roadmap]: https://github.com/maximemulder/ctml/blob/recursive-contract-inference/lean/CTMLCore/notes/recursion.md
 
 This document records the baseline comparison and the research plan. The first implementation,
 its measurements, and the remaining limitations are recorded in

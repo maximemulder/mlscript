@@ -1,0 +1,182 @@
+:ctml
+
+data class NilC()
+data class ConsC(head, tail)
+data class EndR()
+data class MoreR(value, rest)
+//│ @ctml-search calls=0 cuts=0
+//│ NilC: Unit → NilC
+//│ @ctml-search calls=75 cuts=0
+//│ ConsC: ∀α, β. α → β → ((ConsC ∧ {head: α}) ∧ {tail: β})
+//│ @ctml-search calls=0 cuts=0
+//│ EndR: Unit → EndR
+//│ @ctml-search calls=75 cuts=0
+//│ MoreR: ∀γ, δ. γ → δ → ((MoreR ∧ {value: γ}) ∧ {rest: δ})
+
+/** The ordinary six-binder export of rebuildStep in ctmlStepClosure at 96ca08cb1. */
+type Exported = [A, B, C, P, X, Y] -> ([
+  A <:< (~([B <:< NilC, EndR <:< C] => Bot) |
+    ~([B <:< (({head: P} & {tail: X}) & ConsC), ((MoreR & {value: P}) & {rest: Y}) <:< C] => ~(X -> Y))),
+  B <:< (~([EndR <:< C] => ~NilC) |
+    ~([A <:< (X -> Y), ((MoreR & {value: P}) & {rest: Y}) <:< C] => ~(({head: P} & {tail: X}) & ConsC))),
+  (([B <:< NilC] => EndR) &
+    ([A <:< (X -> Y), B <:< (({head: P} & {tail: X}) & ConsC)] => ((MoreR & {value: P}) & {rest: Y}))) <:< C
+] => A -> B -> C)
+//│ Exported = ∀A, B, C, P, X, Y. {A ≤ ¬({B ≤ NilC, EndR ≤ C} ⟹ ⊥) ∨ ¬({B ≤ ({head: P} ∧ {tail: X}) ∧ ConsC, (MoreR ∧ {value: P}) ∧ {rest: Y} ≤ C} ⟹ ¬(X → Y)), B ≤ ¬({EndR ≤ C} ⟹ ¬NilC) ∨ ¬({A ≤ X → Y, (MoreR ∧ {value: P}) ∧ {rest: Y} ≤ C} ⟹ ¬(({head: P} ∧ {tail: X}) ∧ ConsC)), ({B ≤ NilC} ⟹ EndR) ∧ ({A ≤ X → Y, B ≤ ({head: P} ∧ {tail: X}) ∧ ConsC} ⟹ (MoreR ∧ {value: P}) ∧ {rest: Y}) ≤ C} ⟹ A → B → C
+
+declare fun opaqueStep: Exported
+//│ opaqueStep: Exported
+
+/** Ask for each projection with the payload and recursive coordinates rigid. */
+val base: [P, X, Y] -> (X -> Y) -> NilC -> EndR = opaqueStep
+//│ @ctml-search calls=410 cuts=0
+//│ base: (⊥ → ⊤) → NilC → EndR
+
+val node: [P, X, Y] -> (X -> Y) -> (({head: P} & {tail: X}) & ConsC) -> ((MoreR & {value: P}) & {rest: Y}) = opaqueStep
+//│ @ctml-search calls=3121 cuts=0
+//│ node: ∀P, X, Y. (X → Y) → (({head: P} ∧ {tail: X}) ∧ ConsC) → ((MoreR ∧ {value: P}) ∧ {rest: Y})
+
+type In = [X restricts (NilC | (({head: Bool} & {tail: X}) & ConsC))] -> X
+type Out = [Y restricts (EndR | ((MoreR & {value: Bool}) & {rest: Y}))] -> Y
+type H = In -> Out
+//│ In = ∀X. {X ≥ NilC ∨ (({head: Bool} ∧ {tail: X}) ∧ ConsC)} ⟹ X
+//│ Out = ∀Y. {Y ≥ EndR ∨ ((MoreR ∧ {value: Bool}) ∧ {rest: Y})} ⟹ Y
+//│ H = In → Out
+
+:fixme // FIXME: Combine two specializations of the exported type to cover In.
+val contract: H -> H = opaqueStep
+//│ @ctml-search calls=317 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Exported ≤ H → H.
+//│ Typing error tree:
+//│   Exported ≤ H → H
+//│     ∀A, B, C, P, X, Y. {A ≤ ¬({B ≤ NilC, EndR ≤ C} ⟹ ⊥) ∨ ¬({B ≤ ({head: P} ∧ {tail: X}) ∧ ConsC, (MoreR ∧ {value: P}) ∧ {rest: Y} ≤ C} ⟹ ¬(X → Y)), B ≤ ¬({EndR ≤ C} ⟹ ¬NilC) ∨ ¬({A ≤ X → Y, (MoreR ∧ {value: P}) ∧ {rest: Y} ≤ C} ⟹ ¬(({head: P} ∧ {tail: X}) ∧ ConsC)), ({B ≤ NilC} ⟹ EndR) ∧ ({A ≤ X → Y, B ≤ ({head: P} ∧ {tail: X}) ∧ ConsC} ⟹ (MoreR ∧ {value: P}) ∧ {rest: Y}) ≤ C} ⟹ A → B → C ≤ H → H
+//│       {α ≤ ¬({β ≤ NilC, EndR ≤ γ} ⟹ ⊥) ∨ ¬({β ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC, (MoreR ∧ {value: δ}) ∧ {rest: ε} ≤ γ} ⟹ ¬(ζ → ε)), β ≤ ¬({EndR ≤ γ} ⟹ ¬NilC) ∨ ¬({α ≤ ζ → ε, (MoreR ∧ {value: δ}) ∧ {rest: ε} ≤ γ} ⟹ ¬(({head: δ} ∧ {tail: ζ}) ∧ ConsC)), ({β ≤ NilC} ⟹ EndR) ∧ ({α ≤ ζ → ε, β ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC} ⟹ (MoreR ∧ {value: δ}) ∧ {rest: ε}) ≤ γ} ⟹ α → β → γ ≤ H → H
+//│         {β ≤ ¬({EndR ≤ γ} ⟹ ¬NilC) ∨ ¬({α ≤ ζ → ε, (MoreR ∧ {value: δ}) ∧ {rest: ε} ≤ γ} ⟹ ¬(({head: δ} ∧ {tail: ζ}) ∧ ConsC)), ({β ≤ NilC} ⟹ EndR) ∧ ({α ≤ ζ → ε, β ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC} ⟹ (MoreR ∧ {value: δ}) ∧ {rest: ε}) ≤ γ} ⟹ α → β → γ ≤ H → H
+//│           {({β ≤ NilC} ⟹ EndR) ∧ ({α ≤ ζ → ε, β ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC} ⟹ (MoreR ∧ {value: δ}) ∧ {rest: ε}) ≤ γ} ⟹ α → β → γ ≤ H → H
+//│             ({β ≤ NilC} ⟹ EndR) ∧ ({α ≤ ζ → ε, β ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC} ⟹ (MoreR ∧ {value: δ}) ∧ {rest: ε}) ≤ γ
+//│               ({β ≤ NilC} ⟹ EndR) ∧ ({α ≤ ζ → ε, β ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC} ⟹ (MoreR ∧ {value: δ}) ∧ {rest: ε}) ≤ Out
+//│                 ({β ≤ NilC} ⟹ EndR) ∧ ({α ≤ ζ → ε, β ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC} ⟹ (MoreR ∧ {value: δ}) ∧ {rest: ε}) ≤ ∀Y. {Y ≥ EndR ∨ ((MoreR ∧ {value: Bool}) ∧ {rest: Y})} ⟹ Y
+//│                   ({β ≤ NilC} ⟹ EndR) ∧ ({α ≤ ζ → ε, β ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC} ⟹ (MoreR ∧ {value: δ}) ∧ {rest: ε}) ≤ {η ≥ EndR ∨ ((MoreR ∧ {value: Bool}) ∧ {rest: η})} ⟹ η
+//│                     ({β ≤ NilC} ⟹ EndR) ∧ ({α ≤ ζ → ε, β ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC} ⟹ (MoreR ∧ {value: δ}) ∧ {rest: ε}) ≤ η
+//│                       β ≤ NilC
+//│                         In ≤ NilC
+//│                           ∀X. {X ≥ NilC ∨ (({head: Bool} ∧ {tail: X}) ∧ ConsC)} ⟹ X ≤ NilC
+//│                             {θ ≥ NilC ∨ (({head: Bool} ∧ {tail: θ}) ∧ ConsC)} ⟹ θ ≤ NilC
+//│                               θ ≤ NilC
+//│                                 NilC ∨ (({head: Bool} ∧ {tail: θ}) ∧ ConsC) ≤ NilC
+//│                                   ({head: Bool} ∧ {tail: θ}) ∧ ConsC ≤ NilC
+//│                                     {head: Bool} ∧ {tail: θ} ≤ NilC
+//│                                       {head: Bool} ≤ NilC
+//│                                         Bool ≤ ⊥
+//│                                       {tail: θ} ≤ NilC
+//│                                         θ ≤ ⊥
+//│                                           NilC ∨ (({head: Bool} ∧ {tail: θ}) ∧ ConsC) ≤ ⊥
+//│                                             NilC ≤ ⊥
+//│                                     ConsC ≤ NilC
+//│                       {α ≤ ζ → ε, β ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC} ⟹ (MoreR ∧ {value: δ}) ∧ {rest: ε} ≤ η
+//│                         {β ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC} ⟹ (MoreR ∧ {value: δ}) ∧ {rest: ε} ≤ η
+//│                           β ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC
+//│                             In ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC
+//│                               ∀X. {X ≥ NilC ∨ (({head: Bool} ∧ {tail: X}) ∧ ConsC)} ⟹ X ≤ ({head: δ} ∧ {tail: ζ}) ∧ ConsC
+//│                                 ∀X. {X ≥ NilC ∨ (({head: Bool} ∧ {tail: X}) ∧ ConsC)} ⟹ X ≤ {head: δ} ∧ {tail: ζ}
+//│                                   ∀X. {X ≥ NilC ∨ (({head: Bool} ∧ {tail: X}) ∧ ConsC)} ⟹ X ≤ {head: δ}
+//│                                     {ι ≥ NilC ∨ (({head: Bool} ∧ {tail: ι}) ∧ ConsC)} ⟹ ι ≤ {head: δ}
+//│                                       ι ≤ {head: δ}
+//│                                         NilC ∨ (({head: Bool} ∧ {tail: ι}) ∧ ConsC) ≤ {head: δ}
+//│                                           NilC ≤ {head: δ}
+//│                           ⊤ ≤ η
+//│                             ⊤ ≤ EndR
+//│                             ⊤ ≤ (MoreR ∧ {value: Bool}) ∧ {rest: η}
+//│                               ⊤ ≤ MoreR ∧ {value: Bool}
+//│                                 ⊤ ≤ MoreR
+
+:fixme // FIXME: The ordered match needs the two alternatives of the recursive domain.
+val body: H -> H = (self: H) => t => if t is
+  NilC() then EndR()
+  ConsC(h, k) then MoreR(h, self(k))
+//│ @ctml-search calls=5596 cuts=39
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ, ε, ζ. {α ≤ H, γ ≥ ({β ≤ NilC} ⟹ EndR) ∧ ({α ≤ H ∧ (ε → ζ), β ≤ ({head: δ} ∧ {tail: ε}) ∧ ConsC} ⟹ (MoreR ∧ {value: δ}) ∧ {rest: ζ}), β ≤ ¬({γ ≥ EndR} ⟹ ¬NilC) ∨ ¬({α ≤ H ∧ (ε → ζ), γ ≥ (MoreR ∧ {value: δ}) ∧ {rest: ζ}} ⟹ ¬(({head: δ} ∧ {tail: ε}) ∧ ConsC)), α ≤ H ∧ (¬({β ≤ NilC, γ ≥ EndR} ⟹ ⊥) ∨ ¬({β ≤ ({head: δ} ∧ {tail: ε}) ∧ ConsC, γ ≥ (MoreR ∧ {value: δ}) ∧ {rest: ζ}} ⟹ ¬(H ∧ (ε → ζ))))} ⟹ α → β → γ ≤ H → H.
+//│ Typing error tree:
+//│   ∀α, β, γ, δ, ε, ζ. {α ≤ H, γ ≥ ({β ≤ NilC} ⟹ EndR) ∧ ({α ≤ H ∧ (ε → ζ), β ≤ ({head: δ} ∧ {tail: ε}) ∧ ConsC} ⟹ (MoreR ∧ {value: δ}) ∧ {rest: ζ}), β ≤ ¬({γ ≥ EndR} ⟹ ¬NilC) ∨ ¬({α ≤ H ∧ (ε → ζ), γ ≥ (MoreR ∧ {value: δ}) ∧ {rest: ζ}} ⟹ ¬(({head: δ} ∧ {tail: ε}) ∧ ConsC)), α ≤ H ∧ (¬({β ≤ NilC, γ ≥ EndR} ⟹ ⊥) ∨ ¬({β ≤ ({head: δ} ∧ {tail: ε}) ∧ ConsC, γ ≥ (MoreR ∧ {value: δ}) ∧ {rest: ζ}} ⟹ ¬(H ∧ (ε → ζ))))} ⟹ α → β → γ ≤ H → H
+//│     {η ≤ H, ι ≥ ({θ ≤ NilC} ⟹ EndR) ∧ ({η ≤ H ∧ (κ → λ), θ ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC} ⟹ (MoreR ∧ {value: μ}) ∧ {rest: λ}), θ ≤ ¬({ι ≥ EndR} ⟹ ¬NilC) ∨ ¬({η ≤ H ∧ (κ → λ), ι ≥ (MoreR ∧ {value: μ}) ∧ {rest: λ}} ⟹ ¬(({head: μ} ∧ {tail: κ}) ∧ ConsC)), η ≤ H ∧ (¬({θ ≤ NilC, ι ≥ EndR} ⟹ ⊥) ∨ ¬({θ ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC, ι ≥ (MoreR ∧ {value: μ}) ∧ {rest: λ}} ⟹ ¬(H ∧ (κ → λ))))} ⟹ η → θ → ι ≤ H → H
+//│       {ι ≥ ({θ ≤ NilC} ⟹ EndR) ∧ ({η ≤ H ∧ (κ → λ), θ ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC} ⟹ (MoreR ∧ {value: μ}) ∧ {rest: λ}), θ ≤ ¬({ι ≥ EndR} ⟹ ¬NilC) ∨ ¬({η ≤ H ∧ (κ → λ), ι ≥ (MoreR ∧ {value: μ}) ∧ {rest: λ}} ⟹ ¬(({head: μ} ∧ {tail: κ}) ∧ ConsC)), η ≤ H ∧ (¬({θ ≤ NilC, ι ≥ EndR} ⟹ ⊥) ∨ ¬({θ ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC, ι ≥ (MoreR ∧ {value: μ}) ∧ {rest: λ}} ⟹ ¬(H ∧ (κ → λ))))} ⟹ η → θ → ι ≤ H → H
+//│         {θ ≤ ¬({ι ≥ EndR} ⟹ ¬NilC) ∨ ¬({η ≤ H ∧ (κ → λ), ι ≥ (MoreR ∧ {value: μ}) ∧ {rest: λ}} ⟹ ¬(({head: μ} ∧ {tail: κ}) ∧ ConsC)), η ≤ H ∧ (¬({θ ≤ NilC, ι ≥ EndR} ⟹ ⊥) ∨ ¬({θ ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC, ι ≥ (MoreR ∧ {value: μ}) ∧ {rest: λ}} ⟹ ¬(H ∧ (κ → λ))))} ⟹ η → θ → ι ≤ H → H
+//│           {η ≤ H ∧ (¬({θ ≤ NilC, ι ≥ EndR} ⟹ ⊥) ∨ ¬({θ ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC, ι ≥ (MoreR ∧ {value: μ}) ∧ {rest: λ}} ⟹ ¬(H ∧ (κ → λ))))} ⟹ η → θ → ι ≤ H → H
+//│             η ≤ H ∧ (¬({θ ≤ NilC, ι ≥ EndR} ⟹ ⊥) ∨ ¬({θ ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC, ι ≥ (MoreR ∧ {value: μ}) ∧ {rest: λ}} ⟹ ¬(H ∧ (κ → λ))))
+//│               H ≤ H ∧ (¬({θ ≤ NilC, ι ≥ EndR} ⟹ ⊥) ∨ ¬({θ ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC, ι ≥ (MoreR ∧ {value: μ}) ∧ {rest: λ}} ⟹ ¬(H ∧ (κ → λ))))
+//│                 In → Out ≤ H ∧ (¬({θ ≤ NilC, ι ≥ EndR} ⟹ ⊥) ∨ ¬({θ ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC, ι ≥ (MoreR ∧ {value: μ}) ∧ {rest: λ}} ⟹ ¬(H ∧ (κ → λ))))
+//│                   In → Out ≤ ¬({θ ≤ NilC, ι ≥ EndR} ⟹ ⊥) ∨ ¬({θ ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC, ι ≥ (MoreR ∧ {value: μ}) ∧ {rest: λ}} ⟹ ¬(H ∧ (κ → λ)))
+//│                     In → Out ≤ ¬({θ ≤ NilC, ι ≥ EndR} ⟹ ⊥)
+//│                       θ ≤ NilC
+//│                         In ≤ NilC
+//│                           ∀X. {X ≥ NilC ∨ (({head: Bool} ∧ {tail: X}) ∧ ConsC)} ⟹ X ≤ NilC
+//│                             {ν ≥ NilC ∨ (({head: Bool} ∧ {tail: ν}) ∧ ConsC)} ⟹ ν ≤ NilC
+//│                               ν ≤ NilC
+//│                                 NilC ∨ (({head: Bool} ∧ {tail: ν}) ∧ ConsC) ≤ NilC
+//│                                   ({head: Bool} ∧ {tail: ν}) ∧ ConsC ≤ NilC
+//│                                     {head: Bool} ∧ {tail: ν} ≤ NilC
+//│                                       {head: Bool} ≤ NilC
+//│                                         Bool ≤ ⊥
+//│                                       {tail: ν} ≤ NilC
+//│                                         ν ≤ ⊥
+//│                                           NilC ∨ (({head: Bool} ∧ {tail: ν}) ∧ ConsC) ≤ ⊥
+//│                                             NilC ≤ ⊥
+//│                                     ConsC ≤ NilC
+//│                     In → Out ≤ ¬({θ ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC, ι ≥ (MoreR ∧ {value: μ}) ∧ {rest: λ}} ⟹ ¬(H ∧ (κ → λ)))
+//│                       θ ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC
+//│                         In ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC
+//│                           ∀X. {X ≥ NilC ∨ (({head: Bool} ∧ {tail: X}) ∧ ConsC)} ⟹ X ≤ ({head: μ} ∧ {tail: κ}) ∧ ConsC
+//│                             ∀X. {X ≥ NilC ∨ (({head: Bool} ∧ {tail: X}) ∧ ConsC)} ⟹ X ≤ {head: μ} ∧ {tail: κ}
+//│                               ∀X. {X ≥ NilC ∨ (({head: Bool} ∧ {tail: X}) ∧ ConsC)} ⟹ X ≤ {head: μ}
+//│                                 {ξ ≥ NilC ∨ (({head: Bool} ∧ {tail: ξ}) ∧ ConsC)} ⟹ ξ ≤ {head: μ}
+//│                                   ξ ≤ {head: μ}
+//│                                     NilC ∨ (({head: Bool} ∧ {tail: ξ}) ∧ ConsC) ≤ {head: μ}
+//│                                       NilC ≤ {head: μ}
+
+type Layer = NilC | (({head: Bool} & {tail: In}) & ConsC)
+//│ Layer = NilC ∨ (({head: Bool} ∧ {tail: In}) ∧ ConsC)
+
+/** Expose one input layer at the match. */
+val exposedBody: H -> H = (self: H) => t => if (t as Layer) is
+  NilC() then EndR()
+  ConsC(h, k) then MoreR(h, self(k))
+//│ @ctml-search calls=11227 cuts=0
+//│ exposedBody: H → H
+
+:te
+/** A Boolean head cannot justify an integer value in the rebuilt node. */
+val wrongNode: [X, Y] -> (X -> Y) -> (({head: Bool} & {tail: X}) & ConsC) -> ((MoreR & {value: Int}) & {rest: Y}) = opaqueStep
+//│ @ctml-search calls=722 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Exported ≤ ∀X, Y. (X → Y) → (({head: Bool} ∧ {tail: X}) ∧ ConsC) → ((MoreR ∧ {value: Int}) ∧ {rest: Y}).
+//│ Typing error tree:
+//│   Exported ≤ ∀X, Y. (X → Y) → (({head: Bool} ∧ {tail: X}) ∧ ConsC) → ((MoreR ∧ {value: Int}) ∧ {rest: Y})
+//│     ∀A, B, C, P, X, Y. {A ≤ ¬({B ≤ NilC, EndR ≤ C} ⟹ ⊥) ∨ ¬({B ≤ ({head: P} ∧ {tail: X}) ∧ ConsC, (MoreR ∧ {value: P}) ∧ {rest: Y} ≤ C} ⟹ ¬(X → Y)), B ≤ ¬({EndR ≤ C} ⟹ ¬NilC) ∨ ¬({A ≤ X → Y, (MoreR ∧ {value: P}) ∧ {rest: Y} ≤ C} ⟹ ¬(({head: P} ∧ {tail: X}) ∧ ConsC)), ({B ≤ NilC} ⟹ EndR) ∧ ({A ≤ X → Y, B ≤ ({head: P} ∧ {tail: X}) ∧ ConsC} ⟹ (MoreR ∧ {value: P}) ∧ {rest: Y}) ≤ C} ⟹ A → B → C ≤ ∀X, Y. (X → Y) → (({head: Bool} ∧ {tail: X}) ∧ ConsC) → ((MoreR ∧ {value: Int}) ∧ {rest: Y})
+//│       ∀A, B, C, P, X, Y. {A ≤ ¬({B ≤ NilC, EndR ≤ C} ⟹ ⊥) ∨ ¬({B ≤ ({head: P} ∧ {tail: X}) ∧ ConsC, (MoreR ∧ {value: P}) ∧ {rest: Y} ≤ C} ⟹ ¬(X → Y)), B ≤ ¬({EndR ≤ C} ⟹ ¬NilC) ∨ ¬({A ≤ X → Y, (MoreR ∧ {value: P}) ∧ {rest: Y} ≤ C} ⟹ ¬(({head: P} ∧ {tail: X}) ∧ ConsC)), ({B ≤ NilC} ⟹ EndR) ∧ ({A ≤ X → Y, B ≤ ({head: P} ∧ {tail: X}) ∧ ConsC} ⟹ (MoreR ∧ {value: P}) ∧ {rest: Y}) ≤ C} ⟹ A → B → C ≤ (α → β) → (({head: Bool} ∧ {tail: α}) ∧ ConsC) → ((MoreR ∧ {value: Int}) ∧ {rest: β})
+//│         ∀A, B, C, P, X, Y. {A ≤ ¬({B ≤ NilC, EndR ≤ C} ⟹ ⊥) ∨ ¬({B ≤ ({head: P} ∧ {tail: X}) ∧ ConsC, (MoreR ∧ {value: P}) ∧ {rest: Y} ≤ C} ⟹ ¬(X → Y)), B ≤ ¬({EndR ≤ C} ⟹ ¬NilC) ∨ ¬({A ≤ X → Y, (MoreR ∧ {value: P}) ∧ {rest: Y} ≤ C} ⟹ ¬(({head: P} ∧ {tail: X}) ∧ ConsC)), ({B ≤ NilC} ⟹ EndR) ∧ ({A ≤ X → Y, B ≤ ({head: P} ∧ {tail: X}) ∧ ConsC} ⟹ (MoreR ∧ {value: P}) ∧ {rest: Y}) ≤ C} ⟹ A → B → C ≤ (α → β) → (({head: Bool} ∧ {tail: α}) ∧ ConsC) → (MoreR ∧ {value: Int})
+//│           ∀A, B, C, P, X, Y. {A ≤ ¬({B ≤ NilC, EndR ≤ C} ⟹ ⊥) ∨ ¬({B ≤ ({head: P} ∧ {tail: X}) ∧ ConsC, (MoreR ∧ {value: P}) ∧ {rest: Y} ≤ C} ⟹ ¬(X → Y)), B ≤ ¬({EndR ≤ C} ⟹ ¬NilC) ∨ ¬({A ≤ X → Y, (MoreR ∧ {value: P}) ∧ {rest: Y} ≤ C} ⟹ ¬(({head: P} ∧ {tail: X}) ∧ ConsC)), ({B ≤ NilC} ⟹ EndR) ∧ ({A ≤ X → Y, B ≤ ({head: P} ∧ {tail: X}) ∧ ConsC} ⟹ (MoreR ∧ {value: P}) ∧ {rest: Y}) ≤ C} ⟹ A → B → C ≤ (α → β) → (({head: Bool} ∧ {tail: α}) ∧ ConsC) → {value: Int}
+//│             {γ ≤ ¬({δ ≤ NilC, EndR ≤ ε} ⟹ ⊥) ∨ ¬({δ ≤ ({head: ζ} ∧ {tail: θ}) ∧ ConsC, (MoreR ∧ {value: ζ}) ∧ {rest: η} ≤ ε} ⟹ ¬(θ → η)), δ ≤ ¬({EndR ≤ ε} ⟹ ¬NilC) ∨ ¬({γ ≤ θ → η, (MoreR ∧ {value: ζ}) ∧ {rest: η} ≤ ε} ⟹ ¬(({head: ζ} ∧ {tail: θ}) ∧ ConsC)), ({δ ≤ NilC} ⟹ EndR) ∧ ({γ ≤ θ → η, δ ≤ ({head: ζ} ∧ {tail: θ}) ∧ ConsC} ⟹ (MoreR ∧ {value: ζ}) ∧ {rest: η}) ≤ ε} ⟹ γ → δ → ε ≤ (α → β) → (({head: Bool} ∧ {tail: α}) ∧ ConsC) → {value: Int}
+//│               {δ ≤ ¬({EndR ≤ ε} ⟹ ¬NilC) ∨ ¬({γ ≤ θ → η, (MoreR ∧ {value: ζ}) ∧ {rest: η} ≤ ε} ⟹ ¬(({head: ζ} ∧ {tail: θ}) ∧ ConsC)), ({δ ≤ NilC} ⟹ EndR) ∧ ({γ ≤ θ → η, δ ≤ ({head: ζ} ∧ {tail: θ}) ∧ ConsC} ⟹ (MoreR ∧ {value: ζ}) ∧ {rest: η}) ≤ ε} ⟹ γ → δ → ε ≤ (α → β) → (({head: Bool} ∧ {tail: α}) ∧ ConsC) → {value: Int}
+//│                 {({δ ≤ NilC} ⟹ EndR) ∧ ({γ ≤ θ → η, δ ≤ ({head: ζ} ∧ {tail: θ}) ∧ ConsC} ⟹ (MoreR ∧ {value: ζ}) ∧ {rest: η}) ≤ ε} ⟹ γ → δ → ε ≤ (α → β) → (({head: Bool} ∧ {tail: α}) ∧ ConsC) → {value: Int}
+//│                   ({δ ≤ NilC} ⟹ EndR) ∧ ({γ ≤ θ → η, δ ≤ ({head: ζ} ∧ {tail: θ}) ∧ ConsC} ⟹ (MoreR ∧ {value: ζ}) ∧ {rest: η}) ≤ ε
+//│                     ({δ ≤ NilC} ⟹ EndR) ∧ ({γ ≤ θ → η, δ ≤ ({head: ζ} ∧ {tail: θ}) ∧ ConsC} ⟹ (MoreR ∧ {value: ζ}) ∧ {rest: η}) ≤ {value: Int}
+//│                       δ ≤ NilC
+//│                         ({head: Bool} ∧ {tail: α}) ∧ ConsC ≤ NilC
+//│                           {head: Bool} ∧ {tail: α} ≤ NilC
+//│                             {head: Bool} ≤ NilC
+//│                               Bool ≤ ⊥
+//│                             {tail: α} ≤ NilC
+//│                               α ≤ ⊥
+//│                                 ⊤ ≤ ⊥
+//│                           ConsC ≤ NilC
+//│                       {γ ≤ θ → η, δ ≤ ({head: ζ} ∧ {tail: θ}) ∧ ConsC} ⟹ (MoreR ∧ {value: ζ}) ∧ {rest: η} ≤ {value: Int}
+//│                         {δ ≤ ({head: ζ} ∧ {tail: θ}) ∧ ConsC} ⟹ (MoreR ∧ {value: ζ}) ∧ {rest: η} ≤ {value: Int}
+//│                           (MoreR ∧ {value: ζ}) ∧ {rest: η} ≤ {value: Int}
+//│                             MoreR ∧ {value: ζ} ≤ {value: Int}
+//│                               MoreR ≤ {value: Int}
+//│                               {value: ζ} ≤ {value: Int}
+//│                                 ζ ≤ Int
+//│                                   Bool ≤ Int
+//│                             {rest: η} ≤ {value: Int}
+//│                               η ≤ ⊥
+//│                                 β ≤ ⊥
+//│                                   ⊤ ≤ ⊥

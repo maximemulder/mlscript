@@ -67,6 +67,6 @@ private def validateSubtype(sub: Type, sup: Type)(using SubContext): Boolean = (
   case (TConstrained(payload, guard), _) => validateGuard(guard) && validateSubtype(payload, sup)
   case (_, TNeg(TConstrained(TNeg(payload), guard))) =>
     validateSubtype(sub, payload) && validateGuard(guard)
-  case (TClass(a), TClass(b)) => a.isSubClass(b)
+  case (TClass(a, _), TClass(b, _)) => a.isSubClass(b)
   case (a: TClass, TNeg(b: TClass)) => areDisjointConstructors(a, b)
   case _ => false

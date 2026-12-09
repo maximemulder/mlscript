@@ -99,7 +99,7 @@ private def getVarTransDeps(var_ : TypeVar, pol: Polarity, cache: Set[PolarVar])
 
 private def getTypeDeps(type_ : Type, pol: Polarity, direct: Boolean): VarDeps =
   type_ match
-    case TBot | TTop | TClass(_) =>
+    case TBot | TTop | _: TClass =>
       VarDeps.empty
     case TNeg(body) =>
       getTypeDeps(body, !pol, false)

@@ -9,7 +9,7 @@ import hkmc2.ctml.types.*
 private enum SyntaxHead:
   case Bottom, Top, Negation, Tuple, Arrow, Application
   case Variable(name: String)
-  case Class(name: String)
+  case Class(name: String, observedFamily: Option[ClassVar])
   case Field(name: String)
   case Joint(mode: JointMode)
   case Universal(name: String)
@@ -30,7 +30,7 @@ private object SyntaxHead:
       case TBot => SyntaxHead.Bottom
       case TTop => SyntaxHead.Top
       case TVar(variable) => SyntaxHead.Variable(variable.name)
-      case TClass(variable) => SyntaxHead.Class(variable.name)
+      case TClass(variable, family) => SyntaxHead.Class(variable.name, family)
       case TNeg(_) => SyntaxHead.Negation
       case TField(name, _) => SyntaxHead.Field(name)
       case TTuple(_, _) => SyntaxHead.Tuple

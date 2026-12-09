@@ -8,7 +8,7 @@ extension (type_ : Type)
   /** Check if this type is a constructor type. */
   def isConstructor(using ctx: SubContext): Boolean =
     type_ match
-      case TClass(_) => true
+      case _: TClass => true
       case _: TApp => type_.classTag.isDefined
       case TField(_, _) =>
         true

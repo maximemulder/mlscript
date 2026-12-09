@@ -52,6 +52,8 @@ case class SubtypingTrail(
   provenanceKeys: Map[ProvenanceKey, (Type, Type)] = Map.empty,
   /** Whether this path is checking a link between endpoints of assumed inequalities. */
   checkingGuardLink: Boolean = false,
+  /** Closed families named by pattern evidence on this proof path. */
+  observedFamilies: Set[ClassVar] = Set.empty,
   /** A budget for nested optional queries; absent in required constraint solving. */
   checking: Option[CheckingBudget] = None,
 ):

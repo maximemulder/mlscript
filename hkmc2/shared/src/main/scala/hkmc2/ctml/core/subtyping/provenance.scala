@@ -71,9 +71,10 @@ object ProvenanceKey:
               visit(body, variable :: bound, depth + 1)
             case TBot => tokens += Shape("bottom")
             case TTop => tokens += Shape("top")
-            case TClass(variable) =>
+            case TClass(variable, family) =>
               tokens += Shape("class")
               tokens += Label(variable.name)
+              family.foreach(f => tokens += Label(f.name))
             case TField(name, value) =>
               tokens += Shape("field")
               tokens += Label(name)

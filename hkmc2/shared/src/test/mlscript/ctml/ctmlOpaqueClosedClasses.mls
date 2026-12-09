@@ -1,0 +1,181 @@
+:ctml
+
+/** A closed family whose recursive tail is visible through the cell constructor. */
+abstract class OpaqueList[out A]: OpaqueNil | OpaqueCons[A]
+data class OpaqueNil() extends OpaqueList[Bot]
+data class OpaqueCons[out A](head: A, tail: OpaqueList[A]) extends OpaqueList[A]
+//│ OpaqueNil: Unit → OpaqueNil
+//│ OpaqueCons: ∀α. α → OpaqueList[α] → OpaqueCons[α]
+
+OpaqueList[Int] <:< (OpaqueNil | OpaqueCons[Int])
+//│ @ctml-search calls=3 cuts=0
+//│ OK
+
+:ctml-cfg opaque-closed-classes
+
+OpaqueNil <:< OpaqueList[Int]
+OpaqueCons[Int] <:< OpaqueList[Int | Str]
+//│ @ctml-search calls=2 cuts=0
+//│ OK
+//│ @ctml-search calls=2 cuts=0
+//│ OK
+
+:te
+OpaqueList[Int] <:< (OpaqueNil | OpaqueCons[Int])
+//│ @ctml-search calls=22 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment OpaqueList[Int] ≤ OpaqueNil ∨ OpaqueCons[Int].
+//│ Typing error tree:
+//│   OpaqueList[Int] ≤ OpaqueNil ∨ OpaqueCons[Int]
+//│     OpaqueList[Int] ≤ OpaqueNil
+//│     OpaqueList[Int] ≤ OpaqueCons[Int]
+//│       OpaqueList ≤ OpaqueCons
+//│     OpaqueList[Int] ∧ ¬OpaqueNil ≤ OpaqueNil ∨ OpaqueCons[Int]
+//│       OpaqueList[Int] ∧ ¬OpaqueNil ≤ OpaqueNil
+//│         OpaqueList[Int] ≤ OpaqueNil
+//│         ¬OpaqueNil ≤ OpaqueNil
+//│       OpaqueList[Int] ∧ ¬OpaqueNil ≤ OpaqueCons[Int]
+//│         OpaqueList[Int] ≤ OpaqueCons[Int]
+//│           OpaqueList ≤ OpaqueCons
+//│         ¬OpaqueNil ≤ OpaqueCons[Int]
+
+val xs: OpaqueList[Int] = OpaqueCons(1, OpaqueNil())
+//│ @ctml-search calls=33 cuts=0
+//│ xs: OpaqueList[Int]
+
+(if xs is
+  OpaqueNil() then 0
+  OpaqueCons(h, _) then h) as Int
+//│ @ctml-search calls=685 cuts=0
+//│ Int
+
+(if (OpaqueCons(2, xs) as OpaqueList[Int]) is
+  OpaqueNil() then OpaqueNil()
+  OpaqueCons(_, tail) then tail) as OpaqueList[Int]
+//│ @ctml-search calls=828 cuts=0
+//│ OpaqueList[Int]
+
+:te
+if xs is OpaqueCons(h, _) then h
+//│ @ctml-search calls=46 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. ((match OpaqueCons) ∧ {head: α}) → α ≤ OpaqueList[Int] → β.
+//│ Typing error tree:
+//│   ∀α. ((match OpaqueCons) ∧ {head: α}) → α ≤ OpaqueList[Int] → β
+//│     ((match OpaqueCons) ∧ {head: γ}) → γ ≤ OpaqueList[Int] → β
+//│       OpaqueList[Int] ≤ (match OpaqueCons) ∧ {head: γ}
+//│         OpaqueNil ≤ (match OpaqueCons) ∧ {head: γ}
+//│           OpaqueNil ≤ match OpaqueCons
+
+:te
+if xs is
+  OpaqueNil() then 0
+  OpaqueCons(h, OpaqueNil()) then h
+//│ @ctml-search calls=510 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {α ≤ ¬({β ≥ Int} ⟹ ¬(match OpaqueNil)) ∨ ({head: β} ∧ ((match OpaqueCons) ∧ {tail: match OpaqueNil}) ∧ ¬(match OpaqueNil)), β ≥ ({α ≤ match OpaqueNil} ⟹ Int) ∧ ({α ≤ {head: β} ∧ ((match OpaqueCons) ∧ {tail: match OpaqueNil}) ∧ ¬(match OpaqueNil)} ⟹ ⊥)} ⟹ α → β ≤ OpaqueList[Int] → γ.
+//│ Typing error tree:
+//│   ∀α, β. {α ≤ ¬({β ≥ Int} ⟹ ¬(match OpaqueNil)) ∨ ({head: β} ∧ ((match OpaqueCons) ∧ {tail: match OpaqueNil}) ∧ ¬(match OpaqueNil)), β ≥ ({α ≤ match OpaqueNil} ⟹ Int) ∧ ({α ≤ {head: β} ∧ ((match OpaqueCons) ∧ {tail: match OpaqueNil}) ∧ ¬(match OpaqueNil)} ⟹ ⊥)} ⟹ α → β ≤ OpaqueList[Int] → γ
+//│     ∀α, β. {α ≤ ¬({β ≥ Int} ⟹ ¬(match OpaqueNil)) ∨ ({head: β} ∧ ((match OpaqueCons) ∧ {tail: match OpaqueNil}) ∧ ¬(match OpaqueNil)), β ≥ ({α ≤ match OpaqueNil} ⟹ Int) ∧ ({α ≤ {head: β} ∧ ((match OpaqueCons) ∧ {tail: match OpaqueNil}) ∧ ¬(match OpaqueNil)} ⟹ ⊥)} ⟹ α → β ≤ (OpaqueList[Int] ∧ ¬(match OpaqueNil)) → γ
+//│       {δ ≤ ¬({ε ≥ Int} ⟹ ¬(match OpaqueNil)) ∨ ({head: ε} ∧ ((match OpaqueCons) ∧ {tail: match OpaqueNil}) ∧ ¬(match OpaqueNil)), ε ≥ ({δ ≤ match OpaqueNil} ⟹ Int) ∧ ({δ ≤ {head: ε} ∧ ((match OpaqueCons) ∧ {tail: match OpaqueNil}) ∧ ¬(match OpaqueNil)} ⟹ ⊥)} ⟹ δ → ε ≤ (OpaqueList[Int] ∧ ¬(match OpaqueNil)) → γ
+//│         δ ≤ ¬({ε ≥ Int} ⟹ ¬(match OpaqueNil)) ∨ ({head: ε} ∧ ((match OpaqueCons) ∧ {tail: match OpaqueNil}) ∧ ¬(match OpaqueNil))
+//│           OpaqueList[Int] ∧ ¬(match OpaqueNil) ≤ ¬({ε ≥ Int} ⟹ ¬(match OpaqueNil)) ∨ ({head: ε} ∧ ((match OpaqueCons) ∧ {tail: match OpaqueNil}) ∧ ¬(match OpaqueNil))
+//│             OpaqueCons[Int] ∧ ¬(match OpaqueNil) ≤ ¬({ε ≥ Int} ⟹ ¬(match OpaqueNil)) ∨ ({head: ε} ∧ ((match OpaqueCons) ∧ {tail: match OpaqueNil}) ∧ ¬(match OpaqueNil))
+//│               OpaqueCons[Int] ∧ ¬(match OpaqueNil) ≤ ¬({ε ≥ Int} ⟹ ¬(match OpaqueNil))
+//│                 OpaqueCons[Int] ∧ ¬(match OpaqueNil) ≤ match OpaqueNil
+//│                   OpaqueCons[Int] ≤ match OpaqueNil
+//│               OpaqueCons[Int] ∧ ¬(match OpaqueNil) ≤ {head: ε} ∧ ((match OpaqueCons) ∧ {tail: match OpaqueNil}) ∧ ¬(match OpaqueNil)
+//│                 OpaqueCons[Int] ∧ ¬(match OpaqueNil) ≤ ((match OpaqueCons) ∧ {tail: match OpaqueNil}) ∧ ¬(match OpaqueNil)
+//│                   OpaqueCons[Int] ∧ ¬(match OpaqueNil) ≤ (match OpaqueCons) ∧ {tail: match OpaqueNil}
+//│                     OpaqueCons[Int] ∧ ¬(match OpaqueNil) ≤ {tail: match OpaqueNil}
+//│                       OpaqueCons[Int] ≤ {tail: match OpaqueNil}
+//│                         OpaqueList[Int] ≤ match OpaqueNil
+//│                           OpaqueCons[Int] ≤ match OpaqueNil
+
+fun headOrZero(ys: OpaqueList[Int]) = if ys is
+  OpaqueNil() then 0
+  OpaqueCons(h, _) then h
+//│ @ctml-search calls=1146 cuts=0
+//│ headOrZero: ∀α, β. {β ≥ ({α ≤ match OpaqueNil} ⟹ Int) ∧ ({α ≤ {head: β} ∧ (match OpaqueCons)} ⟹ ⊥), α ≤ OpaqueList[Int] ∧ (¬({β ≥ Int} ⟹ ¬(match OpaqueNil)) ∨ ({head: β} ∧ (match OpaqueCons)))} ⟹ α → β
+
+headOrZero(xs) as Int
+//│ @ctml-search calls=782 cuts=0
+//│ Int
+
+:te
+fun missingCase(ys: OpaqueList[Int]) = if ys is OpaqueCons(h, _) then h
+//│ @ctml-search calls=87 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. (OpaqueList[Int] ∧ (match OpaqueCons) ∧ {head: α}) → α ≤ OpaqueList[Int] → ⊤.
+//│ Typing error tree:
+//│   ∀α. (OpaqueList[Int] ∧ (match OpaqueCons) ∧ {head: α}) → α ≤ OpaqueList[Int] → ⊤
+//│     (OpaqueList[Int] ∧ (match OpaqueCons) ∧ {head: β}) → β ≤ OpaqueList[Int] → ⊤
+//│       OpaqueList[Int] ≤ OpaqueList[Int] ∧ (match OpaqueCons) ∧ {head: β}
+//│         OpaqueNil ≤ OpaqueList[Int] ∧ (match OpaqueCons) ∧ {head: β}
+//│           OpaqueNil ≤ (match OpaqueCons) ∧ {head: β}
+//│             OpaqueNil ≤ match OpaqueCons
+
+fun inferredHeadOrZero(ys) = if ys is
+  OpaqueNil() then 0
+  OpaqueCons(h, _) then h
+//│ @ctml-search calls=594 cuts=0
+//│ inferredHeadOrZero: ∀α, β. {β ≥ ({α ≤ match OpaqueNil} ⟹ Int) ∧ ({α ≤ {head: β} ∧ (match OpaqueCons)} ⟹ ⊥), α ≤ ¬({β ≥ Int} ⟹ ¬(match OpaqueNil)) ∨ ({head: β} ∧ (match OpaqueCons))} ⟹ α → β
+
+inferredHeadOrZero(xs) as Int
+//│ @ctml-search calls=585 cuts=0
+//│ Int
+
+:te
+inferredHeadOrZero(xs) as Str
+//│ @ctml-search calls=397 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
+//│ Typing error tree:
+//│   α ≤ Str
+//│     (Int ∨ (({β ≤ match OpaqueNil} ⟹ Int) ∧ ({β ≤ {head: γ} ∧ (match OpaqueCons)} ⟹ ⊥))) ∨ (({δ ≤ match OpaqueNil} ⟹ Int) ∧ ({δ ≤ {head: ε} ∧ (match OpaqueCons)} ⟹ ⊥)) ≤ Str
+//│       Int ∨ (({β ≤ match OpaqueNil} ⟹ Int) ∧ ({β ≤ {head: γ} ∧ (match OpaqueCons)} ⟹ ⊥)) ≤ Str
+//│         Int ≤ Str
+
+fun onlyHead(ys) = if ys is OpaqueCons(h, _) then h
+//│ @ctml-search calls=74 cuts=0
+//│ onlyHead: ∀α. ((match OpaqueCons) ∧ {head: α}) → α
+
+onlyHead(OpaqueCons(1, OpaqueNil())) as Int
+//│ @ctml-search calls=53 cuts=0
+//│ Int
+
+:te
+onlyHead(xs)
+//│ @ctml-search calls=5 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. ((match OpaqueCons) ∧ {head: α}) → α ≤ OpaqueList[Int] → β.
+//│ Typing error tree:
+//│   ∀α. ((match OpaqueCons) ∧ {head: α}) → α ≤ OpaqueList[Int] → β
+//│     ((match OpaqueCons) ∧ {head: γ}) → γ ≤ OpaqueList[Int] → β
+//│       OpaqueList[Int] ≤ (match OpaqueCons) ∧ {head: γ}
+//│         OpaqueNil ≤ (match OpaqueCons) ∧ {head: γ}
+//│           OpaqueNil ≤ match OpaqueCons
+
+:te
+OpaqueList[Int] <:< (OpaqueNil | OpaqueCons[Int])
+//│ @ctml-search calls=22 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment OpaqueList[Int] ≤ OpaqueNil ∨ OpaqueCons[Int].
+//│ Typing error tree:
+//│   OpaqueList[Int] ≤ OpaqueNil ∨ OpaqueCons[Int]
+//│     OpaqueList[Int] ≤ OpaqueNil
+//│     OpaqueList[Int] ≤ OpaqueCons[Int]
+//│       OpaqueList ≤ OpaqueCons
+//│     OpaqueList[Int] ∧ ¬OpaqueNil ≤ OpaqueNil ∨ OpaqueCons[Int]
+//│       OpaqueList[Int] ∧ ¬OpaqueNil ≤ OpaqueNil
+//│         OpaqueList[Int] ≤ OpaqueNil
+//│         ¬OpaqueNil ≤ OpaqueNil
+//│       OpaqueList[Int] ∧ ¬OpaqueNil ≤ OpaqueCons[Int]
+//│         OpaqueList[Int] ≤ OpaqueCons[Int]
+//│           OpaqueList ≤ OpaqueCons
+//│         ¬OpaqueNil ≤ OpaqueCons[Int]
+
+:ctml-cfg transparent-closed-classes
+
+fun defaultHeadOrZero(ys: OpaqueList[Int]) = if ys is
+  OpaqueNil() then 0
+  OpaqueCons(h, _) then h
+//│ @ctml-search calls=1023 cuts=0
+//│ defaultHeadOrZero: ∀α, β. {β ≥ ({α ≤ OpaqueNil} ⟹ Int) ∧ ({α ≤ {head: β} ∧ OpaqueCons} ⟹ ⊥), α ≤ OpaqueList[Int] ∧ (¬({β ≥ Int} ⟹ ¬OpaqueNil) ∨ ({head: β} ∧ OpaqueCons))} ⟹ α → β
+
+defaultHeadOrZero(xs) as Int
+//│ @ctml-search calls=632 cuts=0
+//│ Int

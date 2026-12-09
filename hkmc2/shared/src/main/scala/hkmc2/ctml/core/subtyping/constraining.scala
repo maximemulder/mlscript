@@ -48,16 +48,32 @@ def subtypeDirSeq(left: Type, right: Type, dir: Direction, ins: SubClauses)(usin
 def subtype(sub: Type, sup: Type)(using ctx: SubContext): SubClauses =
   try
     withSearchSession: operation =>
+      val scoped = if config.opaqueClosedClasses then observeFamilies(sub, sup)(using operation)
+        else operation
       val active = if config.provenancePolicy != ProvenancePolicy.Off &&
-          operation.trail.roots.isEmpty then
-        operation.mapTrail(_.copy(roots = Some(operation.typeVarDecls.map(_.var_).toSet)))
-      else operation
+          scoped.trail.roots.isEmpty then
+        scoped.mapTrail(_.copy(roots = Some(scoped.typeVarDecls.map(_.var_).toSet)))
+      else scoped
       active.trail.search.foreach(_.enter(sub, sup)(using active))
       subtypeWithDebug(subtypeTrail(_, _)(using active))(using active)(sub, sup)
   catch
     case error: TypeError =>
       error.addStep(SubtypingJudgment(sub, sup))
       throw error
+
+/** Let a marked tag expose its family in the current Boolean judgment. Descending into a field,
+ *  arrow, or a guard can reveal a separate observation in the corresponding subproof. */
+private def observeFamilies(sub: Type, sup: Type)(using ctx: SubContext): SubContext =
+  /** Collect observations without scanning inside unrelated type constructors. */
+  def collect(type_ : Type, families: Set[ClassVar]): Set[ClassVar] = type_ match
+    case TClass(_, Some(family)) => families + family
+    case TNeg(body) => collect(body, families)
+    case TJointType(_, left, right) => collect(right, collect(left, families))
+    case TConstrained(body, _) => collect(body, families)
+    case _ => families
+  val previous = ctx.trail.observedFamilies
+  val observed = collect(sup, collect(sub, previous))
+  if observed eq previous then ctx else ctx.mapTrail(_.copy(observedFamilies = observed))
 
 /** Implementation of `subtype` with the trail of the judgments in progress (see `SubtypingTrail`).
  *
@@ -506,7 +522,7 @@ private def subtypeStructural(sub: Type, sup: Type)(using ctx: SubContext): SubC
   // Subtyping of class type variables.
 
   (sub, sup) match
-    case (TClass(sub), TClass(sup)) if sub.isSubClass(sup) =>
+    case (TClass(sub, _), TClass(sup, _)) if sub.isSubClass(sup) =>
       return SubClauses.empty
     case _ =>
 

@@ -24,8 +24,8 @@ class GuardScopeTest extends AnyFunSuite:
     case TTop => universe
     case TBot => Set.empty
     case TVar(v) => env(v)
-    case TClass(ClassVar("Int")) => Set(0)
-    case TClass(ClassVar("Str")) => Set(1)
+    case TClass(ClassVar("Int"), _) => Set(0)
+    case TClass(ClassVar("Str"), _) => Set(1)
     case TNeg(body) => universe -- denote(body, env)
     case TJointType(JointMode.Inter, left, right) => denote(left, env) intersect denote(right, env)
     case TJointType(JointMode.Union, left, right) => denote(left, env) union denote(right, env)

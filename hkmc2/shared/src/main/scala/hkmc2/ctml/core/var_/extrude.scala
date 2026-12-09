@@ -38,7 +38,7 @@ private def extrudeTypeImpl(type_ : Type)(using ctx: SubContext, level: Int, pol
           (type_, SubClauses.empty)
         case None =>
           extrudeVar(var_)
-    case TBot | TTop | TVar(_) | TClass(_) =>
+    case TBot | TTop | TVar(_) | _: TClass =>
       (type_, SubClauses.empty)
     case TNeg(body) =>
       given Polarity = !pol

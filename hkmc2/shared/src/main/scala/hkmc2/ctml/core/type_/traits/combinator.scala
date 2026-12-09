@@ -18,7 +18,7 @@ trait TypeCombinator[T[_], B[_], P]:
   def var_(var_ : TypeVar): T[TVar]
 
   /** Get a class type combination. */
-  def class_(name : ClassVar): T[TClass]
+  def class_(type_ : TClass): T[TClass]
 
   /** Get an immutable field type combination. */
   def field(name: String, value: T[Type], p: P): T[TField]

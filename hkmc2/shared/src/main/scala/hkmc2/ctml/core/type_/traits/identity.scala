@@ -17,8 +17,8 @@ final class TypeIdentityCombinator[P] extends TypeCombinator[Id, Id, P], Constra
   def var_(var_ : TypeVar): TVar =
     TVar(var_)
 
-  def class_(var_ : ClassVar): TClass =
-    TClass(var_)
+  def class_(type_ : TClass): TClass =
+    type_
 
   /** Rebuild an immutable field type. */
   def field(name: String, value: Type, p: P): TField =

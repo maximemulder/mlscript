@@ -24,7 +24,7 @@ extension (type_ : Type)
         body.getVars - var_
       case TConstrained(body, constraint) =>
         body.getVars ++ constraint.getVars
-      case TBot | TTop | TClass(_) =>
+      case TBot | TTop | _: TClass =>
         Set.empty
 
   /** Check whether a type variable is referenced in a type. */

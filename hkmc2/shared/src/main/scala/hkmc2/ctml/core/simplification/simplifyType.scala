@@ -14,7 +14,7 @@ extension (type_ : Type)
   /** Simplify the type based on the information available in a context. */
   def simplify()(using ctx: SubContext, noInlineVars: NoInlineVars): Type =
     type_ match
-      case TBot | TTop | TVar(_) | TClass(_) =>
+      case TBot | TTop | TVar(_) | _: TClass =>
         type_
       case TNeg(body) =>
         makeNegationType(

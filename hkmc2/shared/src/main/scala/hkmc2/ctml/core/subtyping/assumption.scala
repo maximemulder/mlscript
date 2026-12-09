@@ -192,7 +192,7 @@ extension (type_ : Type)
    *  so that such a judgment that is not derived does not hold (see `isRefuted`). */
   private def isDecided: Boolean =
     type_ match
-      case TBot | TTop | TClass(_) =>
+      case TBot | TTop | _: TClass =>
         true
       case TNeg(body) =>
         body.isDecided

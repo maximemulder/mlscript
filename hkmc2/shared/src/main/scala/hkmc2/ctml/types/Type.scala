@@ -21,8 +21,8 @@ case class TNeg(val body: Type) extends Type
 /** A type variable type. */
 case class TVar(val var_ : TypeVar) extends Type
 
-/** A class type. */
-case class TClass(val var_ : ClassVar) extends Type
+/** A class type, with its closed family recorded when the tag comes from a runtime pattern. */
+case class TClass(val var_ : ClassVar, observedFamily: Option[ClassVar] = None) extends Type
 
 /** An immutable record field. A value must have the field, with a value of the given type. */
 case class TField(name: String, value: Type) extends Type
@@ -49,7 +49,7 @@ object ClassType:
   def unapply(type_ : Type): Option[(ClassVar, List[Type])] =
     @scala.annotation.tailrec
     def collect(head: Type, arguments: List[Type]): Option[(ClassVar, List[Type])] = head match
-      case TClass(tag) => Some((tag, arguments))
+      case TClass(tag, _) => Some((tag, arguments))
       case TApp(abs, arg) => collect(abs, arg :: arguments)
       case _ => None
     collect(type_, Nil)
@@ -70,7 +70,7 @@ extension (type_ : Type)
   /** Get the components of a type. */
   def components: List[Type] =
     type_ match
-      case TBot | TTop | TVar(_) | TClass(_) =>
+      case TBot | TTop | TVar(_) | _: TClass =>
         Nil
       case TNeg(body) =>
         List(body)
@@ -110,8 +110,8 @@ private def showType(type_ : Type, parentOpen: Boolean = false): String =
       (s"¬${showType(body, true)}", false)
     case TVar(var_) =>
       (var_.show, false)
-    case TClass(var_) =>
-      (var_.show, false)
+    case TClass(var_, family) =>
+      (if family.isDefined then s"match ${var_.show}" else var_.show, family.isDefined)
     case TField(name, value) =>
       (s"{${name}: ${showType(value)}}", false)
     case TTuple(left, right) =>

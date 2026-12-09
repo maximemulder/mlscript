@@ -32,6 +32,9 @@ class Config:
   /** Whether to allow arbitrary (non-class) patterns or not. */
   var arbitraryPatterns = false
 
+  /** Restrict closed-class expansion to proof paths with evidence from runtime patterns. */
+  var opaqueClosedClasses = false
+
   /** Whether to wrap conditional splits in a lambda application when UCS supplies no binding. */
   var wrapIfs = true
 

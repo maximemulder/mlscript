@@ -82,7 +82,7 @@ private def foldConstructor(source: Type, scheme: TUniv, witness: Type)
 
   /** Matching tags and intersections leave one covariant comparison per field. */
   def fields(a: Type, b: Type): Option[List[(Type, Type)]] = (a, b) match
-    case (TClass(x), TClass(y)) if x == y => Some(Nil)
+    case (TClass(x, _), TClass(y, _)) if x == y => Some(Nil)
     case (TField(k, s), TField(j, t)) if k == j => Some(List((s, t)))
     case (TJointType(JointMode.Inter, l, r), TJointType(JointMode.Inter, m, n)) =>
       for

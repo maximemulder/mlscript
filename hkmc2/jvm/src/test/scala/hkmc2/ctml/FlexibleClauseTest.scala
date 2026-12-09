@@ -85,8 +85,8 @@ class FlexibleClauseTest extends AnyFunSuite with BeforeAndAfterEach:
     case TTop => Set(0, 1)
     case TBot => Set.empty
     case TVar(variable) => assignment(variable)
-    case TClass(ClassVar("Int")) => Set(0)
-    case TClass(ClassVar("Str")) => Set(1)
+    case TClass(ClassVar("Int"), _) => Set(0)
+    case TClass(ClassVar("Str"), _) => Set(1)
     case TNeg(body) => Set(0, 1) -- denotation(body, assignment)
     case TJointType(JointMode.Inter, left, right) =>
       denotation(left, assignment) intersect denotation(right, assignment)

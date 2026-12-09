@@ -54,7 +54,7 @@ private def inlineType(type_ : Type, var_ : TypeVar, pol: Polarity)
       inlineUniv(univ, var_, pol)
     case constrained: TConstrained =>
       inlineConstrained(constrained, var_, pol)
-    case TBot | TTop | TVar(_) | TClass(_) =>
+    case TBot | TTop | TVar(_) | _: TClass =>
       type_
 
 /** Inline under a negation, reversing the replacement polarity. */

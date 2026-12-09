@@ -155,12 +155,14 @@ def inferMatch(match_ : EMatch)(using ctx: TypeContext): (Type, SubClauses) =
   if !config.arbitraryPatterns && !match_.pattern.isPattern then
     throw TypeError(Some(s"Pattern ${match_.pattern} is not a supported runtime pattern."))
 
+  val pattern = if config.opaqueClosedClasses then match_.pattern.observePattern(using ctx.sub)
+    else match_.pattern
   match_.else_ match
     case Some(else_) =>
-      ctx.seq(inferMatchBranches(scrutineeType, match_.pattern, match_.then_, else_),
+      ctx.seq(inferMatchBranches(scrutineeType, pattern, match_.then_, else_),
         scrutineeClauses)
     case None =>
-      val patternClauses = typingSubtypeSeq(scrutineeType, match_.pattern, scrutineeClauses)
+      val patternClauses = typingSubtypeSeq(scrutineeType, pattern, scrutineeClauses)
       inferSeq(match_.then_, patternClauses)
 
 /** Infer both branches in a context containing the scrutinee's generated declarations and bounds.

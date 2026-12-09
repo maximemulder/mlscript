@@ -65,10 +65,11 @@ private[ctml] class CheckReads private[subtyping](val scope: List[SubClause],
   private[subtyping] def matchesBounds(sameParts: BoundQuery => Boolean): Boolean =
     !exactScope && bounds.forall(sameParts)
 
-  /** Roots, binder flow, and guard mode affect search independently of the keyed lookups. */
+  /** Roots, binder flow, and proof modes affect search independently of the keyed lookups. */
   private[subtyping] def matchesTrail(candidate: SubtypingTrail): Boolean =
     trail.roots == candidate.roots && trail.flow == candidate.flow &&
       trail.checkingGuardLink == candidate.checkingGuardLink &&
+      trail.observedFamilies == candidate.observedFamilies &&
       members.forall((table, pair) =>
         table.entries(trail).contains(pair) == table.entries(candidate).contains(pair)) &&
       previous.forall(key => trail.provenanceKeys.get(key) == candidate.provenanceKeys.get(key))

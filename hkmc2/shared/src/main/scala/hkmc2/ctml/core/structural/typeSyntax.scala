@@ -13,7 +13,7 @@ def sameTypeSyntax(left: Type, right: Type): Boolean =
 /** Plain syntax is already canonical in the absence of binders. Limit this fast path to
  *  shallow trees so ordinary AST equality and hashing cannot unfold a deep shared type. */
 private def smallPlainType(type_ : Type, depth: Int = 3): Boolean = type_ match
-  case TVar(_) | TClass(_) | TTop | TBot => true
+  case TVar(_) | _: TClass | TTop | TBot => true
   case _: TUniv => false
   case _ => depth > 0 && type_.components.forall(smallPlainType(_, depth - 1))
 

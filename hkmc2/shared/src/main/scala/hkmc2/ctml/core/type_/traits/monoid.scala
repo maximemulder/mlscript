@@ -17,7 +17,7 @@ final class TypeMonoidCombinator[T, P](m: Monoid[T]) extends TypeCombinator[Cons
   def var_(var_ : TypeVar): T =
     m.empty
 
-  def class_(var_ : ClassVar): T =
+  def class_(type_ : TClass): T =
     m.empty
 
   /** Fold the type of an immutable field. */

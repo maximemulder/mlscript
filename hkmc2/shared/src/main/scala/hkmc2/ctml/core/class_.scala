@@ -20,7 +20,7 @@ extension (class_ : ClassVar)
 extension (type_ : Type)
   /** Type arguments refine the instance type but do not change its runtime tag. */
   def classTag(using ctx: SubContext): Option[ClassVar] = type_ match
-    case TClass(tag) => Some(tag)
+    case TClass(tag, _) => Some(tag)
     case ClassType(tag, arguments) if ctx.getClassDef(tag).parameters.size == arguments.size =>
       Some(tag)
     case _ => None

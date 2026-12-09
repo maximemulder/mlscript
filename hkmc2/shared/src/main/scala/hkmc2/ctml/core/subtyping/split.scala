@@ -1,5 +1,6 @@
 package hkmc2.ctml.core.subtyping
 
+import hkmc2.ctml.config.config
 import hkmc2.ctml.core.context.*
 import hkmc2.ctml.core.structural.*
 import hkmc2.ctml.types.*
@@ -209,7 +210,9 @@ extension (type_ : Type)
       // A closed class denotes exactly the union of its declared nominal variants.
       // Expand tags only, leaving recursive field declarations behind the variant tags.
       case ClassType(tag, arguments) if rule == SplitRule.All && pol == Polarity.Negative =>
-        lookup.flatMap: search =>
+        lookup.filter: search =>
+          !config.opaqueClosedClasses || search.ctx.trail.observedFamilies(tag)
+        .flatMap: search =>
           val family = search.ctx.getClassDef(tag)
           if arguments.nonEmpty && family.parameters.size != arguments.size then None
           else

@@ -52,7 +52,9 @@ def subtypeUnivSup(sub: Type, sup: TUniv)(using ctx: SubContext): SubClauses =
               // E ≤ P becomes ¬∀X.(g ⇒ ¬E) ≤ P. See closeUpper_iff and closeLower_iff in Lean.
               val upper = b.dir == Direction.Sub
               val body = if upper then b.type_ else b.type_.negate()
-              val quantified = body.wrapCtx(locals, guards)
+              val quantified = body.wrapCtx(locals, guards) match
+                case TUniv(x, TVar(y)) if x == y => TBot
+                case other => other
               b.copy(type_ = if upper then quantified else quantified.negate())
           // A single outer witness must satisfy both ends of its newly closed interval.
           constrainClauses(closed)(using opening)

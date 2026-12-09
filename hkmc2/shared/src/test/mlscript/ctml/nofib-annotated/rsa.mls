@@ -1,0 +1,306 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 108 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/rsa.mls.
+// Keep the source ciphertext and hash arithmetic in JavaScript BigInt.
+
+/** Bigint zero for the folds and exponent base case. */
+val const0 = bigIntFrom(0)
+/** Polynomial hash multiplier. */
+val const31 = bigIntFrom(31)
+/** Bigint one for the exponent base case and decrement. */
+val const1 = bigIntFrom(1)
+/** Bigint two for exponent halving. */
+val const2 = bigIntFrom(2)
+/** Radix for encoding a plaintext block. */
+val const128 = bigIntFrom(128)
+//│ @ctml-search calls=5 cuts=0
+//│ const0: BigInt
+//│ @ctml-search calls=5 cuts=0
+//│ const31: BigInt
+//│ @ctml-search calls=5 cuts=0
+//│ const1: BigInt
+//│ @ctml-search calls=5 cuts=0
+//│ const2: BigInt
+//│ @ctml-search calls=5 cuts=0
+//│ const128: BigInt
+
+/** Render a bigint as a list of decimal characters. */
+fun string_of_z(x) = nofibStringToList(stringOfBigInt(x))
+//│ @ctml-search calls=194 cuts=0
+//│ string_of_z: BigInt → (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X}))
+
+/** Accumulate the ciphertext's character codes in the source rolling hash. */
+fun hash(str) = foldl(
+  (acc, c) => bigIntAdd(nofibCodePointBigInt(c), bigIntMul(acc, const31)),
+  const0,
+  str
+)
+//│ @ctml-search calls=290 cuts=0
+//│ hash: ∀α. {α ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → BigInt
+
+/** A proper list of Booleans. */
+type BoolList = [X restricts (LNil | (LCons & {head: Bool} & {tail: X}))] -> X
+/** A Boolean list with its head and tail exposed for matching. */
+type BoolListLayer = LNil | (LCons & {head: Bool} & {tail: BoolList})
+//│ BoolList = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Bool}) ∧ {tail: X})} ⟹ X
+//│ BoolListLayer = LNil ∨ ((LCons ∧ {head: Bool}) ∧ {tail: BoolList})
+
+:ctml-budget 600000 20000
+/** Check each Boolean until one is false. */
+val and_ = fix[BoolList -> Bool](and_ => ls => if (ls as BoolListLayer) is
+  LNil() then true
+  LCons(h, t) then if h then and_(t) else false)
+//│ @ctml-search calls=3637 cuts=10
+//│ and_: BoolList → Bool
+
+and_(LNil()) as Bool
+//│ @ctml-search calls=19 cuts=0
+//│ Bool
+
+and_(LCons(true, LNil())) as Bool
+//│ @ctml-search calls=127 cuts=0
+//│ Bool
+
+:te
+and_(LCons(true, 123)) as Bool
+//│ @ctml-search calls=58 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment BoolList → Bool ≤ α → β.
+//│ Typing error tree:
+//│   BoolList → Bool ≤ α → β
+//│     α ≤ BoolList
+//│       (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ BoolList
+//│         (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Bool}) ∧ {tail: X})} ⟹ X
+//│           (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ {ε ≥ LNil ∨ ((LCons ∧ {head: Bool}) ∧ {tail: ε})} ⟹ ε
+//│             (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ ε
+//│               (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ LNil
+//│                 LCons ∧ {head: γ} ≤ LNil
+//│                   LCons ≤ LNil
+//│                   {head: γ} ≤ LNil
+//│                     γ ≤ ⊥
+//│                       Bool ≤ ⊥
+//│                 {tail: δ} ≤ LNil
+//│                   δ ≤ ⊥
+//│                     Int ≤ ⊥
+//│               (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ (LCons ∧ {head: Bool}) ∧ {tail: ε}
+//│                 (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ {tail: ε}
+//│                   LCons ∧ {head: γ} ≤ {tail: ε}
+//│                     LCons ≤ {tail: ε}
+//│                     {head: γ} ≤ {tail: ε}
+//│                       γ ≤ ⊥
+//│                         Bool ≤ ⊥
+//│                   {tail: δ} ≤ {tail: ε}
+//│                     δ ≤ ε
+//│                       Int ≤ ε
+//│                         Int ≤ LNil
+//│                         Int ≤ (LCons ∧ {head: Bool}) ∧ {tail: ε}
+//│                           Int ≤ LCons ∧ {head: Bool}
+//│                             Int ≤ LCons
+
+/** Test whether a bigint exponent is even. */
+fun even(a) = bigIntRem(a, const2) === const0
+//│ @ctml-search calls=26 cuts=0
+//│ even: BigInt → Bool
+
+/** Encode a plaintext block in radix 128. */
+fun code(ls) = foldl(
+  (x, y) => bigIntAdd(bigIntMul(const128, x), nofibCodePointBigInt(y)),
+  const0,
+  ls
+)
+//│ @ctml-search calls=290 cuts=0
+//│ code: ∀α. {α ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → BigInt
+
+/** Raise x to n modulo m, squaring the recursive result for an even exponent. */
+val power = fix[BigInt -> BigInt -> BigInt -> BigInt](power => (n, m, x) => if
+  n === const0 then const1
+  even(n) then
+    let halfPower = power(bigIntQuot(n, const2), m, x)
+    bigIntRem(bigIntMul(halfPower, halfPower), m)
+  else bigIntRem(bigIntMul(x, power(bigIntSub(n, const1), m, x)), m))
+//│ @ctml-search calls=679 cuts=0
+//│ power: BigInt → BigInt → BigInt → BigInt
+
+hash(LCons("a", LCons("b", LNil()))) as BigInt
+code(LCons("a", LCons("b", LNil()))) as BigInt
+power(bigIntFrom(7), bigIntFrom(11), bigIntFrom(3)) as BigInt
+//│ @ctml-search calls=403 cuts=0
+//│ BigInt
+//│ @ctml-search calls=403 cuts=0
+//│ BigInt
+//│ @ctml-search calls=42 cuts=0
+//│ BigInt
+
+:te
+even(2)
+//│ @ctml-search calls=2 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment BigInt → Bool ≤ Int → α.
+//│ Typing error tree:
+//│   BigInt → Bool ≤ Int → α
+//│     Int ≤ BigInt
+
+:te
+hash(LCons(97, LNil()))
+//│ @ctml-search calls=58 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → BigInt ≤ β → γ.
+//│ Typing error tree:
+//│   ∀α. {α ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → BigInt ≤ β → γ
+//│     {δ ≤ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: X})} ⟹ X) → BigInt ≤ β → γ
+//│       (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: X})} ⟹ X) → BigInt ≤ β → γ
+//│         β ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: X})} ⟹ X
+//│           (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: X})} ⟹ X
+//│             (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ {η ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: η})} ⟹ η
+//│               (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ η
+//│                 (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ LNil
+//│                   LCons ∧ {head: ε} ≤ LNil
+//│                     LCons ≤ LNil
+//│                     {head: ε} ≤ LNil
+//│                       ε ≤ ⊥
+//│                         Int ≤ ⊥
+//│                   {tail: ζ} ≤ LNil
+//│                     ζ ≤ ⊥
+//│                       θ ≤ ⊥
+//│                         LNil ≤ ⊥
+//│                 (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ (LCons ∧ {head: δ}) ∧ {tail: η}
+//│                   (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ LCons ∧ {head: δ}
+//│                     (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ {head: δ}
+//│                       LCons ∧ {head: ε} ≤ {head: δ}
+//│                         LCons ≤ {head: δ}
+//│                         {head: ε} ≤ {head: δ}
+//│                           ε ≤ δ
+//│                             ε ≤ Str
+//│                               Int ≤ Str
+//│                       {tail: ζ} ≤ {head: δ}
+//│                         ζ ≤ ⊥
+//│                           θ ≤ ⊥
+//│                             LNil ≤ ⊥
+
+/** Form a single block to check the element type flowing through the nonempty branch. */
+fun singleBlock(xs) = if xs is LNil() then LNil() else LCons(take(1, xs), LNil())
+//│ @ctml-search calls=5417 cuts=9
+//│ singleBlock: ∀α, β, γ. {β ≥ ({α ≤ LNil} ⟹ LNil) ∧ ({α ≤ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) ∧ ¬LNil} ⟹ (LCons ∧ {head: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y}) ∧ {tail: LNil}), α ≤ ¬({β ≥ LNil} ⟹ ¬LNil) ∨ ¬({β ≥ (LCons ∧ {head: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y}) ∧ {tail: LNil}} ⟹ ¬((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) ∧ ¬LNil))} ⟹ α → β
+
+singleBlock(LNil()) as LNil
+head(singleBlock(LCons("a", LNil()))) as ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X)
+//│ @ctml-search calls=648 cuts=0
+//│ LNil
+//│ @ctml-search calls=1984 cuts=0
+//│ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
+
+:te
+head(singleBlock(LCons("a", LNil()))) as ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X)
+//│ @ctml-search calls=1080 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X.
+//│ Typing error tree:
+//│   α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│     ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│       ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ {γ ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: γ})} ⟹ γ
+//│         ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ γ
+//│           ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ LNil
+//│             {δ ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ})} ⟹ δ ≤ LNil
+//│               δ ≤ LNil
+//│                 LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ}) ≤ LNil
+//│                   (LCons ∧ {head: β}) ∧ {tail: δ} ≤ LNil
+//│                     LCons ∧ {head: β} ≤ LNil
+//│                       LCons ≤ LNil
+//│                       {head: β} ≤ LNil
+//│                         β ≤ ⊥
+//│                           ε ≤ ⊥
+//│                             Str ≤ ⊥
+//│                     {tail: δ} ≤ LNil
+//│                       δ ≤ ⊥
+//│                         LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ}) ≤ ⊥
+//│                           LNil ≤ ⊥
+//│           ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ (LCons ∧ {head: Int}) ∧ {tail: γ}
+//│             ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ LCons ∧ {head: Int}
+//│               ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ LCons
+//│                 {ζ ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: ζ})} ⟹ ζ ≤ LCons
+//│                   ζ ≤ LCons
+//│                     LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: ζ}) ≤ LCons
+//│                       LNil ≤ LCons
+
+:fixme // FIXME: Optional subtyping checks exhaust the operation budget.
+val collectWide = fix[
+  [A] -> Int -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    (
+      [
+        Z restricts (
+          LNil |
+            (
+              LCons & {head: ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y)} &
+                {tail: Z}
+            )
+        )
+      ] ->
+        Z
+    )
+](collectWide => (n, xs) => if
+  n === 0 then LNil()
+  xs is LNil() then LNil()
+  else LCons(take(n, xs), collectWide(n, leave(n, xs))))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+:ctml-budget 20000 64
+/** Split the plaintext into consecutive blocks of the requested width. */
+val collect = fix[
+  [A] -> Int -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    (
+      [
+        Z restricts (
+          LNil |
+            (
+              LCons & {head: ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y)} &
+                {tail: Z}
+            )
+        )
+      ] ->
+        Z
+    )
+](collect => (n, xs) => if
+  n === 0 then LNil()
+  xs is LNil() then LNil()
+  else LCons(take(n, xs), collect(n, leave(n, xs))))
+//│ @ctml-search calls=6428 cuts=255
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: The inferred collector accepts only the empty list.
+collect(1, LCons("a", LNil()))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'collect' has no type.
+
+/** Derive the plaintext block width from the modulus's decimal length. */
+fun size(n) = intDiv(listLen(string_of_z(n)) * 47, 100)
+//│ @ctml-search calls=99 cuts=0
+//│ size: BigInt → Int
+
+:fixme // FIXME: collect has no inferred type in this worksheet.
+/** Encrypt each block and terminate each decimal result with a newline. */
+fun encrypt(n, e, s) =
+  unlines(map(c => string_of_z(power(e, n, code(c))), collect(size(n), s)))
+//│ @ctml-search calls=186 cuts=0
+//│ ═══[TYPE ERROR] Variable 'collect' has no type.
+
+/** Read the original plaintext fixture. */
+val input = nofibStringToList(
+  nofibReadText("./hkmc2/shared/src/test/mlscript/nofib/input/rsa.faststdin"))
+//│ @ctml-search calls=88 cuts=0
+//│ input: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X})
+
+:fixme // FIXME: The inferred encrypt type accepts only empty plaintext.
+/** Encrypt the fixture with the source modulus and exponent, then hash the result. */
+fun testRsa_nofib(_) = hash(encrypt(
+  bigIntFrom("2036450659413645137870851576872812267542175329986469156678671505255564383842535488743101632280716717779536712424613501441720195827856504007305662157107"),
+  bigIntFrom("387784473137902876992546516170169092918207676456888779623592396031349415024943784869634893342729620092877891356118467738167515879252473323905128540213"),
+  input
+))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'encrypt' has no type.
+
+:fixme // FIXME: testRsa_nofib has no inferred type.
+/** Run the source benchmark. */
+fun main() = testRsa_nofib(0)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testRsa_nofib' has no type.

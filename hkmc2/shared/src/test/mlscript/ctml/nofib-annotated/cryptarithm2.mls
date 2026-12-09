@@ -1,0 +1,297 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 108 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/cryptarithm2.mls.
+// StateT carries its state and result through the run field. The source char type is Str.
+
+/** A successful lookup. */
+data class Some(x)
+//│ @ctml-search calls=16 cuts=0
+//│ Some: ∀α. α → (Some ∧ {x: α})
+
+/** A missing lookup. */
+data class None()
+//│ @ctml-search calls=0 cuts=0
+//│ None: Unit → None
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Find the first strict-equality match in an association list. */
+val lookup = fix[
+  [A] -> Top -> ([X restricts (LNil | (LCons & {head: [Top, A]} & {tail: X}))] -> X) ->
+    (None | (Some & {value: A}))
+](lookup => (k, t) => if t is
+  LNil() then None()
+  LCons([x, v], rest) then if k === x then Some(v) else lookup(k, rest))
+//│ @ctml-search calls=3599 cuts=9
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+/** Project the value of a successful lookup. */
+fun fromSome(s) = if s is Some(x) then x
+//│ @ctml-search calls=74 cuts=0
+//│ fromSome: ∀α. ({x: α} ∧ Some) → α
+
+/** Delete one occurrence using strict equality. */
+fun delete_(xs, e) = deleteBy((x, y) => x === y, e, xs)
+//│ @ctml-search calls=391 cuts=0
+//│ delete_: ∀α, Y. {Y ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Y})} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → ⊤ → Y
+
+/** Delete each requested element in order. */
+fun listDiff(a, ls) = foldl(delete_, a, ls)
+//│ @ctml-search calls=1047 cuts=0
+//│ listDiff: ∀α, β, Y. {α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X, Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ α → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → (α ∨ Y)
+
+listDiff(LCons(2, LCons(1, LNil())), LCons(2, LNil()))
+//│ @ctml-search calls=701 cuts=0
+//│ ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y
+
+/** Wrap a computation producing a list of result-state pairs. */
+data class StateT(run)
+//│ @ctml-search calls=16 cuts=0
+//│ StateT: ∀α. α → (StateT ∧ {run: α})
+
+/** Run a state computation from a supplied state. */
+fun runStateT(m, s) = if m is StateT(run) then run(s)
+//│ @ctml-search calls=100 cuts=0
+//│ runStateT: ∀α, β. ({run: α → β} ∧ StateT) → α → β
+
+/** Sequence nondeterministic state computations in source list order. */
+fun bind(m, f) =
+  /** Run each continuation from the state produced by its corresponding result. */
+  fun run(s) =
+    /** Apply the continuation to one result-state pair. */
+    fun next(result) = if result is [a, ss] then runStateT(f(a), ss)
+    concat(map(next, runStateT(m, s)))
+  StateT(run)
+//│ @ctml-search calls=5382 cuts=0
+//│ bind: ∀α, β. α → β → (StateT ∧ {run: ∀γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν, ξ, ο, π. {θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: ι}) ∧ {tail: R})} ⟹ R}) ∧ {tail: X})} ⟹ X, ε ≤ ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: ι}) ∧ {tail: R})} ⟹ R, θ ≥ ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y, η ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: X})} ⟹ X, π ≤ ε, δ ≤ ⟨κ, μ⟩, λ ≥ κ, ο ≥ ν, ξ ≤ {run: ο → π} ∧ StateT, β ≤ λ → ξ, ν ≥ μ, α ≤ {run: ζ → η} ∧ StateT, ζ ≥ γ} ⟹ γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ι}) ∧ {tail: Y})} ⟹ Y)})
+
+/** Return a result without changing the state. */
+fun return_(a) = StateT(s => LCons([a, s], LNil()))
+//│ @ctml-search calls=131 cuts=0
+//│ return_: ∀α. α → (StateT ∧ {run: ∀β. β → ((LCons ∧ {head: ⟨α, β⟩}) ∧ {tail: LNil})})
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Apply a state computation to each element using the source right fold. */
+fun mapM(f, ls) =
+  /** Prepend the result of the current computation to the remaining results. */
+  fun step(a, r) = bind(f(a), x => bind(r, xs => return_(LCons(x, xs))))
+  foldr(step, return_(LNil()), ls)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Lift a list of alternatives into a state computation. */
+fun lift(ls) = StateT(s => concat(map(x => LCons([x, s], LNil()), ls)))
+//│ @ctml-search calls=845 cuts=0
+//│ lift: ∀α. α → (StateT ∧ {run: ∀β, γ, δ. {δ ≥ ⟨γ, β⟩, α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X} ⟹ β → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y)})
+
+/** Run a computation and retain the possible final states. */
+fun execStateT(m, s) =
+  /** Collect a final state from one alternative. */
+  fun stateOnly(result) = if result is [a, ss] then LCons(ss, LNil())
+  concat(map(stateOnly, runStateT(m, s)))
+//│ @ctml-search calls=2825 cuts=0
+//│ execStateT: ∀α, β, γ, Y. {β ≤ ⟨⊤, γ⟩, Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ ({run: α → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X)} ∧ StateT) → α → Y
+
+/** Keep the current state precisely when the guard holds. */
+fun guard(b) = if b then StateT(s => LCons([(), s], LNil())) else StateT(s => LNil())
+//│ @ctml-search calls=481 cuts=0
+//│ guard: Bool → ((StateT ∧ {run: ⊤ → LNil}) ∨ (StateT ∧ {run: ∀α. α → ((LCons ∧ {head: ⟨Unit, α⟩}) ∧ {tail: LNil})}))
+
+/** Replace the current state. */
+fun put(s) = StateT(x => LCons([(), s], LNil()))
+//│ @ctml-search calls=119 cuts=0
+//│ put: ∀α. α → (StateT ∧ {run: ⊤ → ((LCons ∧ {head: ⟨Unit, α⟩}) ∧ {tail: LNil})})
+
+/** Read the current state. */
+val get = StateT(s => LCons([s, s], LNil()))
+//│ @ctml-search calls=93 cuts=0
+//│ get: StateT ∧ {run: ∀α. α → ((LCons ∧ {head: ⟨α, α⟩}) ∧ {tail: LNil})}
+
+/** Proper list of available digits. */
+type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
+//│ IntList = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+
+/** Proper list of character and digit assignments. */
+type DigitEnv = [X restricts (LNil | (LCons & {head: [Str, Int]} & {tail: X}))] -> X
+//│ DigitEnv = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Str, Int⟩}) ∧ {tail: X})} ⟹ X
+
+/** The remaining digits and the current assignments. */
+data class Digits(i: IntList, c: DigitEnv)
+//│ @ctml-search calls=453 cuts=0
+//│ Digits: ∀α, β. {β ≤ DigitEnv, α ≤ IntList} ⟹ α → β → ((Digits ∧ {i: α}) ∧ {c: β})
+
+/** Project the remaining digits. */
+fun digits(d) = if d is Digits(a, b) then a
+//│ @ctml-search calls=233 cuts=0
+//│ digits: ∀α. (({c: ⊤} ∧ {i: α}) ∧ Digits) → α
+
+/** Project the list of assigned digits. */
+fun digitEnv(d) = if d is Digits(a, b) then b
+//│ @ctml-search calls=246 cuts=0
+//│ digitEnv: ∀α. (({c: α} ∧ {i: ⊤}) ∧ Digits) → α
+
+runStateT(return_(7), "state").head as [Int, Str]
+runStateT(put(7), "state").head as [Unit, Int]
+runStateT(get, 7).head as [Int, Int]
+Digits(LCons(7, LNil()), LCons(["T", 7], LNil())).c.head as [Str, Int]
+//│ @ctml-search calls=119 cuts=0
+//│ ⟨Int, Str⟩
+//│ @ctml-search calls=95 cuts=0
+//│ ⟨Unit, Int⟩
+//│ @ctml-search calls=72 cuts=0
+//│ ⟨Int, Int⟩
+//│ @ctml-search calls=571 cuts=0
+//│ ⟨Str, Int⟩
+
+/** Proper lists of final string states. */
+type StrList = [X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X
+//│ StrList = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
+
+execStateT(return_(7), "state") as StrList
+//│ @ctml-search calls=219 cuts=0
+//│ StrList
+
+:te
+execStateT(return_(7), "state") as IntList
+//│ @ctml-search calls=208 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ IntList.
+//│ Typing error tree:
+//│   α ≤ IntList
+//│     ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ IntList
+//│       ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│         ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ {γ ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: γ})} ⟹ γ
+//│           ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ γ
+//│             ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ LNil
+//│               {δ ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ})} ⟹ δ ≤ LNil
+//│                 δ ≤ LNil
+//│                   LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ}) ≤ LNil
+//│                     (LCons ∧ {head: β}) ∧ {tail: δ} ≤ LNil
+//│                       LCons ∧ {head: β} ≤ LNil
+//│                         LCons ≤ LNil
+//│                         {head: β} ≤ LNil
+//│                           β ≤ ⊥
+//│                             ε ≤ ⊥
+//│                               Str ≤ ⊥
+//│                       {tail: δ} ≤ LNil
+//│                         δ ≤ ⊥
+//│                           LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ}) ≤ ⊥
+//│                             LNil ≤ ⊥
+//│             ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ (LCons ∧ {head: Int}) ∧ {tail: γ}
+//│               ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ LCons ∧ {head: Int}
+//│                 ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ LCons
+//│                   {ζ ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: ζ})} ⟹ ζ ≤ LCons
+//│                     ζ ≤ LCons
+//│                       LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: ζ}) ≤ LCons
+//│                         LNil ≤ LCons
+
+/** Assign a fresh digit, preserving the order of alternatives. */
+fun permute(c) =
+  /** Enumerate the remaining choices and update the state for each choice. */
+  fun choose(st) =
+    let xs = digits(st)
+    let choices = lift(map(x => [x, listDiff(xs, LCons(x, LNil()))], xs))
+    /** Record the choice and return its digit. */
+    fun update(iis) = if iis is [i, iss] then
+      bind(put(Digits(iss, LCons([c, i], digitEnv(st)))), _p => return_(i))
+    bind(choices, update)
+  bind(get, choose)
+//│ @ctml-search calls=17173 cuts=4
+//│ permute: ∀α, β. {β ≥ ∀σ, τ, υ, φ, χ, ψ. {ψ ≥ ∀4868, 4869, 4870, 4871. {4870 ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Str, Int⟩}) ∧ {tail: X})} ⟹ X, 4871 ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Str, Int⟩}) ∧ {tail: X})} ⟹ X, 4869 ≤ IntList, σ ≤ ({c: 4871} ∧ {i: ⊤}) ∧ Digits, 4870 ≥ 4871, 4868 ≤ Int, α ≤ Str} ⟹ ⟨4868, 4869⟩ → (StateT ∧ {run: ∀γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν, ξ, ο, π. {θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: ι}) ∧ {tail: R})} ⟹ R}) ∧ {tail: X})} ⟹ X, ε ≤ ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: ι}) ∧ {tail: R})} ⟹ R, θ ≥ ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y, η ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: X})} ⟹ X, π ≤ ε, δ ≤ ⟨κ, μ⟩, λ ≥ κ, ο ≥ ν, ξ ≤ {run: ο → π} ∧ StateT, ⊤ → (StateT ∧ {run: ∀1205. 1205 → ((LCons ∧ {head: ⟨4868, 1205⟩}) ∧ {tail: LNil})}) ≤ λ → ξ, ν ≥ μ, StateT ∧ {run: ⊤ → ((LCons ∧ {head: ⟨Unit, (Digits ∧ {i: 4869}) ∧ {c: (LCons ∧ {head: ⟨α, 4868⟩}) ∧ {tail: 4870}}⟩}) ∧ {tail: LNil})} ≤ {run: ζ → η} ∧ StateT, ζ ≥ γ} ⟹ γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ι}) ∧ {tail: Y})} ⟹ Y)}), χ ≥ StateT ∧ {run: ∀ω, 4037, 4042. {4042 ≥ ⟨4037, ω⟩, ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨υ, τ ∨ (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: φ}) ∧ {tail: Y})} ⟹ Y)⟩}) ∧ {tail: Y})} ⟹ Y ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: 4037}) ∧ {tail: X})} ⟹ X} ⟹ ω → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 4042}) ∧ {tail: Y})} ⟹ Y)}, τ ≤ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: φ}) ∧ {tail: X})} ⟹ X) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: υ}) ∧ {tail: X})} ⟹ X), σ ≤ ({c: ⊤} ∧ {i: τ}) ∧ Digits} ⟹ σ → (StateT ∧ {run: ∀γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν, ξ, ο, π. {θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: ι}) ∧ {tail: R})} ⟹ R}) ∧ {tail: X})} ⟹ X, ε ≤ ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: ι}) ∧ {tail: R})} ⟹ R, θ ≥ ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y, η ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: X})} ⟹ X, π ≤ ε, δ ≤ ⟨κ, μ⟩, λ ≥ κ, ο ≥ ν, ξ ≤ {run: ο → π} ∧ StateT, ψ ≤ λ → ξ, ν ≥ μ, χ ≤ {run: ζ → η} ∧ StateT, ζ ≥ γ} ⟹ γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ι}) ∧ {tail: Y})} ⟹ Y)})} ⟹ α → (StateT ∧ {run: ∀γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν, ξ, ο, π. {θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: ι}) ∧ {tail: R})} ⟹ R}) ∧ {tail: X})} ⟹ X, ε ≤ ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: ι}) ∧ {tail: R})} ⟹ R, θ ≥ ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y, η ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: X})} ⟹ X, π ≤ ε, δ ≤ ⟨κ, μ⟩, λ ≥ κ, ο ≥ ν, ξ ≤ {run: ο → π} ∧ StateT, β ≤ λ → ξ, ν ≥ μ, StateT ∧ {run: ∀ρ. ρ → ((LCons ∧ {head: ⟨ρ, ρ⟩}) ∧ {tail: LNil})} ≤ {run: ζ → η} ∧ StateT, ζ ≥ γ} ⟹ γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ι}) ∧ {tail: Y})} ⟹ Y)})
+
+/** Each possible digit comes with its updated state. */
+type Choices = [X restricts (LNil | (LCons & {head: [Int, Digits]} & {tail: X}))] -> X
+//│ Choices = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Digits⟩}) ∧ {tail: X})} ⟹ X
+
+:fixme // FIXME: Checking the inferred alternatives against Choices exhausts the solver budget.
+runStateT(permute("T"), Digits(LCons(7, LNil()), LNil())) as Choices
+//│ @ctml-search calls=20001 cuts=13
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: lookup has no inferred type.
+/** Reuse an assignment when present, or choose a fresh digit. */
+fun select(c) =
+  /** Resolve the character in the current environment. */
+  fun find(st) = if lookup(c, digitEnv(st)) is
+    Some(r) then return_(r)
+    None() then permute(c)
+  bind(get, find)
+//│ @ctml-search calls=5702 cuts=4
+//│ ═══[TYPE ERROR] Variable 'lookup' has no type.
+
+/** Return the tail, with an empty list as the empty case. */
+fun rest(ls) = if ls is
+  LNil() then LNil()
+  LCons(x, xs) then xs
+//│ @ctml-search calls=1012 cuts=0
+//│ rest: ∀α, β. {β ≥ ({α ≤ LNil} ⟹ LNil) ∧ ({α ≤ ({tail: β} ∧ LCons) ∧ {head: ⊤}} ⟹ ⊥), α ≤ ¬({β ≥ LNil} ⟹ ¬LNil) ∨ (({tail: β} ∧ LCons) ∧ {head: ⊤})} ⟹ α → β
+
+:fixme // FIXME: select has no inferred type.
+/** Solve one column at a time, passing the carry to the next column. */
+val solve = fix[
+  ([X restricts (LNil | (LCons & {head: StrList} & {tail: X}))] -> X) -> StrList -> Int ->
+    (
+      StateT &
+        {
+          run: Digits ->
+            ([Y restricts (LNil | (LCons & {head: [Digits, Unit]} & {tail: Y}))] -> Y)
+        }
+    )
+](solve => (tops, bots, carry) => if bots is
+  LCons(bot, botss) then
+    let column = if tops is
+      LNil() then return_(carry)
+      LCons(top, _) then bind(mapM(select, top), topNS => return_(sum(topNS) + carry))
+    /** Check the bottom digit before advancing to the next column. */
+    fun checkTop(topN) =
+      /** Require this column to match its bottom digit. */
+      fun checkBottom(botN) =
+        bind(guard(intMod(topN, 10) === botN), _s => solve(rest(tops), botss, intDiv(topN, 10)))
+      bind(select(bot), checkBottom)
+    bind(column, checkTop)
+  LNil() and tops is LNil() and carry === 0 then return_(())
+  else StateT(_p => LNil()))
+//│ @ctml-search calls=756 cuts=0
+//│ ═══[TYPE ERROR] Variable 'select' has no type.
+
+:fixme // FIXME: lookup has no inferred type.
+/** Solve the puzzle, validate the equality, and render its first solution. */
+fun puzzle(top, bot) =
+  let solution = solve(transpose(map(reverse, top)), reverse(bot), 0)
+  let answer = if execStateT(solution, Digits(enumFromTo(0, 9), LNil())) is LCons(a, _) then a
+  let env = digitEnv(answer)
+  let look = c => fromSome(lookup(c, env))
+  let expand = ls => foldl((a, b) => a * 10 + look(b), 0, ls)
+  let topVal = sum(map(xs => expand(xs), top))
+  let botVal = expand(bot)
+  /** Format one character-to-digit assignment. */
+  fun renderAssignment(assignment) = if assignment is [c, i] then
+    LCons(c, append(nofibStringToList(" => "), nofibStringToList(stringOfInt(i))))
+  if
+    10 < listLen(nubBy((x, y) => x === y, append(concat(top), bot))) then raiseError("error")
+    topVal == botVal then unlines(map(renderAssignment, env))
+    else raiseError("error")
+//│ @ctml-search calls=11654 cuts=0
+//│ ═══[TYPE ERROR] Variable 'lookup' has no type.
+
+:fixme // FIXME: puzzle has no inferred type.
+/** Build the source puzzle, including its large-input perturbation. */
+fun testCryptarithm2_nofib(n) =
+  let thirty = nofibStringToList("THIRTY")
+  let twelve1 = nofibStringToList("TWELVE")
+  let twelve2 = nofibStringToList("TWELVE")
+  let twelve3 = nofibStringToList("TWELVE")
+  let twelve4 = nofibStringToList("TWELVE")
+  let twelve5 = append(nofibStringToList("TWELVE"),
+    if 999999 < n then nofibStringToList("1") else LNil())
+  let args = LCons(thirty, LCons(twelve1, LCons(twelve2, LCons(twelve3, LCons(twelve4,
+    LCons(twelve5, LNil()))))))
+  puzzle(args, nofibStringToList("NINETY"))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'puzzle' has no type.
+
+:fixme // FIXME: testCryptarithm2_nofib has no inferred type.
+/** Render the source character-list result for benchmark input 1. */
+fun main() = testCryptarithm2_nofib(1).toString()
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testCryptarithm2_nofib' has no type.

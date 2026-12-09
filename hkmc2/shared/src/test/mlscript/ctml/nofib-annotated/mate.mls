@@ -1,0 +1,1474 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 108 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/mate.mls.
+// Shared nullary instances preserve the identity of piece kinds and colours. Recursive
+// dispatchers preserve the source quicksort, solution search, rendering, and compaction order.
+
+/** The king tag. */
+data class King()
+/** The queen tag. */
+data class Queen()
+/** The rook tag. */
+data class Rook()
+/** The bishop tag. */
+data class Bishop()
+/** The knight tag. */
+data class Knight()
+/** The pawn tag. */
+data class Pawn()
+/** The black side. */
+data class Black()
+/** The white side. */
+data class White()
+/** The shared king value. */
+val king = King()
+/** The shared queen value. */
+val queen = Queen()
+/** The shared rook value. */
+val rook = Rook()
+/** The shared bishop value. */
+val bishop = Bishop()
+/** The shared knight value. */
+val knight = Knight()
+/** The shared pawn value. */
+val pawn = Pawn()
+/** The shared black value. */
+val black = Black()
+/** The shared white value. */
+val white = White()
+//│ @ctml-search calls=0 cuts=0
+//│ King: Unit → King
+//│ @ctml-search calls=0 cuts=0
+//│ Queen: Unit → Queen
+//│ @ctml-search calls=0 cuts=0
+//│ Rook: Unit → Rook
+//│ @ctml-search calls=0 cuts=0
+//│ Bishop: Unit → Bishop
+//│ @ctml-search calls=0 cuts=0
+//│ Knight: Unit → Knight
+//│ @ctml-search calls=0 cuts=0
+//│ Pawn: Unit → Pawn
+//│ @ctml-search calls=0 cuts=0
+//│ Black: Unit → Black
+//│ @ctml-search calls=0 cuts=0
+//│ White: Unit → White
+//│ @ctml-search calls=5 cuts=0
+//│ king: King
+//│ @ctml-search calls=5 cuts=0
+//│ queen: Queen
+//│ @ctml-search calls=5 cuts=0
+//│ rook: Rook
+//│ @ctml-search calls=5 cuts=0
+//│ bishop: Bishop
+//│ @ctml-search calls=5 cuts=0
+//│ knight: Knight
+//│ @ctml-search calls=5 cuts=0
+//│ pawn: Pawn
+//│ @ctml-search calls=5 cuts=0
+//│ black: Black
+//│ @ctml-search calls=5 cuts=0
+//│ white: White
+
+/** An optional result with a value. */
+data class Some(value)
+/** An optional result without a value. */
+data class None()
+//│ @ctml-search calls=16 cuts=0
+//│ Some: ∀α. α → (Some ∧ {value: α})
+//│ @ctml-search calls=0 cuts=0
+//│ None: Unit → None
+
+/** The six distinct kinds of piece. */
+type Kind = King | Queen | Rook | Bishop | Knight | Pawn
+/** The two sides of the board. */
+type Colour = Black | White
+/** A coloured piece. */
+type Piece = [Colour, Kind]
+/** A file and rank, in that order. */
+type Square = [Int, Int]
+/** The occupied squares of one side, paired with their pieces. */
+type Forces = [X restricts (LNil | (LCons & {head: [Kind, Square]} & {tail: X}))] -> X
+/** An optional captured piece or promotion. */
+type OptionalPiece = None | (Some & {value: Piece})
+//│ Kind = ((((King ∨ Queen) ∨ Rook) ∨ Bishop) ∨ Knight) ∨ Pawn
+//│ Colour = Black ∨ White
+//│ Piece = ⟨Colour, Kind⟩
+//│ Square = ⟨Int, Int⟩
+//│ Forces = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X
+//│ OptionalPiece = None ∨ (Some ∧ {value: Piece})
+
+/** A board with separate white and black forces. */
+data class Board(white: Forces, black: Forces)
+/** A destination, a possible capture, and a possible promotion. */
+data class Move(destination: Square, capture: OptionalPiece, promotion: OptionalPiece)
+/** A move paired with the piece and square it starts from. */
+data class MoveInFull(piece: Piece, origin: Square, move: Move)
+/** A mating move with the solution for each individual opposing reply. */
+data class Solution(move: MoveInFull, replies)
+/** A mating move with opposing replies grouped by their rendered solution. */
+data class Soln(move: MoveInFull, replies)
+/** An attacking move and its solutions for every defending reply. */
+type AttackSolution =
+  [
+    X restricts (
+      Solution &
+        {replies: ([Y restricts (LNil | (LCons & {head: [MoveInFull, X]} & {tail: Y}))] -> Y)}
+    )
+  ] ->
+    X
+//│ @ctml-search calls=454 cuts=0
+//│ Board: ∀α, β. {β ≤ Forces, α ≤ Forces} ⟹ α → β → ((Board ∧ {white: α}) ∧ {black: β})
+//│ @ctml-search calls=688 cuts=0
+//│ Move: ∀γ, δ, ε. {δ ≤ OptionalPiece, ε ≤ OptionalPiece, γ ≤ Square} ⟹ γ → δ → ε → (((Move ∧ {destination: γ}) ∧ {capture: δ}) ∧ {promotion: ε})
+//│ @ctml-search calls=341 cuts=0
+//│ MoveInFull: ∀ζ, η, θ. {η ≤ Square, θ ≤ Move, ζ ≤ Piece} ⟹ ζ → η → θ → (((MoveInFull ∧ {piece: ζ}) ∧ {origin: η}) ∧ {move: θ})
+//│ @ctml-search calls=95 cuts=0
+//│ Solution: ∀ι, κ. {ι ≤ MoveInFull} ⟹ ι → κ → ((Solution ∧ {move: ι}) ∧ {replies: κ})
+//│ @ctml-search calls=95 cuts=0
+//│ Soln: ∀λ, μ. {λ ≤ MoveInFull} ⟹ λ → μ → ((Soln ∧ {move: λ}) ∧ {replies: μ})
+//│ AttackSolution = ∀X. {X ≥ Solution ∧ {replies: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨MoveInFull, X⟩}) ∧ {tail: Y})} ⟹ Y}} ⟹ X
+
+/** Each defending reply paired with the subsequent attacking solution. */
+type ReplySolutions =
+  ([X restricts (LNil | (LCons & {head: [MoveInFull, AttackSolution]} & {tail: X}))] -> X)
+//│ ReplySolutions = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨MoveInFull, AttackSolution⟩}) ∧ {tail: X})} ⟹ X
+
+/** Defending moves that lead to the same attacking solution. */
+type MoveGroup = ([X restricts (LNil | (LCons & {head: MoveInFull} & {tail: X}))] -> X)
+//│ MoveGroup = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: MoveInFull}) ∧ {tail: X})} ⟹ X
+
+/** A solution whose replies are grouped by their shared continuation. */
+type GroupedSolution =
+  [
+    X restricts (
+      Soln &
+        {replies: ([Y restricts (LNil | (LCons & {head: [MoveGroup, X]} & {tail: Y}))] -> Y)}
+    )
+  ] ->
+    X
+//│ GroupedSolution = ∀X. {X ≥ Soln ∧ {replies: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨MoveGroup, X⟩}) ∧ {tail: Y})} ⟹ Y}} ⟹ X
+
+/** The groups of equivalent replies in the compressed solution. */
+type ReplyGroups =
+  ([X restricts (LNil | (LCons & {head: [MoveGroup, GroupedSolution]} & {tail: X}))] -> X)
+//│ ReplyGroups = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨MoveGroup, GroupedSolution⟩}) ∧ {tail: X})} ⟹ X
+
+/** Sort by partitioning in forward mode. */
+data class Sort(ls, rest)
+/** Partition around the pivot in forward mode. */
+data class Part(pivot, ls, smaller, greaterEqual, rest)
+/** Sort by partitioning in reverse mode. */
+data class ReverseSort(ls, rest)
+/** Partition around the pivot in reverse mode. */
+data class ReversePart(pivot, ls, smallerEqual, greater, rest)
+//│ @ctml-search calls=75 cuts=0
+//│ Sort: ∀α, β. α → β → ((Sort ∧ {ls: α}) ∧ {rest: β})
+//│ @ctml-search calls=810 cuts=0
+//│ Part: ∀γ, δ, ε, ζ, η. γ → δ → ε → ζ → η → (((((Part ∧ {pivot: γ}) ∧ {ls: δ}) ∧ {smaller: ε}) ∧ {greaterEqual: ζ}) ∧ {rest: η})
+//│ @ctml-search calls=75 cuts=0
+//│ ReverseSort: ∀θ, ι. θ → ι → ((ReverseSort ∧ {ls: θ}) ∧ {rest: ι})
+//│ @ctml-search calls=810 cuts=0
+//│ ReversePart: ∀κ, λ, μ, ν, ξ. κ → λ → μ → ν → ξ → (((((ReversePart ∧ {pivot: κ}) ∧ {ls: λ}) ∧ {smallerEqual: μ}) ∧ {greater: ν}) ∧ {rest: ξ})
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Keep the source's two comparator directions and accumulator order. */
+val quicksort = fix[
+  [A] -> (A -> A -> Bool) ->
+    (
+      (
+        (Sort | ReverseSort) &
+          {ls: ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X)} &
+            {rest: ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y)}
+      ) |
+        (
+          Part & {pivot: A} &
+            {ls: ([Z restricts (LNil | (LCons & {head: A} & {tail: Z}))] -> Z)} &
+              {smaller: ([R restricts (LNil | (LCons & {head: A} & {tail: R}))] -> R)} & {greaterEqual: ([S restricts (LNil | (LCons & {head: A} & {tail: S}))] -> S)} & {rest: ([T restricts (LNil | (LCons & {head: A} & {tail: T}))] -> T)}
+        ) |
+          (
+            ReversePart & {pivot: A} &
+              {ls: ([U restricts (LNil | (LCons & {head: A} & {tail: U}))] -> U)} &
+                {smallerEqual: ([V restricts (LNil | (LCons & {head: A} & {tail: V}))] -> V)} & {greater: ([W restricts (LNil | (LCons & {head: A} & {tail: W}))] -> W)} & {rest: ([J restricts (LNil | (LCons & {head: A} & {tail: J}))] -> J)}
+          )
+    ) ->
+      ([K restricts (LNil | (LCons & {head: A} & {tail: K}))] -> K)
+](quicksort => (le, task) => if task is
+  Sort(ls, r) and ls is
+    LNil() then r
+    LCons(x, LNil()) then LCons(x, r)
+    LCons(x, xs) then quicksort(le, Part(x, xs, LNil(), LNil(), r))
+  Part(x, ls, rlt, rge, r) and ls is
+    LNil() then quicksort(le, ReverseSort(rlt, LCons(x, quicksort(le, ReverseSort(rge, r)))))
+    LCons(y, ys) then
+      if le(x, y) then quicksort(le, Part(x, ys, rlt, LCons(y, rge), r))
+      else quicksort(le, Part(x, ys, LCons(y, rlt), rge, r))
+  ReverseSort(ls, r) and ls is
+    LNil() then r
+    LCons(x, LNil()) then LCons(x, r)
+    LCons(x, xs) then quicksort(le, ReversePart(x, xs, LNil(), LNil(), r))
+  ReversePart(x, ls, rle, rgt, r) and ls is
+    LNil() then quicksort(le, Sort(rle, LCons(x, quicksort(le, Sort(rgt, r)))))
+    LCons(y, ys) then
+      if le(y, x) then quicksort(le, ReversePart(x, ys, LCons(y, rle), rgt, r))
+      else quicksort(le, ReversePart(x, ys, rle, LCons(y, rgt), r)))
+//│ @ctml-search calls=20001 cuts=40
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: quicksort has no inferred type.
+/** Sort groups of replies by the number of moves in each group. */
+fun sort(ls) =
+  quicksort((a, b) => if a is [aa, _] and b is [bb, _] then listLen(aa) <= listLen(bb),
+    Sort(ls, LNil()))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'quicksort' has no type.
+
+/** Rank piece kinds in the order used to sort replies. */
+fun kindOrder(k) = if k is
+  King() then 1
+  Queen() then 2
+  Rook() then 3
+  Bishop() then 4
+  Knight() then 5
+  Pawn() then 6
+//│ @ctml-search calls=17632 cuts=70
+//│ kindOrder: (King ∨ Queen ∨ Rook ∨ Bishop ∨ Knight ∨ Pawn) → Int
+
+/** Order black before white. */
+fun colourOrder(c) = if c is Black() then 1 else 2
+//│ @ctml-search calls=53 cuts=0
+//│ colourOrder: ⊤ → Int
+
+/** Compare pieces by colour and then by kind. */
+fun pieceCompare(p1, p2) = if p1 is [c1, k1] and p2 is [c2, k2] then
+  let co = colourOrder(c1) - colourOrder(c2)
+  if co === 0 then kindOrder(k1) - kindOrder(k2) else co
+//│ @ctml-search calls=669 cuts=0
+//│ pieceCompare: ⟨⊤, King ∨ Queen ∨ Rook ∨ Bishop ∨ Knight ∨ Pawn⟩ → ⟨⊤, King ∨ Queen ∨ Rook ∨ Bishop ∨ Knight ∨ Pawn⟩ → Int
+
+/** Compare squares by rank and then by file. */
+fun squareCompare(s1, s2) = if s1 is [f1, r1] and s2 is [f2, r2] then
+  let ro = r1 - r2
+  if ro === 0 then f1 - f2 else ro
+//│ @ctml-search calls=301 cuts=0
+//│ squareCompare: ⟨Int, Int⟩ → ⟨Int, Int⟩ → Int
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Order absent pieces before present pieces. */
+fun optPieceCompare(op1, op2) = if op1 is
+  None() and op2 is
+    None() then 0
+    Some(_) then -1
+  Some(p1) and op2 is
+    None() then 1
+    Some(p2) then pieceCompare(p1, p2)
+//│ @ctml-search calls=20001 cuts=26
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: optPieceCompare has no inferred type.
+/** Compare a move's destination, capture, and promotion, in that order. */
+fun moveCompare(m1, m2) = if m1 is Move(ma1, mb1, mc1) and m2 is Move(ma2, mb2, mc2) then
+  let ac = squareCompare(ma1, ma2)
+  if ac === 0 then
+    let bc = optPieceCompare(mb1, mb2)
+    if bc === 0 then optPieceCompare(mc1, mc2) else bc
+  else ac
+//│ @ctml-search calls=22 cuts=0
+//│ ═══[TYPE ERROR] Variable 'optPieceCompare' has no type.
+
+:fixme // FIXME: moveCompare has no inferred type.
+/** Compare the moving pieces and origins before comparing the moves. */
+fun moveInFullCompare(mif1, mif2) =
+  if mif1 is MoveInFull(p1, s1, m1) and mif2 is MoveInFull(p2, s2, m2) then
+    let pc = pieceCompare(p1, p2)
+    if pc === 0 then
+      let sc = squareCompare(s1, s2)
+      if sc === 0 then moveCompare(m1, m2) else sc
+    else pc
+//│ @ctml-search calls=22 cuts=0
+//│ ═══[TYPE ERROR] Variable 'moveCompare' has no type.
+
+/** Use the default for an absent result and apply the callback to a present result. */
+fun maybe(d, f, x) = if x is
+  None() then d
+  Some(v) then f(v)
+//│ @ctml-search calls=2264 cuts=6
+//│ maybe: ∀α, β, γ, δ, ε. {δ ≥ ({γ ≤ None} ⟹ α) ∧ ({β ≤ ε → δ, γ ≤ {value: ε} ∧ Some} ⟹ ⊥), γ ≤ ¬({δ ≥ α} ⟹ ¬None) ∨ ¬({β ≤ ε → δ} ⟹ ¬({value: ε} ∧ Some)), β ≤ ¬({γ ≤ None, δ ≥ α} ⟹ ⊥) ∨ ¬({γ ≤ {value: ε} ∧ Some} ⟹ ¬(ε → δ))} ⟹ α → β → γ → δ
+
+/** Recognize an ASCII uppercase code unit. */
+fun isUpper(c) =
+  let x = nofibCharCode(c)
+  65 <= x && x <= 90
+//│ @ctml-search calls=63 cuts=0
+//│ isUpper: Str → Bool
+
+/** Recognize an ASCII lowercase code unit. */
+fun isLower(c) =
+  let x = nofibCharCode(c)
+  97 <= x && x <= 122
+//│ @ctml-search calls=63 cuts=0
+//│ isLower: Str → Bool
+
+/** Lowercase an ASCII uppercase initial and otherwise return the original string. */
+fun toLower(c) =
+  if isUpper(c) then nofibFromCharCode(nofibCharCode(c) + 32) else c
+//│ @ctml-search calls=88 cuts=0
+//│ toLower: Str → Str
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Split a line at spaces, skipping consecutive separators. */
+val words = fix[
+  ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X) ->
+    (
+      [
+        Z restricts (
+          LNil |
+            (
+              LCons &
+                {head: ([Y restricts (LNil | (LCons & {head: Str} & {tail: Y}))] -> Y)} & {tail: Z}
+            )
+        )
+      ] ->
+        Z
+    )
+](words => s => if leaveWhile(x => x === " ", s) is
+  LNil() then LNil()
+  s_ and break_(x => x === " ", s_) is [w, rest] then LCons(w, words(rest)))
+//│ @ctml-search calls=6255 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Z. {Z ≥ LNil ∨ (LCons ∧ {head: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y} ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Z. {Z ≥ LNil ∨ (LCons ∧ {head: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y} ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Z. {Z ≥ LNil ∨ (LCons ∧ {head: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y} ∧ {tail: Z})} ⟹ Z) ≤ (⊤ → LNil → LNil) → α.
+//│ Typing error tree:
+//│   (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Z. {Z ≥ LNil ∨ (LCons ∧ {head: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y} ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Z. {Z ≥ LNil ∨ (LCons ∧ {head: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y} ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Z. {Z ≥ LNil ∨ (LCons ∧ {head: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y} ∧ {tail: Z})} ⟹ Z) ≤ (⊤ → LNil → LNil) → α
+//│     ⊤ → LNil → LNil ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Z. {Z ≥ LNil ∨ (LCons ∧ {head: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y} ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Z. {Z ≥ LNil ∨ (LCons ∧ {head: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y} ∧ {tail: Z})} ⟹ Z)
+//│       LNil → LNil ≤ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Z. {Z ≥ LNil ∨ (LCons ∧ {head: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y} ∧ {tail: Z})} ⟹ Z)
+//│         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│           {β ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β})} ⟹ β ≤ LNil
+//│             β ≤ LNil
+//│               LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β}) ≤ LNil
+//│                 (LCons ∧ {head: Str}) ∧ {tail: β} ≤ LNil
+//│                   LCons ∧ {head: Str} ≤ LNil
+//│                     LCons ≤ LNil
+//│                     {head: Str} ≤ LNil
+//│                       Str ≤ ⊥
+//│                   {tail: β} ≤ LNil
+//│                     β ≤ ⊥
+//│                       LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: β}) ≤ ⊥
+//│                         LNil ≤ ⊥
+
+:fixme // FIXME: words has no inferred type in this worksheet.
+// Splitting the empty input preserves the empty list at an implicit call.
+val emptyWords: LNil = words(LNil())
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'words' has no type.
+
+// The malformed-call check is blocked because words has no inferred type.
+:te
+val wrongWords: Bool = words(LNil())
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'words' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Split at newlines, keeping the final line before end of input. */
+val lines = fix[
+  ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X) ->
+    (
+      [
+        Z restricts (
+          LNil |
+            (
+              LCons &
+                {head: ([Y restricts (LNil | (LCons & {head: Str} & {tail: Y}))] -> Y)} & {tail: Z}
+            )
+        )
+      ] ->
+        Z
+    )
+](lines => s => if break_(x => x === "\n", s) is [l, rest] then
+  LCons(l, if rest is
+    LNil() then LNil()
+    LCons(_, tail) then lines(tail)))
+//│ @ctml-search calls=20001 cuts=42
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Check whether any element satisfies the predicate, stopping at the first match. */
+val any = fix[
+  [A] -> (A -> Bool) -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) -> Bool
+](any => (p, ls) => if ls is
+  LNil() then false
+  LCons(x, xs) then p(x) || any(p, xs))
+//│ @ctml-search calls=4077 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ((∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool) → (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool)) → (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool) ≤ (∀α, β, γ, δ, ε. {β ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ β → ε → Bool, γ ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(δ → Bool)), α ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ δ → Bool, γ ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(β → ε → Bool)), γ ≤ LNil ∨ ¬({α ≤ β → ε → Bool, β ≤ δ → Bool} ⟹ ¬(({head: δ} ∧ {tail: ε}) ∧ LCons))} ⟹ α → β → γ → (({γ ≤ LNil} ⟹ Bool) ∧ ({α ≤ β → ε → Bool, β ≤ δ → Bool, γ ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons} ⟹ Bool))) → ζ.
+//│ Typing error tree:
+//│   ((∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool) → (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool)) → (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool) ≤ (∀α, β, γ, δ, ε. {β ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ β → ε → Bool, γ ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(δ → Bool)), α ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ δ → Bool, γ ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(β → ε → Bool)), γ ≤ LNil ∨ ¬({α ≤ β → ε → Bool, β ≤ δ → Bool} ⟹ ¬(({head: δ} ∧ {tail: ε}) ∧ LCons))} ⟹ α → β → γ → (({γ ≤ LNil} ⟹ Bool) ∧ ({α ≤ β → ε → Bool, β ≤ δ → Bool, γ ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons} ⟹ Bool))) → ζ
+//│     ∀α, β, γ, δ, ε. {β ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ β → ε → Bool, γ ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(δ → Bool)), α ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ δ → Bool, γ ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(β → ε → Bool)), γ ≤ LNil ∨ ¬({α ≤ β → ε → Bool, β ≤ δ → Bool} ⟹ ¬(({head: δ} ∧ {tail: ε}) ∧ LCons))} ⟹ α → β → γ → (({γ ≤ LNil} ⟹ Bool) ∧ ({α ≤ β → ε → Bool, β ≤ δ → Bool, γ ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons} ⟹ Bool)) ≤ (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool) → (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool)
+//│       {θ ≤ ¬({ι ≤ LNil} ⟹ ⊥) ∨ ¬({η ≤ θ → λ → Bool, ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ ¬(κ → Bool)), η ≤ ¬({ι ≤ LNil} ⟹ ⊥) ∨ ¬({θ ≤ κ → Bool, ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ ¬(θ → λ → Bool)), ι ≤ LNil ∨ ¬({η ≤ θ → λ → Bool, θ ≤ κ → Bool} ⟹ ¬(({head: κ} ∧ {tail: λ}) ∧ LCons))} ⟹ η → θ → ι → (({ι ≤ LNil} ⟹ Bool) ∧ ({η ≤ θ → λ → Bool, θ ≤ κ → Bool, ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ Bool)) ≤ (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool) → (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool)
+//│         {η ≤ ¬({ι ≤ LNil} ⟹ ⊥) ∨ ¬({θ ≤ κ → Bool, ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ ¬(θ → λ → Bool)), ι ≤ LNil ∨ ¬({η ≤ θ → λ → Bool, θ ≤ κ → Bool} ⟹ ¬(({head: κ} ∧ {tail: λ}) ∧ LCons))} ⟹ η → θ → ι → (({ι ≤ LNil} ⟹ Bool) ∧ ({η ≤ θ → λ → Bool, θ ≤ κ → Bool, ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ Bool)) ≤ (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool) → (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool)
+//│           {ι ≤ LNil ∨ ¬({η ≤ θ → λ → Bool, θ ≤ κ → Bool} ⟹ ¬(({head: κ} ∧ {tail: λ}) ∧ LCons))} ⟹ η → θ → ι → (({ι ≤ LNil} ⟹ Bool) ∧ ({η ≤ θ → λ → Bool, θ ≤ κ → Bool, ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ Bool)) ≤ (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool) → (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool)
+//│             η → θ → ι → (({ι ≤ LNil} ⟹ Bool) ∧ ({η ≤ θ → λ → Bool, θ ≤ κ → Bool, ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ Bool)) ≤ (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool) → (∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool)
+//│               θ → ι → (({ι ≤ LNil} ⟹ Bool) ∧ ({η ≤ θ → λ → Bool, θ ≤ κ → Bool, ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ Bool)) ≤ ∀A. (A → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: X})} ⟹ X) → Bool
+//│                 θ → ι → (({ι ≤ LNil} ⟹ Bool) ∧ ({η ≤ θ → λ → Bool, θ ≤ κ → Bool, ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ Bool)) ≤ (μ → Bool) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X) → Bool
+//│                   ι → (({ι ≤ LNil} ⟹ Bool) ∧ ({η ≤ θ → λ → Bool, θ ≤ κ → Bool, ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ Bool)) ≤ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X) → Bool
+//│                     ({ι ≤ LNil} ⟹ Bool) ∧ ({η ≤ θ → λ → Bool, θ ≤ κ → Bool, ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ Bool) ≤ Bool
+//│                       ι ≤ LNil
+//│                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                           {ν ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: ν})} ⟹ ν ≤ LNil
+//│                             ν ≤ LNil
+//│                               LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: ν}) ≤ LNil
+//│                                 (LCons ∧ {head: μ}) ∧ {tail: ν} ≤ LNil
+//│                                   LCons ∧ {head: μ} ≤ LNil
+//│                                     LCons ≤ LNil
+//│                                     {head: μ} ≤ LNil
+//│                                       μ ≤ ⊥
+//│                                         ⊤ ≤ ⊥
+//│                                   {tail: ν} ≤ LNil
+//│                                     ν ≤ ⊥
+//│                                       LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: ν}) ≤ ⊥
+//│                                         LNil ≤ ⊥
+//│                       {η ≤ θ → λ → Bool, θ ≤ κ → Bool, ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ Bool ≤ Bool
+//│                         {θ ≤ κ → Bool, ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ Bool ≤ Bool
+//│                           {ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons} ⟹ Bool ≤ Bool
+//│                             ι ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons
+//│                               ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X ≤ ({head: κ} ∧ {tail: λ}) ∧ LCons
+//│                                 ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X ≤ {head: κ} ∧ {tail: λ}
+//│                                   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X ≤ {head: κ}
+//│                                     {ξ ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: ξ})} ⟹ ξ ≤ {head: κ}
+//│                                       ξ ≤ {head: κ}
+//│                                         LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: ξ}) ≤ {head: κ}
+//│                                           LNil ≤ {head: κ}
+
+/** Negate a Boolean using a conditional. */
+fun negate(value) = if value then false else true
+//│ @ctml-search calls=36 cuts=0
+//│ negate: Bool → Bool
+
+/** Render the side's name. */
+fun showColour(c) = nofibStringToList(if c is Black() then "Black" else "White")
+//│ @ctml-search calls=240 cuts=0
+//│ showColour: ⊤ → (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X}))
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Find the piece on a square, preferring white if both lists contain it. */
+fun pieceAt(bd, sq) = if bd is Board(wkss, bkss) then
+  /** Scan one side with a default supplied by the other side. */
+  let pieceAtWith = fix[
+    Colour -> OptionalPiece -> Forces -> OptionalPiece
+  ](pieceAtWith => (c, d, ls) => if ls is
+    LNil() then d
+    LCons([k, s], xs) then
+      if eqTup2(s, sq) then Some([c, k])
+      else pieceAtWith(c, d, xs))
+  pieceAtWith(white, pieceAtWith(black, None(), bkss), wkss)
+//│ @ctml-search calls=4841 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ((Colour → OptionalPiece → Forces → OptionalPiece) → Colour → OptionalPiece → Forces → OptionalPiece) → Colour → OptionalPiece → Forces → OptionalPiece ≤ (∀α, β, γ, δ, ε, ζ, η, θ. {ε ≥ δ, ζ ≥ ({ε ≤ LNil} ⟹ γ) ∧ ({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons} ⟹ Some ∧ {value: ⟨β, η⟩}), δ ≤ ¬({ζ ≥ γ} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons)), ε ≤ ¬({ζ ≥ γ} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons)), ι ≤ ¬({ε ≤ LNil, ζ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ β → γ → θ → ζ, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬⟨⊤, ⊤⟩), α ≤ ¬({ε ≤ LNil, ζ ≥ γ} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(β → γ → θ → ζ))} ⟹ α → β → γ → δ → ζ) → κ.
+//│ Typing error tree:
+//│   ((Colour → OptionalPiece → Forces → OptionalPiece) → Colour → OptionalPiece → Forces → OptionalPiece) → Colour → OptionalPiece → Forces → OptionalPiece ≤ (∀α, β, γ, δ, ε, ζ, η, θ. {ε ≥ δ, ζ ≥ ({ε ≤ LNil} ⟹ γ) ∧ ({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons} ⟹ Some ∧ {value: ⟨β, η⟩}), δ ≤ ¬({ζ ≥ γ} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons)), ε ≤ ¬({ζ ≥ γ} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons)), ι ≤ ¬({ε ≤ LNil, ζ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ β → γ → θ → ζ, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬⟨⊤, ⊤⟩), α ≤ ¬({ε ≤ LNil, ζ ≥ γ} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(β → γ → θ → ζ))} ⟹ α → β → γ → δ → ζ) → κ
+//│     ∀α, β, γ, δ, ε, ζ, η, θ. {ε ≥ δ, ζ ≥ ({ε ≤ LNil} ⟹ γ) ∧ ({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons} ⟹ Some ∧ {value: ⟨β, η⟩}), δ ≤ ¬({ζ ≥ γ} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons)), ε ≤ ¬({ζ ≥ γ} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons)), ι ≤ ¬({ε ≤ LNil, ζ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ β → γ → θ → ζ, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬⟨⊤, ⊤⟩), α ≤ ¬({ε ≤ LNil, ζ ≥ γ} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(β → γ → θ → ζ))} ⟹ α → β → γ → δ → ζ ≤ (Colour → OptionalPiece → Forces → OptionalPiece) → Colour → OptionalPiece → Forces → OptionalPiece
+//│       ∀α, β, γ, δ, ε, ζ, η, θ. {ε ≥ δ, ζ ≥ ({ε ≤ LNil} ⟹ γ) ∧ ({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons} ⟹ Some ∧ {value: ⟨β, η⟩}), δ ≤ ¬({ζ ≥ γ} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons)), ε ≤ ¬({ζ ≥ γ} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons)), ι ≤ ¬({ε ≤ LNil, ζ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ β → γ → θ → ζ, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬⟨⊤, ⊤⟩), α ≤ ¬({ε ≤ LNil, ζ ≥ γ} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(β → γ → θ → ζ))} ⟹ α → β → γ → δ → ζ ≤ (Colour → OptionalPiece → Forces → OptionalPiece) → Black → OptionalPiece → Forces → OptionalPiece
+//│         ∀α, β, γ, δ, ε, ζ, η, θ. {ε ≥ δ, ζ ≥ ({ε ≤ LNil} ⟹ γ) ∧ ({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons} ⟹ Some ∧ {value: ⟨β, η⟩}), δ ≤ ¬({ζ ≥ γ} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons)), ε ≤ ¬({ζ ≥ γ} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons)), ι ≤ ¬({ε ≤ LNil, ζ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ β → γ → θ → ζ, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬⟨⊤, ⊤⟩), α ≤ ¬({ε ≤ LNil, ζ ≥ γ} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(β → γ → θ → ζ))} ⟹ α → β → γ → δ → ζ ≤ (Colour → OptionalPiece → Forces → OptionalPiece) → Black → None → Forces → OptionalPiece
+//│           ∀α, β, γ, δ, ε, ζ, η, θ. {ε ≥ δ, ζ ≥ ({ε ≤ LNil} ⟹ γ) ∧ ({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons} ⟹ Some ∧ {value: ⟨β, η⟩}), δ ≤ ¬({ζ ≥ γ} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons)), ε ≤ ¬({ζ ≥ γ} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, α ≤ β → γ → θ → ζ, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons)), ι ≤ ¬({ε ≤ LNil, ζ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ β → γ → θ → ζ, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬⟨⊤, ⊤⟩), α ≤ ¬({ε ≤ LNil, ζ ≥ γ} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, ε ≤ ({head: ⟨η, ⟨⊤, ⊤⟩⟩} ∧ {tail: θ}) ∧ LCons, ζ ≥ Some ∧ {value: ⟨β, η⟩}} ⟹ ¬(β → γ → θ → ζ))} ⟹ α → β → γ → δ → ζ ≤ (Colour → OptionalPiece → Forces → OptionalPiece) → Black → None → Forces → (None ∨ Some)
+//│             {π ≥ ξ, ο ≥ ({π ≤ LNil} ⟹ ν) ∧ ({ι ≤ ⟨⊤, ⊤⟩, λ ≤ μ → ν → ρ → ο, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons} ⟹ Some ∧ {value: ⟨μ, σ⟩}), ξ ≤ ¬({ο ≥ ν} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, λ ≤ μ → ν → ρ → ο, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons)), π ≤ ¬({ο ≥ ν} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, λ ≤ μ → ν → ρ → ο, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons)), ι ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥) ∨ ¬({λ ≤ μ → ν → ρ → ο, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬⟨⊤, ⊤⟩), λ ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(μ → ν → ρ → ο))} ⟹ λ → μ → ν → ξ → ο ≤ (Colour → OptionalPiece → Forces → OptionalPiece) → Black → None → Forces → (None ∨ Some)
+//│               {ο ≥ ({π ≤ LNil} ⟹ ν) ∧ ({ι ≤ ⟨⊤, ⊤⟩, λ ≤ μ → ν → ρ → ο, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons} ⟹ Some ∧ {value: ⟨μ, σ⟩}), ξ ≤ ¬({ο ≥ ν} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, λ ≤ μ → ν → ρ → ο, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons)), π ≤ ¬({ο ≥ ν} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, λ ≤ μ → ν → ρ → ο, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons)), ι ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥) ∨ ¬({λ ≤ μ → ν → ρ → ο, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬⟨⊤, ⊤⟩), λ ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(μ → ν → ρ → ο))} ⟹ λ → μ → ν → ξ → ο ≤ (Colour → OptionalPiece → Forces → OptionalPiece) → Black → None → Forces → (None ∨ Some)
+//│                 {ξ ≤ ¬({ο ≥ ν} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, λ ≤ μ → ν → ρ → ο, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons)), π ≤ ¬({ο ≥ ν} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, λ ≤ μ → ν → ρ → ο, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons)), ι ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥) ∨ ¬({λ ≤ μ → ν → ρ → ο, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬⟨⊤, ⊤⟩), λ ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(μ → ν → ρ → ο))} ⟹ λ → μ → ν → ξ → ο ≤ (Colour → OptionalPiece → Forces → OptionalPiece) → Black → None → Forces → (None ∨ Some)
+//│                   {π ≤ ¬({ο ≥ ν} ⟹ ¬LNil) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, λ ≤ μ → ν → ρ → ο, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons)), ι ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥) ∨ ¬({λ ≤ μ → ν → ρ → ο, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬⟨⊤, ⊤⟩), λ ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(μ → ν → ρ → ο))} ⟹ λ → μ → ν → ξ → ο ≤ (Colour → OptionalPiece → Forces → OptionalPiece) → Black → None → Forces → (None ∨ Some)
+//│                     {ι ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥) ∨ ¬({λ ≤ μ → ν → ρ → ο, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬⟨⊤, ⊤⟩), λ ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(μ → ν → ρ → ο))} ⟹ λ → μ → ν → ξ → ο ≤ (Colour → OptionalPiece → Forces → OptionalPiece) → Black → None → Forces → (None ∨ Some)
+//│                       {λ ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(μ → ν → ρ → ο))} ⟹ λ → μ → ν → ξ → ο ≤ (Colour → OptionalPiece → Forces → OptionalPiece) → Black → None → Forces → (None ∨ Some)
+//│                         λ ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(μ → ν → ρ → ο))
+//│                           Colour → OptionalPiece → Forces → OptionalPiece ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥) ∨ ¬({ι ≤ ⟨⊤, ⊤⟩, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(μ → ν → ρ → ο))
+//│                             Colour → OptionalPiece → Forces → OptionalPiece ≤ ¬({π ≤ LNil, ο ≥ ν} ⟹ ⊥)
+//│                               π ≤ LNil
+//│                                 ξ ≤ LNil
+//│                                   Forces ≤ LNil
+//│                                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                                       {τ ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: τ})} ⟹ τ ≤ LNil
+//│                                         τ ≤ LNil
+//│                                           LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: τ}) ≤ LNil
+//│                                             (LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: τ} ≤ LNil
+//│                                               LCons ∧ {head: ⟨Kind, Square⟩} ≤ LNil
+//│                                                 LCons ≤ LNil
+//│                                                 {head: ⟨Kind, Square⟩} ≤ LNil
+//│                                                   ⟨Kind, Square⟩ ≤ ⊥
+//│                                               {tail: τ} ≤ LNil
+//│                                                 τ ≤ ⊥
+//│                                                   LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: τ}) ≤ ⊥
+//│                                                     LNil ≤ ⊥
+//│                             Colour → OptionalPiece → Forces → OptionalPiece ≤ ¬({ι ≤ ⟨⊤, ⊤⟩, π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(μ → ν → ρ → ο))
+//│                               Colour → OptionalPiece → Forces → OptionalPiece ≤ ¬({π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ Some ∧ {value: ⟨μ, σ⟩}} ⟹ ¬(μ → ν → ρ → ο))
+//│                                 π ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons
+//│                                   ξ ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons
+//│                                     Forces ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons
+//│                                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ ({head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}) ∧ LCons
+//│                                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ {head: ⟨σ, ⟨⊤, ⊤⟩⟩} ∧ {tail: ρ}
+//│                                           ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ {head: ⟨σ, ⟨⊤, ⊤⟩⟩}
+//│                                             {υ ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: υ})} ⟹ υ ≤ {head: ⟨σ, ⟨⊤, ⊤⟩⟩}
+//│                                               υ ≤ {head: ⟨σ, ⟨⊤, ⊤⟩⟩}
+//│                                                 LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: υ}) ≤ {head: ⟨σ, ⟨⊤, ⊤⟩⟩}
+//│                                                   LNil ≤ {head: ⟨σ, ⟨⊤, ⊤⟩⟩}
+
+/** Render a piece kind as its uppercase initial. */
+fun kindToChar(k) = if k is
+  King() then "K"
+  Queen() then "Q"
+  Rook() then "R"
+  Bishop() then "B"
+  Knight() then "N"
+  Pawn() then "P"
+//│ @ctml-search calls=17632 cuts=70
+//│ kindToChar: (King ∨ Queen ∨ Rook ∨ Bishop ∨ Knight ∨ Pawn) → Str
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Render black pieces in uppercase and white pieces in lowercase. */
+fun pieceToChar(p) = if p is
+  [Black(), k] then kindToChar(k)
+  [White(), k] then toLower(kindToChar(k))
+//│ @ctml-search calls=20001 cuts=63
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: pieceToChar has no inferred type.
+/** Render ranks from eight to one and files from one to eight. */
+fun showBoard(bd) =
+  /** Render the squares of one rank from left to right. */
+  fun showRank(r) =
+    /** Prefix the next square, including its leading space. */
+    fun consFile(f, s) = if pieceAt(bd, [f, r]) is
+      None() then append(nofibStringToList(" -"), s)
+      Some(p) then LCons(" ", LCons(pieceToChar(p), s))
+    foldr(consFile, LNil(), enumFromTo(1, 8))
+  unlines(map(showRank, reverse(enumFromTo(1, 8))))
+//│ @ctml-search calls=3594 cuts=0
+//│ ═══[TYPE ERROR] Variable 'pieceToChar' has no type.
+
+/** Render the piece kind for a move, independently of its colour. */
+fun showPiece(p) = if p is [_, k] then LCons(kindToChar(k), LNil())
+//│ @ctml-search calls=373 cuts=0
+//│ showPiece: ⟨⊤, King ∨ Queen ∨ Rook ∨ Bishop ∨ Knight ∨ Pawn⟩ → ((LCons ∧ {head: Str}) ∧ {tail: LNil})
+
+:fixme // FIXME: The judgment exhausts the 20,000-call solver budget.
+/** Render descriptive chess notation, numbering the ranks from the moving side. */
+fun showSquare(c, xy) = if xy is [x, y] then
+  let files = LCons(nofibStringToList("QR"),
+    LCons(nofibStringToList("QN"),
+      LCons(nofibStringToList("QB"),
+        LCons(nofibStringToList("Q"),
+          LCons(nofibStringToList("K"),
+            LCons(nofibStringToList("KB"),
+              LCons(nofibStringToList("KN"), LCons(nofibStringToList("KR"), LNil()))))))))
+  append(atIndex(x - 1, files), nofibStringToList(stringOfInt(if c is Black() then 9 - y else y)))
+//│ @ctml-search calls=20001 cuts=10
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Check that no occupied square matches the predicate. */
+fun emptyAtAll(bd, e) = if bd is Board(wkss, bkss) then
+  /** Conjoin the checks for one side with the other side's result. */
+  let emptyAtAllAnd = fix[Bool -> Forces -> Bool](emptyAtAllAnd => (b, ls) => if ls is
+    LNil() then b
+    LCons([_, s], xs) then negate(e(s)) && emptyAtAllAnd(b, xs))
+  emptyAtAllAnd(emptyAtAllAnd(true, bkss), wkss)
+//│ @ctml-search calls=3100 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ((Bool → Forces → Bool) → Bool → Forces → Bool) → Bool → Forces → Bool ≤ (∀α, β, γ, δ, ε, ζ, η. {α ≤ ¬({δ ≤ LNil, ε ≥ β} ⟹ ⊥) ∨ ¬({θ ≤ ζ → Bool, δ ≤ ({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons, ε ≥ Bool} ⟹ ¬(β → η → Bool)), θ ≤ ¬({δ ≤ LNil, ε ≥ β} ⟹ ⊥) ∨ ¬({α ≤ β → η → Bool, δ ≤ ({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons, ε ≥ Bool} ⟹ ¬(ζ → Bool)), δ ≤ ¬({ε ≥ β} ⟹ ¬LNil) ∨ ¬({θ ≤ ζ → Bool, α ≤ β → η → Bool, ε ≥ Bool} ⟹ ¬(({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons)), γ ≤ ¬({ε ≥ β} ⟹ ¬LNil) ∨ ¬({θ ≤ ζ → Bool, α ≤ β → η → Bool, ε ≥ Bool} ⟹ ¬(({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons)), ε ≥ ({δ ≤ LNil} ⟹ β) ∧ ({θ ≤ ζ → Bool, α ≤ β → η → Bool, δ ≤ ({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons} ⟹ Bool), δ ≥ γ} ⟹ α → β → γ → ε) → ι.
+//│ Typing error tree:
+//│   ((Bool → Forces → Bool) → Bool → Forces → Bool) → Bool → Forces → Bool ≤ (∀α, β, γ, δ, ε, ζ, η. {α ≤ ¬({δ ≤ LNil, ε ≥ β} ⟹ ⊥) ∨ ¬({θ ≤ ζ → Bool, δ ≤ ({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons, ε ≥ Bool} ⟹ ¬(β → η → Bool)), θ ≤ ¬({δ ≤ LNil, ε ≥ β} ⟹ ⊥) ∨ ¬({α ≤ β → η → Bool, δ ≤ ({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons, ε ≥ Bool} ⟹ ¬(ζ → Bool)), δ ≤ ¬({ε ≥ β} ⟹ ¬LNil) ∨ ¬({θ ≤ ζ → Bool, α ≤ β → η → Bool, ε ≥ Bool} ⟹ ¬(({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons)), γ ≤ ¬({ε ≥ β} ⟹ ¬LNil) ∨ ¬({θ ≤ ζ → Bool, α ≤ β → η → Bool, ε ≥ Bool} ⟹ ¬(({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons)), ε ≥ ({δ ≤ LNil} ⟹ β) ∧ ({θ ≤ ζ → Bool, α ≤ β → η → Bool, δ ≤ ({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons} ⟹ Bool), δ ≥ γ} ⟹ α → β → γ → ε) → ι
+//│     ∀α, β, γ, δ, ε, ζ, η. {α ≤ ¬({δ ≤ LNil, ε ≥ β} ⟹ ⊥) ∨ ¬({θ ≤ ζ → Bool, δ ≤ ({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons, ε ≥ Bool} ⟹ ¬(β → η → Bool)), θ ≤ ¬({δ ≤ LNil, ε ≥ β} ⟹ ⊥) ∨ ¬({α ≤ β → η → Bool, δ ≤ ({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons, ε ≥ Bool} ⟹ ¬(ζ → Bool)), δ ≤ ¬({ε ≥ β} ⟹ ¬LNil) ∨ ¬({θ ≤ ζ → Bool, α ≤ β → η → Bool, ε ≥ Bool} ⟹ ¬(({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons)), γ ≤ ¬({ε ≥ β} ⟹ ¬LNil) ∨ ¬({θ ≤ ζ → Bool, α ≤ β → η → Bool, ε ≥ Bool} ⟹ ¬(({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons)), ε ≥ ({δ ≤ LNil} ⟹ β) ∧ ({θ ≤ ζ → Bool, α ≤ β → η → Bool, δ ≤ ({head: ⟨⊤, ζ⟩} ∧ {tail: η}) ∧ LCons} ⟹ Bool), δ ≥ γ} ⟹ α → β → γ → ε ≤ (Bool → Forces → Bool) → Bool → Forces → Bool
+//│       {κ ≤ ¬({ξ ≤ LNil, ν ≥ λ} ⟹ ⊥) ∨ ¬({θ ≤ ο → Bool, ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons, ν ≥ Bool} ⟹ ¬(λ → π → Bool)), θ ≤ ¬({ξ ≤ LNil, ν ≥ λ} ⟹ ⊥) ∨ ¬({κ ≤ λ → π → Bool, ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons, ν ≥ Bool} ⟹ ¬(ο → Bool)), ξ ≤ ¬({ν ≥ λ} ⟹ ¬LNil) ∨ ¬({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ν ≥ Bool} ⟹ ¬(({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons)), μ ≤ ¬({ν ≥ λ} ⟹ ¬LNil) ∨ ¬({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ν ≥ Bool} ⟹ ¬(({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons)), ν ≥ ({ξ ≤ LNil} ⟹ λ) ∧ ({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons} ⟹ Bool), ξ ≥ μ} ⟹ κ → λ → μ → ν ≤ (Bool → Forces → Bool) → Bool → Forces → Bool
+//│         {θ ≤ ¬({ξ ≤ LNil, ν ≥ λ} ⟹ ⊥) ∨ ¬({κ ≤ λ → π → Bool, ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons, ν ≥ Bool} ⟹ ¬(ο → Bool)), ξ ≤ ¬({ν ≥ λ} ⟹ ¬LNil) ∨ ¬({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ν ≥ Bool} ⟹ ¬(({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons)), μ ≤ ¬({ν ≥ λ} ⟹ ¬LNil) ∨ ¬({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ν ≥ Bool} ⟹ ¬(({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons)), ν ≥ ({ξ ≤ LNil} ⟹ λ) ∧ ({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons} ⟹ Bool), ξ ≥ μ} ⟹ κ → λ → μ → ν ≤ (Bool → Forces → Bool) → Bool → Forces → Bool
+//│           {ξ ≤ ¬({ν ≥ λ} ⟹ ¬LNil) ∨ ¬({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ν ≥ Bool} ⟹ ¬(({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons)), μ ≤ ¬({ν ≥ λ} ⟹ ¬LNil) ∨ ¬({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ν ≥ Bool} ⟹ ¬(({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons)), ν ≥ ({ξ ≤ LNil} ⟹ λ) ∧ ({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons} ⟹ Bool), ξ ≥ μ} ⟹ κ → λ → μ → ν ≤ (Bool → Forces → Bool) → Bool → Forces → Bool
+//│             {μ ≤ ¬({ν ≥ λ} ⟹ ¬LNil) ∨ ¬({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ν ≥ Bool} ⟹ ¬(({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons)), ν ≥ ({ξ ≤ LNil} ⟹ λ) ∧ ({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons} ⟹ Bool), ξ ≥ μ} ⟹ κ → λ → μ → ν ≤ (Bool → Forces → Bool) → Bool → Forces → Bool
+//│               {ν ≥ ({ξ ≤ LNil} ⟹ λ) ∧ ({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons} ⟹ Bool), ξ ≥ μ} ⟹ κ → λ → μ → ν ≤ (Bool → Forces → Bool) → Bool → Forces → Bool
+//│                 ({ξ ≤ LNil} ⟹ λ) ∧ ({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons} ⟹ Bool) ≤ ν
+//│                   ({ξ ≤ LNil} ⟹ λ) ∧ ({θ ≤ ο → Bool, κ ≤ λ → π → Bool, ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons} ⟹ Bool) ≤ Bool
+//│                     ξ ≤ LNil
+//│                       μ ≤ LNil
+//│                         Forces ≤ LNil
+//│                           ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                             {ρ ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: ρ})} ⟹ ρ ≤ LNil
+//│                               ρ ≤ LNil
+//│                                 LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: ρ}) ≤ LNil
+//│                                   (LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: ρ} ≤ LNil
+//│                                     LCons ∧ {head: ⟨Kind, Square⟩} ≤ LNil
+//│                                       LCons ≤ LNil
+//│                                       {head: ⟨Kind, Square⟩} ≤ LNil
+//│                                         ⟨Kind, Square⟩ ≤ ⊥
+//│                                     {tail: ρ} ≤ LNil
+//│                                       ρ ≤ ⊥
+//│                                         LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: ρ}) ≤ ⊥
+//│                                           LNil ≤ ⊥
+//│                     {θ ≤ ο → Bool, κ ≤ λ → π → Bool, ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons} ⟹ Bool ≤ Bool
+//│                       {κ ≤ λ → π → Bool, ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons} ⟹ Bool ≤ Bool
+//│                         {ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons} ⟹ Bool ≤ Bool
+//│                           ξ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons
+//│                             μ ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons
+//│                               Forces ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons
+//│                                 ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ ({head: ⟨⊤, ο⟩} ∧ {tail: π}) ∧ LCons
+//│                                   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ {head: ⟨⊤, ο⟩} ∧ {tail: π}
+//│                                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ {head: ⟨⊤, ο⟩}
+//│                                       {σ ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: σ})} ⟹ σ ≤ {head: ⟨⊤, ο⟩}
+//│                                         σ ≤ {head: ⟨⊤, ο⟩}
+//│                                           LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: σ}) ≤ {head: ⟨⊤, ο⟩}
+//│                                             LNil ≤ {head: ⟨⊤, ο⟩}
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Remove the first entry at the square and report a missing entry. */
+val rPa = fix[Square -> Forces -> Forces](rPa => (sq, kss) => if kss is
+  LNil() then raiseError("rPa")
+  LCons([k, s], rest) then if eqTup2(s, sq) then rest else LCons([k, s], rPa(sq, rest)))
+//│ @ctml-search calls=15904 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ((Square → Forces → Forces) → Square → Forces → Forces) → Square → Forces → Forces ≤ (∀α, β, γ, δ, ε, ζ, η, θ. {ζ ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ β → η → θ, β ≤ ⟨⊤, ⊤⟩, γ ≤ ({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons, δ ≥ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η} ⟹ ¬⟨⊤, ⊤⟩), β ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ β → η → θ, γ ≤ ({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons, δ ≥ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η, ζ ≤ ⟨⊤, ⊤⟩} ⟹ ¬⟨⊤, ⊤⟩), α ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ ⟨⊤, ⊤⟩, γ ≤ ({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons, δ ≥ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η, ζ ≤ ⟨⊤, ⊤⟩} ⟹ ¬(β → η → θ)), γ ≤ LNil ∨ ¬({α ≤ β → η → θ, β ≤ ⟨⊤, ⊤⟩, δ ≥ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η, ζ ≤ ⟨⊤, ⊤⟩} ⟹ ¬(({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons)), δ ≥ ({γ ≤ LNil} ⟹ ⊥) ∧ ({α ≤ β → η → θ, β ≤ ⟨⊤, ⊤⟩, γ ≤ ({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons, ζ ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η)} ⟹ α → β → γ → δ) → ι.
+//│ Typing error tree:
+//│   ((Square → Forces → Forces) → Square → Forces → Forces) → Square → Forces → Forces ≤ (∀α, β, γ, δ, ε, ζ, η, θ. {ζ ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ β → η → θ, β ≤ ⟨⊤, ⊤⟩, γ ≤ ({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons, δ ≥ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η} ⟹ ¬⟨⊤, ⊤⟩), β ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ β → η → θ, γ ≤ ({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons, δ ≥ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η, ζ ≤ ⟨⊤, ⊤⟩} ⟹ ¬⟨⊤, ⊤⟩), α ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ ⟨⊤, ⊤⟩, γ ≤ ({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons, δ ≥ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η, ζ ≤ ⟨⊤, ⊤⟩} ⟹ ¬(β → η → θ)), γ ≤ LNil ∨ ¬({α ≤ β → η → θ, β ≤ ⟨⊤, ⊤⟩, δ ≥ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η, ζ ≤ ⟨⊤, ⊤⟩} ⟹ ¬(({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons)), δ ≥ ({γ ≤ LNil} ⟹ ⊥) ∧ ({α ≤ β → η → θ, β ≤ ⟨⊤, ⊤⟩, γ ≤ ({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons, ζ ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η)} ⟹ α → β → γ → δ) → ι
+//│     ∀α, β, γ, δ, ε, ζ, η, θ. {ζ ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ β → η → θ, β ≤ ⟨⊤, ⊤⟩, γ ≤ ({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons, δ ≥ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η} ⟹ ¬⟨⊤, ⊤⟩), β ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({α ≤ β → η → θ, γ ≤ ({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons, δ ≥ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η, ζ ≤ ⟨⊤, ⊤⟩} ⟹ ¬⟨⊤, ⊤⟩), α ≤ ¬({γ ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ ⟨⊤, ⊤⟩, γ ≤ ({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons, δ ≥ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η, ζ ≤ ⟨⊤, ⊤⟩} ⟹ ¬(β → η → θ)), γ ≤ LNil ∨ ¬({α ≤ β → η → θ, β ≤ ⟨⊤, ⊤⟩, δ ≥ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η, ζ ≤ ⟨⊤, ⊤⟩} ⟹ ¬(({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons)), δ ≥ ({γ ≤ LNil} ⟹ ⊥) ∧ ({α ≤ β → η → θ, β ≤ ⟨⊤, ⊤⟩, γ ≤ ({head: ⟨ε, ζ⟩} ∧ {tail: η}) ∧ LCons, ζ ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ε, ζ⟩}) ∧ {tail: θ}) ∨ η)} ⟹ α → β → γ → δ ≤ (Square → Forces → Forces) → Square → Forces → Forces
+//│       {ο ≤ ¬({μ ≤ LNil} ⟹ ⊥) ∨ ¬({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ν ≥ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ} ⟹ ¬⟨⊤, ⊤⟩), λ ≤ ¬({μ ≤ LNil} ⟹ ⊥) ∨ ¬({κ ≤ λ → ρ → π, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ν ≥ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ, ο ≤ ⟨⊤, ⊤⟩} ⟹ ¬⟨⊤, ⊤⟩), κ ≤ ¬({μ ≤ LNil} ⟹ ⊥) ∨ ¬({λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ν ≥ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ, ο ≤ ⟨⊤, ⊤⟩} ⟹ ¬(λ → ρ → π)), μ ≤ LNil ∨ ¬({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, ν ≥ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ, ο ≤ ⟨⊤, ⊤⟩} ⟹ ¬(({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons)), ν ≥ ({μ ≤ LNil} ⟹ ⊥) ∧ ({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ο ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ)} ⟹ κ → λ → μ → ν ≤ (Square → Forces → Forces) → Square → Forces → Forces
+//│         {λ ≤ ¬({μ ≤ LNil} ⟹ ⊥) ∨ ¬({κ ≤ λ → ρ → π, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ν ≥ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ, ο ≤ ⟨⊤, ⊤⟩} ⟹ ¬⟨⊤, ⊤⟩), κ ≤ ¬({μ ≤ LNil} ⟹ ⊥) ∨ ¬({λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ν ≥ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ, ο ≤ ⟨⊤, ⊤⟩} ⟹ ¬(λ → ρ → π)), μ ≤ LNil ∨ ¬({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, ν ≥ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ, ο ≤ ⟨⊤, ⊤⟩} ⟹ ¬(({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons)), ν ≥ ({μ ≤ LNil} ⟹ ⊥) ∧ ({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ο ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ)} ⟹ κ → λ → μ → ν ≤ (Square → Forces → Forces) → Square → Forces → Forces
+//│           {κ ≤ ¬({μ ≤ LNil} ⟹ ⊥) ∨ ¬({λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ν ≥ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ, ο ≤ ⟨⊤, ⊤⟩} ⟹ ¬(λ → ρ → π)), μ ≤ LNil ∨ ¬({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, ν ≥ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ, ο ≤ ⟨⊤, ⊤⟩} ⟹ ¬(({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons)), ν ≥ ({μ ≤ LNil} ⟹ ⊥) ∧ ({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ο ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ)} ⟹ κ → λ → μ → ν ≤ (Square → Forces → Forces) → Square → Forces → Forces
+//│             {μ ≤ LNil ∨ ¬({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, ν ≥ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ, ο ≤ ⟨⊤, ⊤⟩} ⟹ ¬(({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons)), ν ≥ ({μ ≤ LNil} ⟹ ⊥) ∧ ({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ο ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ)} ⟹ κ → λ → μ → ν ≤ (Square → Forces → Forces) → Square → Forces → Forces
+//│               {ν ≥ ({μ ≤ LNil} ⟹ ⊥) ∧ ({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ο ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ)} ⟹ κ → λ → μ → ν ≤ (Square → Forces → Forces) → Square → Forces → Forces
+//│                 ({μ ≤ LNil} ⟹ ⊥) ∧ ({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ο ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ) ≤ ν
+//│                   ({μ ≤ LNil} ⟹ ⊥) ∧ ({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ο ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ) ≤ Forces
+//│                     ({μ ≤ LNil} ⟹ ⊥) ∧ ({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ο ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ) ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X
+//│                       ({μ ≤ LNil} ⟹ ⊥) ∧ ({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ο ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ) ≤ {σ ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: σ})} ⟹ σ
+//│                         ({μ ≤ LNil} ⟹ ⊥) ∧ ({κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ο ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ) ≤ σ
+//│                           μ ≤ LNil
+//│                             Forces ≤ LNil
+//│                               ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                                 {τ ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: τ})} ⟹ τ ≤ LNil
+//│                                   τ ≤ LNil
+//│                                     LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: τ}) ≤ LNil
+//│                                       (LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: τ} ≤ LNil
+//│                                         LCons ∧ {head: ⟨Kind, Square⟩} ≤ LNil
+//│                                           LCons ≤ LNil
+//│                                           {head: ⟨Kind, Square⟩} ≤ LNil
+//│                                             ⟨Kind, Square⟩ ≤ ⊥
+//│                                         {tail: τ} ≤ LNil
+//│                                           τ ≤ ⊥
+//│                                             LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: τ}) ≤ ⊥
+//│                                               LNil ≤ ⊥
+//│                           {κ ≤ λ → ρ → π, λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ο ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ ≤ σ
+//│                             {λ ≤ ⟨⊤, ⊤⟩, μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ο ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ ≤ σ
+//│                               {μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons, ο ≤ ⟨⊤, ⊤⟩} ⟹ ((LCons ∧ {head: ⟨ξ, ο⟩}) ∧ {tail: π}) ∨ ρ ≤ σ
+//│                                 μ ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons
+//│                                   Forces ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons
+//│                                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ ({head: ⟨ξ, ο⟩} ∧ {tail: ρ}) ∧ LCons
+//│                                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ {head: ⟨ξ, ο⟩} ∧ {tail: ρ}
+//│                                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ {head: ⟨ξ, ο⟩}
+//│                                           {υ ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: υ})} ⟹ υ ≤ {head: ⟨ξ, ο⟩}
+//│                                             υ ≤ {head: ⟨ξ, ο⟩}
+//│                                               LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: υ}) ≤ {head: ⟨ξ, ο⟩}
+//│                                                 LNil ≤ {head: ⟨ξ, ο⟩}
+//│                                 ⊤ ≤ σ
+//│                                   ⊤ ≤ LNil
+//│                                   ⊤ ≤ (LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: σ}
+//│                                     ⊤ ≤ LCons ∧ {head: ⟨Kind, Square⟩}
+//│                                       ⊤ ≤ LCons
+
+:fixme // FIXME: rPa has no inferred type.
+/** Remove a piece from its side's force list. */
+fun rmPieceAt(c, sq, bd) = if bd is Board(wkss, bkss) and c is
+  White() then Board(rPa(sq, wkss), bkss)
+  Black() then Board(wkss, rPa(sq, bkss))
+//│ @ctml-search calls=6 cuts=0
+//│ ═══[TYPE ERROR] Variable 'rPa' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Prepend a piece and square to the appropriate side of the board. */
+fun putPieceAt(sq, ck, bd) = if ck is [c, k] and bd is Board(wkss, bkss) and c is
+  White() then Board(LCons([k, sq], wkss), bkss)
+  Black() then Board(wkss, LCons([k, sq], bkss))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Find the first king in a side's force list. */
+val kSq = fix[Forces -> Square](kSq => kss => if kss is
+  LCons([King(), s], _) then s
+  LCons(_, rest) then kSq(rest)
+  LNil() then raiseError("kSq"))
+//│ @ctml-search calls=5056 cuts=5
+//│ ═══[TYPE ERROR] Cannot solve judgment ((Forces → Square) → Forces → Square) → Forces → Square ≤ (∀α, β, γ, δ. {β ≤ (({head: ⟨King, γ⟩} ∧ LCons) ∧ {tail: ⊤}) ∨ ¬({α ≤ ¬({β ≤ ({tail: δ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(δ → γ)) ∨ ¬({β ≤ LNil} ⟹ ⊥)} ⟹ ¬((¬({α ≤ δ → γ} ⟹ ¬(({tail: δ} ∧ LCons) ∧ {head: ⊤})) ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})) ∨ (LNil ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})))), α ≤ ¬({β ≤ ({head: ⟨King, γ⟩} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥) ∨ ¬({β ≤ (¬({α ≤ δ → γ} ⟹ ¬(({tail: δ} ∧ LCons) ∧ {head: ⊤})) ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})) ∨ (LNil ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤}))} ⟹ ¬(¬({β ≤ ({tail: δ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(δ → γ)) ∨ ¬({β ≤ LNil} ⟹ ⊥)))} ⟹ α → β → γ) → ε.
+//│ Typing error tree:
+//│   ((Forces → Square) → Forces → Square) → Forces → Square ≤ (∀α, β, γ, δ. {β ≤ (({head: ⟨King, γ⟩} ∧ LCons) ∧ {tail: ⊤}) ∨ ¬({α ≤ ¬({β ≤ ({tail: δ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(δ → γ)) ∨ ¬({β ≤ LNil} ⟹ ⊥)} ⟹ ¬((¬({α ≤ δ → γ} ⟹ ¬(({tail: δ} ∧ LCons) ∧ {head: ⊤})) ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})) ∨ (LNil ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})))), α ≤ ¬({β ≤ ({head: ⟨King, γ⟩} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥) ∨ ¬({β ≤ (¬({α ≤ δ → γ} ⟹ ¬(({tail: δ} ∧ LCons) ∧ {head: ⊤})) ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})) ∨ (LNil ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤}))} ⟹ ¬(¬({β ≤ ({tail: δ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(δ → γ)) ∨ ¬({β ≤ LNil} ⟹ ⊥)))} ⟹ α → β → γ) → ε
+//│     ∀α, β, γ, δ. {β ≤ (({head: ⟨King, γ⟩} ∧ LCons) ∧ {tail: ⊤}) ∨ ¬({α ≤ ¬({β ≤ ({tail: δ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(δ → γ)) ∨ ¬({β ≤ LNil} ⟹ ⊥)} ⟹ ¬((¬({α ≤ δ → γ} ⟹ ¬(({tail: δ} ∧ LCons) ∧ {head: ⊤})) ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})) ∨ (LNil ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})))), α ≤ ¬({β ≤ ({head: ⟨King, γ⟩} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥) ∨ ¬({β ≤ (¬({α ≤ δ → γ} ⟹ ¬(({tail: δ} ∧ LCons) ∧ {head: ⊤})) ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})) ∨ (LNil ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤}))} ⟹ ¬(¬({β ≤ ({tail: δ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(δ → γ)) ∨ ¬({β ≤ LNil} ⟹ ⊥)))} ⟹ α → β → γ ≤ (Forces → Square) → Forces → Square
+//│       {η ≤ (({head: ⟨King, θ⟩} ∧ LCons) ∧ {tail: ⊤}) ∨ ¬({ζ ≤ ¬({η ≤ ({tail: ι} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(ι → θ)) ∨ ¬({η ≤ LNil} ⟹ ⊥)} ⟹ ¬((¬({ζ ≤ ι → θ} ⟹ ¬(({tail: ι} ∧ LCons) ∧ {head: ⊤})) ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})) ∨ (LNil ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})))), ζ ≤ ¬({η ≤ ({head: ⟨King, θ⟩} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥) ∨ ¬({η ≤ (¬({ζ ≤ ι → θ} ⟹ ¬(({tail: ι} ∧ LCons) ∧ {head: ⊤})) ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})) ∨ (LNil ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤}))} ⟹ ¬(¬({η ≤ ({tail: ι} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(ι → θ)) ∨ ¬({η ≤ LNil} ⟹ ⊥)))} ⟹ ζ → η → θ ≤ (Forces → Square) → Forces → Square
+//│         {ζ ≤ ¬({η ≤ ({head: ⟨King, θ⟩} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥) ∨ ¬({η ≤ (¬({ζ ≤ ι → θ} ⟹ ¬(({tail: ι} ∧ LCons) ∧ {head: ⊤})) ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})) ∨ (LNil ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤}))} ⟹ ¬(¬({η ≤ ({tail: ι} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(ι → θ)) ∨ ¬({η ≤ LNil} ⟹ ⊥)))} ⟹ ζ → η → θ ≤ (Forces → Square) → Forces → Square
+//│           ζ ≤ ¬({η ≤ ({head: ⟨King, θ⟩} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥) ∨ ¬({η ≤ (¬({ζ ≤ ι → θ} ⟹ ¬(({tail: ι} ∧ LCons) ∧ {head: ⊤})) ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})) ∨ (LNil ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤}))} ⟹ ¬(¬({η ≤ ({tail: ι} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(ι → θ)) ∨ ¬({η ≤ LNil} ⟹ ⊥)))
+//│             Forces → Square ≤ ¬({η ≤ ({head: ⟨King, θ⟩} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥) ∨ ¬({η ≤ (¬({ζ ≤ ι → θ} ⟹ ¬(({tail: ι} ∧ LCons) ∧ {head: ⊤})) ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})) ∨ (LNil ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤}))} ⟹ ¬(¬({η ≤ ({tail: ι} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(ι → θ)) ∨ ¬({η ≤ LNil} ⟹ ⊥)))
+//│               Forces → Square ≤ ¬({η ≤ ({head: ⟨King, θ⟩} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥)
+//│                 η ≤ ({head: ⟨King, θ⟩} ∧ LCons) ∧ {tail: ⊤}
+//│                   Forces ≤ ({head: ⟨King, θ⟩} ∧ LCons) ∧ {tail: ⊤}
+//│                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ ({head: ⟨King, θ⟩} ∧ LCons) ∧ {tail: ⊤}
+//│                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ {head: ⟨King, θ⟩} ∧ LCons
+//│                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ {head: ⟨King, θ⟩}
+//│                           {κ ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: κ})} ⟹ κ ≤ {head: ⟨King, θ⟩}
+//│                             κ ≤ {head: ⟨King, θ⟩}
+//│                               LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: κ}) ≤ {head: ⟨King, θ⟩}
+//│                                 LNil ≤ {head: ⟨King, θ⟩}
+//│               Forces → Square ≤ ¬({η ≤ (¬({ζ ≤ ι → θ} ⟹ ¬(({tail: ι} ∧ LCons) ∧ {head: ⊤})) ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤})) ∨ (LNil ∧ ¬((LCons ∧ {head: ⟨King, ⊤⟩}) ∧ {tail: ⊤}))} ⟹ ¬(¬({η ≤ ({tail: ι} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(ι → θ)) ∨ ¬({η ≤ LNil} ⟹ ⊥)))
+//│                 Forces → Square ≤ ¬({η ≤ ({tail: ι} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(ι → θ)) ∨ ¬({η ≤ LNil} ⟹ ⊥)
+//│                   Forces → Square ≤ ¬({η ≤ ({tail: ι} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(ι → θ))
+//│                     η ≤ ({tail: ι} ∧ LCons) ∧ {head: ⊤}
+//│                       Forces ≤ ({tail: ι} ∧ LCons) ∧ {head: ⊤}
+//│                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ ({tail: ι} ∧ LCons) ∧ {head: ⊤}
+//│                           ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ {tail: ι} ∧ LCons
+//│                             ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ {tail: ι}
+//│                               {λ ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: λ})} ⟹ λ ≤ {tail: ι}
+//│                                 λ ≤ {tail: ι}
+//│                                   LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: λ}) ≤ {tail: ι}
+//│                                     LNil ≤ {tail: ι}
+//│                   Forces → Square ≤ ¬({η ≤ LNil} ⟹ ⊥)
+//│                     η ≤ LNil
+//│                       Forces ≤ LNil
+//│                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                           {μ ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: μ})} ⟹ μ ≤ LNil
+//│                             μ ≤ LNil
+//│                               LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: μ}) ≤ LNil
+//│                                 (LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: μ} ≤ LNil
+//│                                   LCons ∧ {head: ⟨Kind, Square⟩} ≤ LNil
+//│                                     LCons ≤ LNil
+//│                                     {head: ⟨Kind, Square⟩} ≤ LNil
+//│                                       ⟨Kind, Square⟩ ≤ ⊥
+//│                                   {tail: μ} ≤ LNil
+//│                                     μ ≤ ⊥
+//│                                       LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: μ}) ≤ ⊥
+//│                                         LNil ≤ ⊥
+
+:fixme // FIXME: kSq has no inferred type.
+/** Find the king belonging to the given side. */
+fun kingSquare(c, bd) = if bd is Board(wkss, bkss) and c is
+  White() then kSq(wkss)
+  Black() then kSq(bkss)
+//│ @ctml-search calls=6 cuts=0
+//│ ═══[TYPE ERROR] Variable 'kSq' has no type.
+
+/** Return the opposite side. */
+fun opponent(c) = if c is White() then black else white
+//│ @ctml-search calls=519 cuts=0
+//│ opponent: ∀α, β. {β ≥ ({α ≤ White} ⟹ Black) ∧ ({α ≤ ¬White} ⟹ White), α ≤ ¬({β ≥ Black} ⟹ ¬White) ∨ ¬({β ≥ White} ⟹ White)} ⟹ α → β
+
+/** Project the colour of a piece. */
+fun colourOf(ck) = if ck is [c, _] then c
+//│ @ctml-search calls=50 cuts=0
+//│ colourOf: ∀α. ⟨α, ⊤⟩ → α
+
+/** Project the kind of a piece. */
+fun kindOf(ck) = if ck is [_, k] then k
+//│ @ctml-search calls=51 cuts=0
+//│ kindOf: ∀α. ⟨⊤, α⟩ → α
+
+/** Check the inclusive file and rank bounds. */
+fun onboard(pq) = if pq is [p, q] then
+  1 <= p && p <= 8 && 1 <= q && q <= 8
+//│ @ctml-search calls=206 cuts=0
+//│ onboard: ⟨Int, Int⟩ → Bool
+
+/** Select one side's force list. */
+fun forcesColoured(c, bd) = if bd is Board(wkss, bkss) and c is
+  White() then wkss
+  Black() then bkss
+//│ @ctml-search calls=1200 cuts=0
+//│ forcesColoured: ∀α, β, γ, δ. {α ≤ ¬({δ ≥ β} ⟹ ¬White) ∨ ¬({δ ≥ γ} ⟹ ¬Black), δ ≥ ({α ≤ White} ⟹ β) ∧ ({α ≤ Black} ⟹ γ)} ⟹ α → (({black: γ} ∧ {white: β}) ∧ Board) → δ
+
+/** The board before placing any pieces. */
+val emptyBoard = Board(LNil(), LNil())
+//│ @ctml-search calls=125 cuts=0
+//│ emptyBoard: (Board ∧ {white: LNil}) ∧ {black: LNil}
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Render a move, including its origin, capture, and promotion when required. */
+fun showMove(withPiece, m) =
+  if m is MoveInFull([c, k], sq, Move(dest, mcp, mpp)) then
+    let capt = mcp is Some(_)
+    let prom = mpp is Some(_)
+    let prefix = if withPiece then
+      append(showPiece([c, k]),
+        if (k is King()) || ((k is Pawn()) && negate(capt || prom)) then LNil()
+        else LCons("/", showSquare(c, sq)))
+    else LNil()
+    append(prefix,
+      append(maybe(LCons("-", LNil()),
+          cp => LCons("x", append(showPiece(cp), LCons("/", LNil()))), mcp),
+        append(showSquare(c, dest),
+          maybe(LNil(), pp => LCons("(", append(showPiece(pp), LCons(")", LNil()))), mpp))))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: showMove has no inferred type.
+/** Render a move with its moving piece. */
+fun showMoveInFull(a) = showMove(true, a)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'showMove' has no type.
+
+:fixme // FIXME: showMove has no inferred type.
+/** Render subsequent alternatives, omitting repeated pieces and origins. */
+val showMovesAfter = fix[
+  MoveInFull -> MoveGroup -> ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X)
+](showMovesAfter => (prev, mifs) => if mifs is
+  LNil() then LNil()
+  LCons(MoveInFull(p, sq, d), rest) and prev is MoveInFull(p_, sq_, _) then
+    append(nofibStringToList(", "),
+      append(showMove(negate(eqTup2(p, p_)) || negate(eqTup2(sq, sq_)), MoveInFull(p, sq, d)),
+        showMovesAfter(MoveInFull(p, sq, d), rest))))
+//│ @ctml-search calls=110 cuts=0
+//│ ═══[TYPE ERROR] Variable 'showMove' has no type.
+
+:fixme // FIXME: showMoveInFull has no inferred type.
+/** Render a nonempty group of alternative moves. */
+fun showMoves(mifs) = if mifs is
+  LNil() then raiseError("showMoves")
+  LCons(mif, rest) then append(showMoveInFull(mif), showMovesAfter(mif, rest))
+//│ @ctml-search calls=20 cuts=0
+//│ ═══[TYPE ERROR] Variable 'showMoveInFull' has no type.
+
+:fixme // FIXME: pieceAt has no inferred type.
+/** Process jump destinations in source order, prepending each available move. */
+val sift = fix[
+  Colour -> Board -> ([X restricts (LNil | (LCons & {head: Move} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: Square} & {tail: Y}))] -> Y) ->
+      ([Z restricts (LNil | (LCons & {head: Move} & {tail: Z}))] -> Z)
+](sift => (c, bd, ms, sqs) => if sqs is
+  LNil() then ms
+  LCons(sq, rest) then
+    if onboard(sq) and pieceAt(bd, sq) is
+      None() then sift(c, bd, LCons(Move(sq, None(), None()), ms), rest)
+      Some(p) then
+        if colourOf(p) === c then sift(c, bd, ms, rest)
+        else sift(c, bd, LCons(Move(sq, Some(p), None()), ms), rest)
+    else sift(c, bd, ms, rest))
+//│ @ctml-search calls=5784 cuts=6
+//│ ═══[TYPE ERROR] Variable 'pieceAt' has no type.
+
+:fixme // FIXME: pieceAt has no inferred type.
+/** Pass the moves on one ray to the continuation, stopping at the board edge or a piece. */
+fun moveLine(bd, c, sq, inc, cont) =
+  /** Add the next empty square or opposing piece on the ray. */
+  let ml = fix[
+    Square -> ([X restricts (LNil | (LCons & {head: Move} & {tail: X}))] -> X) ->
+      ([Y restricts (LNil | (LCons & {head: Move} & {tail: Y}))] -> Y)
+  ](ml => (sq, ms) =>
+    let dest = inc(sq)
+    if onboard(dest) and pieceAt(bd, dest) is
+      None() then ml(dest, LCons(Move(dest, None(), None()), ms))
+      Some(p) then
+        if negate(colourOf(p) === c) then cont(LCons(Move(dest, Some(p), None()), ms))
+        else cont(ms)
+    else cont(ms))
+  ms => ml(sq, ms)
+//│ @ctml-search calls=3783 cuts=11
+//│ ═══[TYPE ERROR] Variable 'pieceAt' has no type.
+
+:fixme // FIXME: moveLine has no inferred type.
+/** Visit the bishop's four diagonal rays in source order. */
+fun bishopmoves(c, sq, bd) =
+  moveLine(bd, c, sq, p => if p is [x, y] then [x - 1, y + 1],
+    moveLine(bd, c, sq, p => if p is [x, y] then [x + 1, y + 1],
+      moveLine(bd, c, sq, p => if p is [x, y] then [x - 1, y - 1],
+        moveLine(bd, c, sq, p => if p is [x, y] then [x + 1, y - 1], x => x))))(LNil())
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'moveLine' has no type.
+
+:fixme // FIXME: moveLine has no inferred type.
+/** Visit the rook's four orthogonal rays in source order. */
+fun rookmoves(c, sq, bd) =
+  moveLine(bd, c, sq, p => if p is [x, y] then [x - 1, y],
+    moveLine(bd, c, sq, p => if p is [x, y] then [x + 1, y],
+      moveLine(bd, c, sq, p => if p is [x, y] then [x, y - 1],
+        moveLine(bd, c, sq, p => if p is [x, y] then [x, y + 1], x => x))))(LNil())
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'moveLine' has no type.
+
+:fixme // FIXME: sift has no inferred type.
+/** Generate a king's jumps to the adjacent squares. */
+fun kingmoves(c, pq, bd) = if pq is [p, q] then
+  sift(c, bd, LNil(),
+    LCons([p - 1, q + 1], LCons([p, q + 1],
+      LCons([p + 1, q + 1], LCons([p - 1, q],
+        LCons([p + 1, q], LCons([p - 1, q - 1],
+          LCons([p, q - 1], LCons([p + 1, q - 1], LNil())))))))))
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'sift' has no type.
+
+:fixme // FIXME: sift has no inferred type.
+/** Generate a knight's jumps in the source order. */
+fun knightmoves(c, pq, bd) = if pq is [p, q] then
+  sift(c, bd, LNil(),
+    LCons([p - 1, q + 2], LCons([p + 1, q + 2],
+      LCons([p - 2, q + 1], LCons([p + 2, q + 1],
+        LCons([p - 2, q - 1], LCons([p + 2, q - 1],
+          LCons([p - 1, q - 2], LCons([p + 1, q - 2], LNil())))))))))
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'sift' has no type.
+
+:fixme // FIXME: pieceAt has no inferred type.
+/** Generate forward moves before captures, expanding promotions in source order. */
+fun pawnmoves(c, pq, bd) = if pq is [p, q] then
+  let fwd = if c is White() then 1 else -1
+  /** Expand a move at the final rank into one move for each allowed promotion. */
+  fun promote(xy, mcp) = if xy is [x, y] then
+    if ((c is Black()) && y === 1) || ((c is White()) && y === 8) then
+      map(param => Move([x, y], mcp, Some(param)),
+        LCons([c, queen], LCons([c, rook], LCons([c, bishop], LCons([c, knight], LNil())))))
+    else LCons(Move([x, y], mcp, None()), LNil())
+  let movs =
+    let on1 = [p, q + fwd]
+    let on2 = [p, q + 2 * fwd]
+    if pieceAt(bd, on1) is None() then
+      append(promote(on1, None()),
+        if ((q === 2 && (c is White())) || (q === 7 && (c is Black()))) &&
+            (pieceAt(bd, on2) is None()) then LCons(Move(on2, None(), None()), LNil())
+        else LNil())
+    else LNil()
+  /** Visit each of the two possible capture squares. */
+  let lscomp1 = fix[
+    ([X restricts (LNil | (LCons & {head: Square} & {tail: X}))] -> X) ->
+      ([Y restricts (LNil | (LCons & {head: Move} & {tail: Y}))] -> Y)
+  ](lscomp1 => ls => if ls is
+    LNil() then LNil()
+    LCons(sq, sqs) then
+      /** Collect captures from the source's singleton optional-piece list. */
+      let lscomp2 = fix[
+        ([X restricts (LNil | (LCons & {head: OptionalPiece} & {tail: X}))] -> X) ->
+          ([Y restricts (LNil | (LCons & {head: Move} & {tail: Y}))] -> Y)
+      ](lscomp2 => ls => if ls is
+        LNil() then lscomp1(sqs)
+        LCons(h, rest) then
+          if h is Some(p) and negate(colourOf(p) === c) then
+            LCons(promote(sq, Some(p)), lscomp2(rest))
+          else lscomp2(rest))
+      lscomp2(LCons(pieceAt(bd, sq), LNil())))
+  let caps = concat(lscomp1(LCons([p + 1, q + fwd], LCons([p - 1, q + fwd], LNil()))))
+  append(movs, caps)
+//│ @ctml-search calls=673 cuts=0
+//│ ═══[TYPE ERROR] Variable 'pieceAt' has no type.
+
+:fixme // FIXME: bishopmoves has no inferred type.
+/** Generate the queen's diagonal moves before its orthogonal moves. */
+fun queenmoves(c, sq, bd) = append(bishopmoves(c, sq, bd), rookmoves(c, sq, bd))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'bishopmoves' has no type.
+
+:fixme // FIXME: any has no inferred type.
+/** Check whether any opposing piece attacks the given side's king. */
+fun kingincheck(c, bd) =
+  /** Test the attack rule for one opposing piece. */
+  fun givesCheck(kxy) = if kxy is [k, [x, y]] then
+    /** A queen applies the rook and bishop rules in that order. */
+    let kthreat = fix[Kind -> Bool](kthreat => param => if kingSquare(c, bd) is [xk, yk] and param is
+      King() then abs(x - xk) <= 1 && abs(y - yk) <= 1
+      Queen() then kthreat(rook) || kthreat(bishop)
+      Rook() then
+        (x === xk && emptyAtAll(bd, sq => if sq is [xe, ye] then
+          xe === xk && intMin(y, yk) < ye && ye < intMax(y, yk))) ||
+        (y === yk && emptyAtAll(bd, sq => if sq is [xe, ye] then
+          ye === yk && intMin(x, xk) < xe && xe < intMax(x, xk)))
+      Bishop() then
+        (x + y === xk + yk && emptyAtAll(bd, sq => if sq is [xe, ye] then
+          xe + ye === xk + yk && intMin(x, xk) < xe && xe < intMax(x, xk))) ||
+        (x - y === xk - yk && emptyAtAll(bd, sq => if sq is [xe, ye] then
+          xe - ye === xk - yk && intMin(x, xk) < xe && xe < intMax(x, xk)))
+      Knight() then
+        (abs(x - xk) === 2 && abs(y - yk) === 1) || (abs(x - xk) === 1 && abs(y - yk) === 2)
+      Pawn() then abs(x - xk) === 1 && (if c is Black() then yk === y + 1 else yk === y - 1))
+    kthreat(k)
+  any(givesCheck, forcesColoured(opponent(c), bd))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'any' has no type.
+
+:fixme // FIXME: kingincheck has no inferred type.
+/** Apply a move and discard it if the moving side would leave its king in check. */
+fun tryMove(c, ksq, m, bd) =
+  if ksq is [k, sq] and m is Move(dest, mcp, mpp) then
+    let p = [c, k]
+    let bd1 = rmPieceAt(c, sq, bd)
+    let p_ = maybe(p, x => x, mpp)
+    let bd2 = maybe(putPieceAt(dest, p_, bd1),
+      _ => putPieceAt(dest, p_, rmPieceAt(opponent(c), dest, bd1)), mcp)
+    if negate(kingincheck(c, bd2)) then Some([MoveInFull(p, sq, Move(dest, mcp, mpp)), bd2])
+    else None()
+  else raiseError(errorMessage(m))
+//│ @ctml-search calls=481 cuts=0
+//│ ═══[TYPE ERROR] Variable 'kingincheck' has no type.
+
+:fixme // FIXME: kingmoves has no inferred type.
+/** Select the move generator for the indicated piece. */
+fun rawmoves(c, ksq, bd) = if ksq is [k, sq] then
+  let m = if k is
+    King() then kingmoves
+    Queen() then queenmoves
+    Rook() then rookmoves
+    Bishop() then bishopmoves
+    Knight() then knightmoves
+    Pawn() then pawnmoves
+  m(c, sq, bd)
+//│ @ctml-search calls=16 cuts=0
+//│ ═══[TYPE ERROR] Variable 'kingmoves' has no type.
+
+:fixme // FIXME: rawmoves has no inferred type.
+/** Fold over pieces and destinations in the source order, retaining legal moves. */
+fun moveDetailsFor(c, bd) =
+  /** Prepend all legal moves for this piece to the moves for subsequent pieces. */
+  fun collect(ksq, ms) =
+    /** Prepend one move if it passes validation. */
+    fun keep(rm, rest) = maybe(x => x, h => t => LCons(h, t), tryMove(c, ksq, rm, bd))(rest)
+    foldr(keep, ms, rawmoves(c, ksq, bd))
+  foldr(collect, LNil(), forcesColoured(c, bd))
+//│ @ctml-search calls=10135 cuts=0
+//│ ═══[TYPE ERROR] Variable 'rawmoves' has no type.
+
+/** Recognize an empty line or one beginning with the two comment characters. */
+fun comment(s) = (s is LNil()) || listEq(take(2, s), nofibStringToList("--"))
+//│ @ctml-search calls=365 cuts=0
+//│ comment: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool
+
+comment(LCons("-", LNil())) as Bool
+//│ @ctml-search calls=118 cuts=0
+//│ Bool
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Return the last item of a nonempty list. */
+val last = fix[
+  [A] ->
+    ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> (LCons & {head: A} & {tail: X})) ->
+      A
+](last => ls => if ls is
+  LCons(x, LNil()) then x
+  LCons(_, t) then last(t))
+//│ @ctml-search calls=2034 cuts=1
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+/** Parse the JavaScript integer prefix of the assembled character list. */
+fun intOfString(s) = nofibParseInt(nofibListToString(s))
+//│ @ctml-search calls=90 cuts=0
+//│ intOfString: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Num
+
+:fixme // FIXME: last has no inferred type.
+/** Read the side from the first word and the target move count from the last word. */
+fun parseGoal(ls) = if ls is
+  LCons(gltxt, LNil()) then
+    let ws = words(gltxt)
+    let c = if listEq(head(ws), nofibStringToList("Black")) then black else white
+    let n = intOfString(last(ws))
+    [c, n]
+  else raiseError("parseGoal")
+//│ @ctml-search calls=4 cuts=0
+//│ ═══[TYPE ERROR] Variable 'last' has no type.
+
+/** Parse an empty square or the piece at the given file and rank. */
+fun parseSquare(r, f, c) = if c === "-" then LNil() else
+  let clr = if isUpper(c) then black else white
+  let ch = toLower(c)
+  let kin = if
+    ch === "k" then king
+    ch === "q" then queen
+    ch === "r" then rook
+    ch === "b" then bishop
+    ch === "n" then knight
+    ch === "p" then pawn
+    else raiseError("match error")
+  LCons([[clr, kin], [f, r]], LNil())
+//│ @ctml-search calls=2027 cuts=0
+//│ parseSquare: ∀α, β. α → β → Str → (((LCons ∧ {head: ⟨⟨Black ∨ White, ((((Pawn ∨ Knight) ∨ Bishop) ∨ Rook) ∨ Queen) ∨ King⟩, ⟨β, α⟩⟩}) ∧ {tail: LNil}) ∨ LNil)
+
+/** Parse the nonspace characters in a rank, pairing them with files one through eight. */
+fun parseRank(r, x) =
+  concat(zipWith((a, b) => parseSquare(r, a, b), enumFromTo(1, 8),
+    filter(pp => negate(pp === " "), x)))
+//│ @ctml-search calls=2273 cuts=0
+//│ parseRank: ∀α, β, Y. {β ≤ Str, Y ≥ LNil ∨ ((LCons ∧ {head: ⟨⟨Black ∨ White, ((((Pawn ∨ Knight) ∨ Bishop) ∨ Rook) ∨ Queen) ∨ King⟩, ⟨Int, α⟩⟩}) ∧ {tail: Y})} ⟹ α → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X) → Y
+
+:fixme // FIXME: putPieceAt has no inferred type.
+/** Read the ranks from top to bottom and place the parsed pieces in source fold order. */
+fun parseBoard(ls) =
+  /** Place one parsed piece. */
+  fun addPiece(psq, x) = if psq is [p, sq] then putPieceAt(sq, p, x)
+  foldr(addPiece, emptyBoard, concat(zipWith(parseRank, reverse(enumFromTo(1, 8)), ls)))
+//│ @ctml-search calls=2238 cuts=0
+//│ ═══[TYPE ERROR] Variable 'putPieceAt' has no type.
+
+:fixme // FIXME: parseGoal has no inferred type.
+/** Drop comments and split the eight board ranks from the goal. */
+fun parseProblem(s) =
+  if splitAt(8, filter(x => negate(comment(x)), s)) is [bdtxt, gltxt] then
+    let bd = parseBoard(bdtxt)
+    let gl = parseGoal(gltxt)
+    [bd, gl]
+//│ @ctml-search calls=4 cuts=0
+//│ ═══[TYPE ERROR] Variable 'parseGoal' has no type.
+
+:fixme // FIXME: parseProblem has no inferred type.
+/** Read a complete puzzle from its character list. */
+fun readProblem(s) = parseProblem(lines(s))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'parseProblem' has no type.
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Fold with a delayed result for the rest of the input. */
+val foldr_lz = fix[
+  [A, B] -> (A -> (Delayed & {resume: () -> B}) -> B) -> B ->
+    ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) -> B
+](foldr_lz => (f, a, x) => if x is
+  LCons(h, t) then f(h, delay(() => foldr_lz(f, a, t)))
+  LNil() then a)
+//│ @ctml-search calls=5567 cuts=2
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+/** Search for a solution after every legal defence. */
+data class Replies()
+/** Search for the first attacking move that has a solution after every defence. */
+data class Attack()
+//│ @ctml-search calls=0 cuts=0
+//│ Replies: Unit → Replies
+//│ @ctml-search calls=0 cuts=0
+//│ Attack: Unit → Attack
+
+:fixme // FIXME: foldr_lz has no inferred type.
+/** Alternate the source's all-replies and first-solution searches. */
+val search = fix[
+  (Replies -> Board -> Colour -> Num -> (None | (Some & {value: ReplySolutions}))) &
+    (Attack -> Board -> Colour -> Num -> (None | (Some & {value: AttackSolution})))
+](search => (task, bd, c, n) => if task is
+  Replies() then
+    let mds = moveDetailsFor(c, bd)
+    /** Require a solution for this reply before inspecting the rest. */
+    fun solnAnd(mifb, rest) = if mifb is [mif, b] then
+      if search(Attack(), b, opponent(c), numSub(n, numFromInt(1))) is
+        None() then None()
+        Some(s) and force(rest) is
+          None() then None()
+          Some(ms) then Some(LCons([mif, s], ms))
+    if
+      n === numFromInt(0) then if null_(mds) then Some(LNil()) else None()
+      numGt(n, numFromInt(0)) then foldr_lz(solnAnd, Some(LNil()), mds)
+      else raiseError("n < 0")
+  Attack() then
+    /** Keep a mate or an attack with a solution after every reply. */
+    fun solnOr(mifb, other) = if mifb is [mif, b] then
+      if search(Replies(), b, opponent(c), numSub(n, numFromInt(1))) is
+        None() then force(other)
+        Some(LNil()) then
+          if kingincheck(opponent(c), b) then Some(Solution(mif, LNil())) else force(other)
+        Some(rs) then Some(Solution(mif, rs))
+    if numGt(n, numFromInt(0)) then
+      let mds = moveDetailsFor(c, bd)
+      foldr_lz(solnOr, None(), mds)
+    else raiseError("n <= 0"))
+//│ @ctml-search calls=137 cuts=0
+//│ ═══[TYPE ERROR] Variable 'foldr_lz' has no type.
+
+/** Produce one space per positive indentation column. */
+val tab = fix[Int -> ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X)](tab => n =>
+  if n <= 0 then LNil() else LCons(" ", tab(n - 1)))
+//│ @ctml-search calls=359 cuts=0
+//│ tab: Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X)
+
+/** Render a mating move and its compacted replies. */
+data class ShowSolution(solution, turn)
+/** Render the alternatives at a turn. */
+data class ShowReplies(replies, turn)
+//│ @ctml-search calls=75 cuts=0
+//│ ShowSolution: ∀α, β. α → β → ((ShowSolution ∧ {solution: α}) ∧ {turn: β})
+//│ @ctml-search calls=75 cuts=0
+//│ ShowReplies: ∀γ, δ. γ → δ → ((ShowReplies ∧ {replies: γ}) ∧ {turn: δ})
+
+:fixme // FIXME: showMoves has no inferred type.
+/** Render the source's descriptive notation for an entire compacted solution. */
+val render = fix[
+  (
+    (ShowReplies & {replies: ReplyGroups} & {turn: Int}) |
+      (ShowSolution & {solution: GroupedSolution} & {turn: Int})
+  ) ->
+    ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X)
+](render => task => if task is
+  ShowReplies(rs, n) and rs is
+    LNil() then LNil()
+    LCons([mifs, s], rest) then
+      append(tab(n), append(nofibStringToList("if "),
+        if null_(rest) && 1 < listLen(mifs) then nofibStringToList("others")
+        else append(showMoves(mifs), append(nofibStringToList("; "),
+          append(render(ShowSolution(s, n + 1)), render(ShowReplies(rest, n)))))))
+  ShowSolution(Soln(mif, rs), n) then
+    append(nofibStringToList(stringOfInt(n)),
+      append(nofibStringToList(". "), append(showMoveInFull(mif),
+        if rs is
+          LNil() then nofibStringToList("++\n")
+          LCons([mifs, s], LNil()) then
+            append(nofibStringToList(", "),
+              append(if 1 < listLen(mifs) then nofibStringToList("...") else showMoves(mifs),
+                append(nofibStringToList("; "), render(ShowSolution(s, n + 1)))))
+          else append(nofibStringToList(",\n"), render(ShowReplies(sort(rs), n)))))))
+//│ @ctml-search calls=212 cuts=0
+//│ ═══[TYPE ERROR] Variable 'showMoves' has no type.
+
+/** Compact one raw solution. */
+data class Compact(solution)
+/** Group one reply with any existing replies that render to the same continuation. */
+data class InsertCompact(reply, groups)
+//│ @ctml-search calls=16 cuts=0
+//│ Compact: ∀α. α → (Compact ∧ {solution: α})
+//│ @ctml-search calls=75 cuts=0
+//│ InsertCompact: ∀β, γ. β → γ → ((InsertCompact ∧ {reply: β}) ∧ {groups: γ})
+
+:fixme // FIXME: render has no inferred type.
+/** Group replies with equal continuation text, preserving the source insertion order. */
+val compact = fix[
+  ((Compact & {solution: AttackSolution}) -> GroupedSolution) &
+    (
+      (InsertCompact & {reply: [MoveInFull, AttackSolution]} & {groups: ReplyGroups}) ->
+        ReplyGroups
+    )
+](compact => task => if task is
+  Compact(Solution(mif, rs)) then
+    Soln(mif, foldr((r, ls) => compact(InsertCompact(r, ls)), LNil(), rs))
+  InsertCompact([mif, s], ls) then
+    /** Insert a move before the first move greater than or equal to it. */
+    let insert = fix[MoveInFull -> MoveGroup -> MoveGroup](insert => (x, ls) => if ls is
+      LNil() then LCons(x, LNil())
+      LCons(y, ys) then
+        if 0 < moveInFullCompare(x, y) then LCons(y, insert(x, ys))
+        else LCons(x, LCons(y, ys)))
+    let cs = compact(Compact(s))
+    /** Insert a group into the sorted list or merge it with an equal continuation. */
+    let ic = fix[ReplyGroups -> ReplyGroups](ic => ls => if ls is
+      LNil() then LCons([LCons(mif, LNil()), cs], LNil())
+      LCons([mifs, cs_], rest) then
+        let a = render(ShowSolution(cs, 1))
+        let b = render(ShowSolution(cs_, 1))
+        let gt = (x, y) => strLt(y, x)
+        if
+          ltList(a, b, strLt, gt) then LCons([LCons(mif, LNil()), cs], LCons([mifs, cs_], rest))
+          listEq(a, b) then LCons([insert(mif, mifs), cs], rest)
+          negate(ltList(a, b, strLt, gt)) then LCons([mifs, cs_], ic(rest))
+          else raiseError("compare error"))
+    ic(ls))
+//│ @ctml-search calls=4994 cuts=0
+//│ ═══[TYPE ERROR] Variable 'render' has no type.
+
+:fixme // FIXME: render has no inferred type.
+/** Render a compacted solution or the source message for an unsolved puzzle. */
+fun showResult(s) = if s is
+  None() then nofibStringToList("No solution!")
+  Some(s) then render(ShowSolution(compact(Compact(s)), 1))
+//│ @ctml-search calls=21 cuts=0
+//│ ═══[TYPE ERROR] Variable 'render' has no type.
+
+:fixme // FIXME: showResult has no inferred type.
+/** Search for mate with at most the advertised number of moves by the attacking side. */
+fun solve(bd, c, n) =
+  let plies = numSub(numMul(numFromInt(2), n), numFromInt(1))
+  showResult(search(Attack(), bd, c, plies))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'showResult' has no type.
+
+:fixme // FIXME: showBoard has no inferred type.
+/** Read the Heathcote puzzle, then render the initial board and the solution. */
+fun testMate_nofib(dummy) =
+  let input = nofibStringToList(
+    nofibReadText("./hkmc2/shared/src/test/mlscript/nofib/input/heathcote3.prob"))
+  if readProblem(input) is [bd, [c, n]] then
+    append(showBoard(bd), append(nofibStringToList("\n"),
+      append(showColour(c), append(nofibStringToList(" to move and mate in "),
+        append(nofibStringToList(stringOfFloat(n)), append(nofibStringToList("\n"),
+          append(nofibStringToList("\n"), solve(bd, c, n))))))))
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'showBoard' has no type.
+
+:fixme // FIXME: testMate_nofib has no inferred type.
+/** Run the source benchmark with argument zero. */
+fun main() = nofibListToString(testMate_nofib(0))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testMate_nofib' has no type.
+
+// Concrete calls exercise the inferred square operations, optional results, and parser.
+squareCompare([3, 2], [4, 2]) as Int
+onboard([8, 1]) as Bool
+toLower("King") as Str
+intOfString(LCons("3", LNil())) as Num
+parseSquare(3, 5, "p") as (LNil | (LCons & {head: [Piece, Square]} & {tail: LNil}))
+//│ @ctml-search calls=15 cuts=0
+//│ Int
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+//│ @ctml-search calls=8 cuts=0
+//│ Str
+//│ @ctml-search calls=126 cuts=0
+//│ Num
+//│ @ctml-search calls=187 cuts=0
+//│ LNil ∨ ((LCons ∧ {head: ⟨Piece, Square⟩}) ∧ {tail: LNil})
+
+maybe(0, x => x + 1, Some(2)) as Int
+maybe(0, x => x + 1, None()) as Int
+//│ @ctml-search calls=6256 cuts=0
+//│ Int
+//│ @ctml-search calls=1269 cuts=0
+//│ Int
+
+:te
+maybe(0, x => x + 1, Some("two")) as Int
+//│ @ctml-search calls=1151 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
+//│ Typing error tree:
+//│   α ≤ β → γ
+//│     δ → ε ≤ β → γ
+//│       β ≤ δ
+//│         β ≤ (¬({ε ≥ ζ} ⟹ ¬None) ∨ ¬({ε ≥ Int, η ≤ Int} ⟹ ¬({value: η} ∧ Some))) ∧ (¬({ε ≥ ζ} ⟹ ¬None) ∨ ¬({θ ≤ η → ε} ⟹ ¬({value: η} ∧ Some)))
+//│           Some ∧ {value: ι} ≤ (¬({ε ≥ ζ} ⟹ ¬None) ∨ ¬({ε ≥ Int, η ≤ Int} ⟹ ¬({value: η} ∧ Some))) ∧ (¬({ε ≥ ζ} ⟹ ¬None) ∨ ¬({θ ≤ η → ε} ⟹ ¬({value: η} ∧ Some)))
+//│             Some ∧ {value: ι} ≤ ¬({ε ≥ ζ} ⟹ ¬None) ∨ ¬({ε ≥ Int, η ≤ Int} ⟹ ¬({value: η} ∧ Some))
+//│               Some ∧ {value: ι} ≤ ¬({ε ≥ ζ} ⟹ ¬None)
+//│                 Some ∧ {value: ι} ≤ None
+//│                   Some ≤ None
+//│                   {value: ι} ≤ None
+//│                     ι ≤ ⊥
+//│                       Str ≤ ⊥
+//│               Some ∧ {value: ι} ≤ ¬({ε ≥ Int, η ≤ Int} ⟹ ¬({value: η} ∧ Some))
+//│                 Some ∧ {value: ι} ≤ ¬({η ≤ Int} ⟹ ¬({value: η} ∧ Some))
+//│                   Some ∧ {value: ι} ≤ {value: η} ∧ Some
+//│                     Some ∧ {value: ι} ≤ {value: η}
+//│                       Some ≤ {value: η}
+//│                       {value: ι} ≤ {value: η}
+//│                         ι ≤ η
+//│                           ι ≤ (¬({δ ≤ None, ε ≥ ζ} ⟹ ⊥) ∨ ¬({δ ≤ {value: η} ∧ Some, ε ≥ Int} ⟹ ¬Int)) ∧ Int
+//│                             Str ≤ (¬({δ ≤ None, ε ≥ ζ} ⟹ ⊥) ∨ ¬({δ ≤ {value: η} ∧ Some, ε ≥ Int} ⟹ ¬Int)) ∧ Int
+//│                               Str ≤ Int
+
+val sampleBoard = Board(LCons([king, [5, 3]], LNil()), LCons([pawn, [2, 2]], LNil()))
+sampleBoard as Board
+//│ @ctml-search calls=437 cuts=0
+//│ sampleBoard: (Board ∧ {white: (LCons ∧ {head: ⟨King, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}) ∧ {black: (LCons ∧ {head: ⟨Pawn, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}
+//│ @ctml-search calls=1 cuts=0
+//│ Board
+
+forcesColoured(white, sampleBoard) as LCons
+//│ @ctml-search calls=585 cuts=0
+//│ LCons
+
+if forcesColoured(white, sampleBoard) is LCons([King(), [file, rank]], LNil()) then
+  file + rank
+else 0
+//│ @ctml-search calls=7314 cuts=702
+//│ ∀α, β, γ. {(({black: β} ∧ {white: α}) ∧ Board) → α ≤ ((Board ∧ {white: (LCons ∧ {head: ⟨King, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}) ∧ {black: (LCons ∧ {head: ⟨Pawn, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}) → γ, γ ≤ ((({head: ⟨King, ⟨⊤, Int⟩⟩} ∧ LCons) ∧ {tail: LNil}) ∧ {head: ⟨⊤, ⟨Int, ⊤⟩⟩} ∧ (LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil}) ∨ ¬((LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil}), α ≤ (((((({head: ⟨King, ⟨⊤, Int⟩⟩} ∧ LCons) ∧ {tail: LNil}) ∧ {head: ⟨⊤, ⟨Int, ⊤⟩⟩} ∧ (LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil}) ∨ ¬((LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil})) ∧ (¬({White ≤ Black} ⟹ β) ∨ {head: ⟨King, ⟨⊤, Int⟩⟩})) ∧ (¬({White ≤ Black} ⟹ β) ∨ LCons)) ∧ (¬({White ≤ Black} ⟹ β) ∨ {tail: LNil}), γ ≥ α, α ≥ (LCons ∧ {head: ⟨King, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}, β ≥ (LCons ∧ {head: ⟨Pawn, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}} ⟹ ({γ ≤ ({head: ⟨King, ⟨Int, Int⟩⟩} ∧ LCons) ∧ {tail: LNil}} ⟹ Int) ∧ ({γ ≤ ¬((LCons ∧ {head: ⟨King, ⟨⊤, ⊤⟩⟩}) ∧ {tail: LNil})} ⟹ Int)
+
+val sampleMove = MoveInFull([white, knight], [3, 3], Move([1, 2], None(), None()))
+sampleMove as MoveInFull
+//│ @ctml-search calls=403 cuts=0
+//│ sampleMove: ((MoveInFull ∧ {piece: ⟨White, Knight⟩}) ∧ {origin: ⟨Int, Int⟩}) ∧ {move: ((Move ∧ {destination: ⟨Int, Int⟩}) ∧ {capture: None}) ∧ {promotion: None}}
+//│ @ctml-search calls=1 cuts=0
+//│ MoveInFull
+
+Move([5, 4], Some([black, pawn]), Some([white, queen])) as Move
+//│ @ctml-search calls=344 cuts=0
+//│ Move
+
+:te
+onboard([1, "2"])
+//│ @ctml-search calls=4 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ⟨Int, Int⟩ → Bool ≤ ⟨Int, Str⟩ → α.
+//│ Typing error tree:
+//│   ⟨Int, Int⟩ → Bool ≤ ⟨Int, Str⟩ → α
+//│     ⟨Int, Str⟩ ≤ ⟨Int, Int⟩
+//│       Str ≤ Int
+
+:te
+Move([5, "4"], None(), None())
+//│ @ctml-search calls=18 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ. {β ≤ OptionalPiece, γ ≤ OptionalPiece, α ≤ Square} ⟹ α → β → γ → (((Move ∧ {destination: α}) ∧ {capture: β}) ∧ {promotion: γ}) ≤ ⟨Int, Str⟩ → δ.
+//│ Typing error tree:
+//│   ∀α, β, γ. {β ≤ OptionalPiece, γ ≤ OptionalPiece, α ≤ Square} ⟹ α → β → γ → (((Move ∧ {destination: α}) ∧ {capture: β}) ∧ {promotion: γ}) ≤ ⟨Int, Str⟩ → δ
+//│     {ζ ≤ OptionalPiece, η ≤ OptionalPiece, ε ≤ Square} ⟹ ε → ζ → η → (((Move ∧ {destination: ε}) ∧ {capture: ζ}) ∧ {promotion: η}) ≤ ⟨Int, Str⟩ → δ
+//│       {η ≤ OptionalPiece, ε ≤ Square} ⟹ ε → ζ → η → (((Move ∧ {destination: ε}) ∧ {capture: ζ}) ∧ {promotion: η}) ≤ ⟨Int, Str⟩ → δ
+//│         {ε ≤ Square} ⟹ ε → ζ → η → (((Move ∧ {destination: ε}) ∧ {capture: ζ}) ∧ {promotion: η}) ≤ ⟨Int, Str⟩ → δ
+//│           ε → ζ → η → (((Move ∧ {destination: ε}) ∧ {capture: ζ}) ∧ {promotion: η}) ≤ ⟨Int, Str⟩ → δ
+//│             ⟨Int, Str⟩ ≤ ε
+//│               ⟨Int, Str⟩ ≤ Square
+//│                 ⟨Int, Str⟩ ≤ ⟨Int, Int⟩
+//│                   Str ≤ Int
+
+:te
+Move([5, 4], Some([white, "pawn"]), None())
+//│ @ctml-search calls=80 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
+//│ Typing error tree:
+//│   α ≤ β → γ
+//│     δ → ε → (((Move ∧ {destination: ζ}) ∧ {capture: δ}) ∧ {promotion: ε}) ≤ β → γ
+//│       β ≤ δ
+//│         β ≤ OptionalPiece
+//│           Some ∧ {value: η} ≤ OptionalPiece
+//│             Some ∧ {value: η} ≤ None ∨ (Some ∧ {value: Piece})
+//│               Some ∧ {value: η} ≤ None
+//│                 Some ≤ None
+//│                 {value: η} ≤ None
+//│                   η ≤ ⊥
+//│                     ⟨White, Str⟩ ≤ ⊥
+//│               Some ∧ {value: η} ≤ Some ∧ {value: Piece}
+//│                 Some ∧ {value: η} ≤ {value: Piece}
+//│                   Some ≤ {value: Piece}
+//│                   {value: η} ≤ {value: Piece}
+//│                     η ≤ Piece
+//│                       ⟨White, Str⟩ ≤ Piece
+//│                         ⟨White, Str⟩ ≤ ⟨Colour, Kind⟩
+//│                           Str ≤ Kind
+//│                             Str ≤ ((((King ∨ Queen) ∨ Rook) ∨ Bishop) ∨ Knight) ∨ Pawn
+//│                               Str ≤ (((King ∨ Queen) ∨ Rook) ∨ Bishop) ∨ Knight
+//│                                 Str ≤ ((King ∨ Queen) ∨ Rook) ∨ Bishop
+//│                                   Str ≤ (King ∨ Queen) ∨ Rook
+//│                                     Str ≤ King ∨ Queen
+//│                                       Str ≤ King
+//│                                       Str ≤ Queen
+//│                                     Str ≤ Rook
+//│                                   Str ≤ Bishop
+//│                                 Str ≤ Knight
+//│                               Str ≤ Pawn
+
+:te
+Board(LCons([white, [5, 3]], LNil()), LNil())
+//│ @ctml-search calls=86 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {β ≤ Forces, α ≤ Forces} ⟹ α → β → ((Board ∧ {white: α}) ∧ {black: β}) ≤ γ → δ.
+//│ Typing error tree:
+//│   ∀α, β. {β ≤ Forces, α ≤ Forces} ⟹ α → β → ((Board ∧ {white: α}) ∧ {black: β}) ≤ γ → δ
+//│     {ζ ≤ Forces, ε ≤ Forces} ⟹ ε → ζ → ((Board ∧ {white: ε}) ∧ {black: ζ}) ≤ γ → δ
+//│       {ε ≤ Forces} ⟹ ε → ζ → ((Board ∧ {white: ε}) ∧ {black: ζ}) ≤ γ → δ
+//│         ε → ζ → ((Board ∧ {white: ε}) ∧ {black: ζ}) ≤ γ → δ
+//│           γ ≤ ε
+//│             γ ≤ Forces
+//│               (LCons ∧ {head: η}) ∧ {tail: θ} ≤ Forces
+//│                 (LCons ∧ {head: η}) ∧ {tail: θ} ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: X})} ⟹ X
+//│                   (LCons ∧ {head: η}) ∧ {tail: θ} ≤ {ι ≥ LNil ∨ ((LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: ι})} ⟹ ι
+//│                     (LCons ∧ {head: η}) ∧ {tail: θ} ≤ ι
+//│                       (LCons ∧ {head: η}) ∧ {tail: θ} ≤ LNil
+//│                         LCons ∧ {head: η} ≤ LNil
+//│                           LCons ≤ LNil
+//│                           {head: η} ≤ LNil
+//│                             η ≤ ⊥
+//│                               ⟨White, ⟨Int, Int⟩⟩ ≤ ⊥
+//│                         {tail: θ} ≤ LNil
+//│                           θ ≤ ⊥
+//│                             κ ≤ ⊥
+//│                               LNil ≤ ⊥
+//│                       (LCons ∧ {head: η}) ∧ {tail: θ} ≤ (LCons ∧ {head: ⟨Kind, Square⟩}) ∧ {tail: ι}
+//│                         (LCons ∧ {head: η}) ∧ {tail: θ} ≤ LCons ∧ {head: ⟨Kind, Square⟩}
+//│                           (LCons ∧ {head: η}) ∧ {tail: θ} ≤ {head: ⟨Kind, Square⟩}
+//│                             LCons ∧ {head: η} ≤ {head: ⟨Kind, Square⟩}
+//│                               LCons ≤ {head: ⟨Kind, Square⟩}
+//│                               {head: η} ≤ {head: ⟨Kind, Square⟩}
+//│                                 η ≤ ⟨Kind, Square⟩
+//│                                   ⟨White, ⟨Int, Int⟩⟩ ≤ ⟨Kind, Square⟩
+//│                                     White ≤ Kind
+//│                                       White ≤ ((((King ∨ Queen) ∨ Rook) ∨ Bishop) ∨ Knight) ∨ Pawn
+//│                                         White ≤ (((King ∨ Queen) ∨ Rook) ∨ Bishop) ∨ Knight
+//│                                           White ≤ ((King ∨ Queen) ∨ Rook) ∨ Bishop
+//│                                             White ≤ (King ∨ Queen) ∨ Rook
+//│                                               White ≤ King ∨ Queen
+//│                                                 White ≤ King
+//│                                                 White ≤ Queen
+//│                                               White ≤ Rook
+//│                                             White ≤ Bishop
+//│                                           White ≤ Knight
+//│                                         White ≤ Pawn
+//│                             {tail: θ} ≤ {head: ⟨Kind, Square⟩}
+//│                               θ ≤ ⊥
+//│                                 κ ≤ ⊥
+//│                                   LNil ≤ ⊥
+
+// The rank accepts the entire union of six piece kinds at one implicit call.
+declare fun anyKind: Unit -> Kind
+//│ anyKind: Unit → Kind
+
+kindOrder(anyKind(())) as Int
+//│ @ctml-search calls=38 cuts=0
+//│ Int

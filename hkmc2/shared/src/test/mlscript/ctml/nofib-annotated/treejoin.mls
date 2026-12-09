@@ -1,0 +1,243 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 108 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/treejoin.mls.
+// Input triples and five-field join rows use right-nested pairs.
+
+/** The empty search tree. */
+data class Empty()
+/** An internal node whose left keys are at most k. */
+data class Node(k: Int, l, r)
+/** An entry keyed by an integer. */
+data class Leaf(k: Int, e)
+/** A successful tree lookup. */
+data class Some(value)
+/** A missing tree key. */
+data class None()
+/** The three integer columns of one input row. */
+type InputRow = [Int, [Int, Int]]
+//│ @ctml-search calls=0 cuts=0
+//│ Empty: Unit → Empty
+//│ @ctml-search calls=227 cuts=0
+//│ Node: ∀α, β, γ. {α ≤ Int} ⟹ α → β → γ → (((Node ∧ {k: α}) ∧ {l: β}) ∧ {r: γ})
+//│ @ctml-search calls=95 cuts=0
+//│ Leaf: ∀δ, ε. {δ ≤ Int} ⟹ δ → ε → ((Leaf ∧ {k: δ}) ∧ {e: ε})
+//│ @ctml-search calls=16 cuts=0
+//│ Some: ∀ζ. ζ → (Some ∧ {value: ζ})
+//│ @ctml-search calls=0 cuts=0
+//│ None: Unit → None
+//│ InputRow = ⟨Int, ⟨Int, Int⟩⟩
+
+/** The five integer columns retained by the join. */
+type JoinedRow = [Int, [Int, [Int, [Int, Int]]]]
+//│ JoinedRow = ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩
+
+/** A lookup tree containing the original three-column rows. */
+type InputTree = [X restricts (Empty | (Leaf & {e: InputRow}) | (Node & {l: X} & {r: X}))] -> X
+//│ InputTree = ∀X. {X ≥ (Empty ∨ (Leaf ∧ {e: InputRow})) ∨ ((Node ∧ {l: X}) ∧ {r: X})} ⟹ X
+
+/** A lookup tree containing the rows produced by the join. */
+type JoinedTree = [X restricts (Empty | (Leaf & {e: JoinedRow}) | (Node & {l: X} & {r: X}))] -> X
+//│ JoinedTree = ∀X. {X ≥ (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: X}) ∧ {r: X})} ⟹ X
+
+/** Recognize exactly the two separators consumed by the source parser. */
+fun isSpace(c) = c === " " || c === "\n"
+//│ @ctml-search calls=40 cuts=0
+//│ isSpace: ⊤ → Bool
+
+/** Recognize an ASCII decimal digit. */
+fun isDigit(c) =
+  let n = nofibCodePoint(c)
+  48 <= n && n <= 57
+//│ @ctml-search calls=63 cuts=0
+//│ isDigit: Str → Bool
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Insert a new leaf and reject a duplicate key. */
+val insertT = fix[
+  [A] -> Int -> A ->
+    ([X restricts (Empty | (Leaf & {e: A}) | (Node & {l: X} & {r: X}))] -> X) ->
+      ([Y restricts (Empty | (Leaf & {e: A}) | (Node & {l: Y} & {r: Y}))] -> Y)
+](insertT => (k, e, t) => if t is
+  Node(k_, l, r) then
+    if k <= k_ then Node(k_, insertT(k, e, l), r)
+    else Node(k_, l, insertT(k, e, r))
+  Leaf(k_, old) then
+    let entry = Leaf(k, e)
+    if
+      k < k_ then Node(k, entry, Leaf(k_, old))
+      k_ < k then Node(k_, Leaf(k_, old), entry)
+      else raiseError("already exist")
+  Empty() then Leaf(k, e))
+//│ @ctml-search calls=20001 cuts=81
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Follow the split keys to find a single entry. */
+val lookupT = fix[
+  [A] -> Int -> ([X restricts (Empty | (Leaf & {e: A}) | (Node & {l: X} & {r: X}))] -> X) ->
+    (None | (Some & {value: A}))
+](lookupT => (k, t) => if t is
+  Node(k_, l, r) then
+    if k <= k_ then lookupT(k, l) else lookupT(k, r)
+  Leaf(k_, e) then if k === k_ then Some(e) else None()
+  Empty() then None())
+//│ @ctml-search calls=10909 cuts=23
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Scan a decimal prefix and drop following source separators. */
+fun readInt(s) =
+  /** Accumulate the digits, retaining the source re-cons of the first nondigit. */
+  let readInt_ = fix[
+    Int -> ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X) ->
+      [Int, ([Y restricts (LNil | (LCons & {head: Str} & {tail: Y}))] -> Y)]
+  ](readInt_ => (n, cs) => if cs is
+    LCons(c, cs_) and isDigit(c) then
+      readInt_(n * 10 + nofibCodePoint(c) - 48, cs_)
+    LCons(c, _) then [n, leaveWhile(isSpace, LCons(c, cs))]
+    LNil() then [n, leaveWhile(isSpace, cs)])
+  readInt_(0, s)
+//│ @ctml-search calls=20001 cuts=67
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: insertT has no inferred type.
+/** Join the third field of the first row to the first field of the second tree. */
+val join = fix[InputTree -> InputTree -> JoinedTree -> JoinedTree](join => (t1, t2, j) => if
+  t1 is Empty() then j
+  t2 is Empty() then j
+  t1 is Leaf(_, [a, [b, c]]) and lookupT(c, t2) is
+    None() then j
+    Some([d, [e, _]]) then insertT(c, [a, [b, [c, [d, e]]]], j)
+  t1 is Node(_, l, r) then join(l, t2, join(r, t2, j)))
+//│ @ctml-search calls=44 cuts=0
+//│ ═══[TYPE ERROR] Variable 'insertT' has no type.
+
+:fixme // FIXME: insertT has no inferred type.
+/** Read successive three-field rows and insert each with its selected key. */
+val readTree = fix[
+  (InputRow -> Int) -> ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X) ->
+    InputTree -> InputTree
+](readTree => (fk, s, t) => if
+  s is LNil() then t
+  readInt(s) is [f, s_] and readInt(s_) is [g, s__] and readInt(s__) is [h, s___] then
+    let e = [f, [g, h]]
+    let k = fk(e)
+    readTree(fk, s___, insertT(k, e, t)))
+//│ @ctml-search calls=26 cuts=0
+//│ ═══[TYPE ERROR] Variable 'insertT' has no type.
+
+/** Select the first column as the tree key. */
+fun firstColumn(row) = if row is [key, [_, _]] then key
+//│ @ctml-search calls=53 cuts=0
+//│ firstColumn: ∀α. ⟨α, ⟨⊤, ⊤⟩⟩ → α
+
+/** Render one joined row with the source five-field formatting. */
+fun renderRow(row) = if row is [a, [b, [c, [d, e]]]] then
+  "[" ++ stringOfInt(a) ++ ", " ++ stringOfInt(b) ++ ", " ++ stringOfInt(c) ++ ", " ++
+    stringOfInt(d) ++ ", " ++ stringOfInt(e) ++ "]"
+//│ @ctml-search calls=1335 cuts=0
+//│ renderRow: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩ → Str
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Render the joined tree with the source constructor names and tuple punctuation. */
+val renderJoin = fix[JoinedTree -> Str](renderJoin => t => if t is
+  Empty() then "Empty"
+  Node(k, l, r) then
+    "Node(" ++ stringOfInt(k) ++ ", " ++ renderJoin(l) ++ ", " ++ renderJoin(r) ++ ")"
+  Leaf(k, e) then "Leaf(" ++ stringOfInt(k) ++ ", " ++ renderRow(e) ++ ")")
+//│ @ctml-search calls=10731 cuts=82
+//│ ═══[TYPE ERROR] Cannot solve judgment ((JoinedTree → Str) → JoinedTree → Str) → JoinedTree → Str ≤ (∀α, β, γ, δ, ε. {γ ≥ ({β ≤ Empty} ⟹ Str) ∧ ({α ≤ ¬({β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ ¬((δ ∨ ε) → Str)) ∨ ¬({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥), β ≤ ¬({α ≤ (δ ∨ ε) → Str} ⟹ ¬((({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf)} ⟹ ({α ≤ (δ ∨ ε) → Str, β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ Str) ∧ ({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ Str)), β ≤ Empty ∨ ¬({α ≤ ¬({β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ ¬((δ ∨ ε) → Str)) ∨ ¬({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥), γ ≥ ({α ≤ (δ ∨ ε) → Str, β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ Str) ∧ ({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ Str)} ⟹ ¬(¬({α ≤ (δ ∨ ε) → Str} ⟹ ¬((({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf))), α ≤ ¬({β ≤ Empty} ⟹ ⊥) ∨ ¬({β ≤ ¬({α ≤ (δ ∨ ε) → Str} ⟹ ¬((({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf)} ⟹ ¬(¬({β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ ¬((δ ∨ ε) → Str)) ∨ ¬({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥)))} ⟹ α → β → γ) → ζ.
+//│ Typing error tree:
+//│   ((JoinedTree → Str) → JoinedTree → Str) → JoinedTree → Str ≤ (∀α, β, γ, δ, ε. {γ ≥ ({β ≤ Empty} ⟹ Str) ∧ ({α ≤ ¬({β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ ¬((δ ∨ ε) → Str)) ∨ ¬({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥), β ≤ ¬({α ≤ (δ ∨ ε) → Str} ⟹ ¬((({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf)} ⟹ ({α ≤ (δ ∨ ε) → Str, β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ Str) ∧ ({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ Str)), β ≤ Empty ∨ ¬({α ≤ ¬({β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ ¬((δ ∨ ε) → Str)) ∨ ¬({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥), γ ≥ ({α ≤ (δ ∨ ε) → Str, β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ Str) ∧ ({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ Str)} ⟹ ¬(¬({α ≤ (δ ∨ ε) → Str} ⟹ ¬((({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf))), α ≤ ¬({β ≤ Empty} ⟹ ⊥) ∨ ¬({β ≤ ¬({α ≤ (δ ∨ ε) → Str} ⟹ ¬((({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf)} ⟹ ¬(¬({β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ ¬((δ ∨ ε) → Str)) ∨ ¬({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥)))} ⟹ α → β → γ) → ζ
+//│     ∀α, β, γ, δ, ε. {γ ≥ ({β ≤ Empty} ⟹ Str) ∧ ({α ≤ ¬({β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ ¬((δ ∨ ε) → Str)) ∨ ¬({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥), β ≤ ¬({α ≤ (δ ∨ ε) → Str} ⟹ ¬((({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf)} ⟹ ({α ≤ (δ ∨ ε) → Str, β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ Str) ∧ ({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ Str)), β ≤ Empty ∨ ¬({α ≤ ¬({β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ ¬((δ ∨ ε) → Str)) ∨ ¬({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥), γ ≥ ({α ≤ (δ ∨ ε) → Str, β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ Str) ∧ ({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ Str)} ⟹ ¬(¬({α ≤ (δ ∨ ε) → Str} ⟹ ¬((({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf))), α ≤ ¬({β ≤ Empty} ⟹ ⊥) ∨ ¬({β ≤ ¬({α ≤ (δ ∨ ε) → Str} ⟹ ¬((({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf)} ⟹ ¬(¬({β ≤ (({k: Int} ∧ {r: ε}) ∧ {l: δ}) ∧ Node} ⟹ ¬((δ ∨ ε) → Str)) ∨ ¬({β ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥)))} ⟹ α → β → γ ≤ (JoinedTree → Str) → JoinedTree → Str
+//│       {ι ≥ ({θ ≤ Empty} ⟹ Str) ∧ ({η ≤ ¬({θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ ¬((κ ∨ λ) → Str)) ∨ ¬({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥), θ ≤ ¬({η ≤ (κ ∨ λ) → Str} ⟹ ¬((({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf)} ⟹ ({η ≤ (κ ∨ λ) → Str, θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ Str) ∧ ({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ Str)), θ ≤ Empty ∨ ¬({η ≤ ¬({θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ ¬((κ ∨ λ) → Str)) ∨ ¬({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥), ι ≥ ({η ≤ (κ ∨ λ) → Str, θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ Str) ∧ ({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ Str)} ⟹ ¬(¬({η ≤ (κ ∨ λ) → Str} ⟹ ¬((({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf))), η ≤ ¬({θ ≤ Empty} ⟹ ⊥) ∨ ¬({θ ≤ ¬({η ≤ (κ ∨ λ) → Str} ⟹ ¬((({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf)} ⟹ ¬(¬({θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ ¬((κ ∨ λ) → Str)) ∨ ¬({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥)))} ⟹ η → θ → ι ≤ (JoinedTree → Str) → JoinedTree → Str
+//│         {θ ≤ Empty ∨ ¬({η ≤ ¬({θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ ¬((κ ∨ λ) → Str)) ∨ ¬({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥), ι ≥ ({η ≤ (κ ∨ λ) → Str, θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ Str) ∧ ({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ Str)} ⟹ ¬(¬({η ≤ (κ ∨ λ) → Str} ⟹ ¬((({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf))), η ≤ ¬({θ ≤ Empty} ⟹ ⊥) ∨ ¬({θ ≤ ¬({η ≤ (κ ∨ λ) → Str} ⟹ ¬((({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf)} ⟹ ¬(¬({θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ ¬((κ ∨ λ) → Str)) ∨ ¬({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥)))} ⟹ η → θ → ι ≤ (JoinedTree → Str) → JoinedTree → Str
+//│           {η ≤ ¬({θ ≤ Empty} ⟹ ⊥) ∨ ¬({θ ≤ ¬({η ≤ (κ ∨ λ) → Str} ⟹ ¬((({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf)} ⟹ ¬(¬({θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ ¬((κ ∨ λ) → Str)) ∨ ¬({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥)))} ⟹ η → θ → ι ≤ (JoinedTree → Str) → JoinedTree → Str
+//│             η ≤ ¬({θ ≤ Empty} ⟹ ⊥) ∨ ¬({θ ≤ ¬({η ≤ (κ ∨ λ) → Str} ⟹ ¬((({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf)} ⟹ ¬(¬({θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ ¬((κ ∨ λ) → Str)) ∨ ¬({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥)))
+//│               JoinedTree → Str ≤ ¬({θ ≤ Empty} ⟹ ⊥) ∨ ¬({θ ≤ ¬({η ≤ (κ ∨ λ) → Str} ⟹ ¬((({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf)} ⟹ ¬(¬({θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ ¬((κ ∨ λ) → Str)) ∨ ¬({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥)))
+//│                 JoinedTree → Str ≤ ¬({θ ≤ Empty} ⟹ ⊥)
+//│                   θ ≤ Empty
+//│                     JoinedTree ≤ Empty
+//│                       ∀X. {X ≥ (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: X}) ∧ {r: X})} ⟹ X ≤ Empty
+//│                         {μ ≥ (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: μ}) ∧ {r: μ})} ⟹ μ ≤ Empty
+//│                           μ ≤ Empty
+//│                             (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: μ}) ∧ {r: μ}) ≤ Empty
+//│                               Empty ∨ (Leaf ∧ {e: JoinedRow}) ≤ Empty
+//│                                 Leaf ∧ {e: JoinedRow} ≤ Empty
+//│                                   Leaf ≤ Empty
+//│                                   {e: JoinedRow} ≤ Empty
+//│                                     JoinedRow ≤ ⊥
+//│                                       ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩ ≤ ⊥
+//│                 JoinedTree → Str ≤ ¬({θ ≤ ¬({η ≤ (κ ∨ λ) → Str} ⟹ ¬((({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node)) ∨ (({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf)} ⟹ ¬(¬({θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ ¬((κ ∨ λ) → Str)) ∨ ¬({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥)))
+//│                   JoinedTree → Str ≤ ¬({θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ ¬((κ ∨ λ) → Str)) ∨ ¬({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥)
+//│                     JoinedTree → Str ≤ ¬({θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node} ⟹ ¬((κ ∨ λ) → Str))
+//│                       θ ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node
+//│                         JoinedTree ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node
+//│                           ∀X. {X ≥ (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: X}) ∧ {r: X})} ⟹ X ≤ (({k: Int} ∧ {r: λ}) ∧ {l: κ}) ∧ Node
+//│                             ∀X. {X ≥ (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: X}) ∧ {r: X})} ⟹ X ≤ ({k: Int} ∧ {r: λ}) ∧ {l: κ}
+//│                               ∀X. {X ≥ (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: X}) ∧ {r: X})} ⟹ X ≤ {k: Int} ∧ {r: λ}
+//│                                 ∀X. {X ≥ (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: X}) ∧ {r: X})} ⟹ X ≤ {k: Int}
+//│                                   {ν ≥ (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: ν}) ∧ {r: ν})} ⟹ ν ≤ {k: Int}
+//│                                     ν ≤ {k: Int}
+//│                                       (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: ν}) ∧ {r: ν}) ≤ {k: Int}
+//│                                         Empty ∨ (Leaf ∧ {e: JoinedRow}) ≤ {k: Int}
+//│                                           Empty ≤ {k: Int}
+//│                     JoinedTree → Str ≤ ¬({θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf} ⟹ ⊥)
+//│                       θ ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf
+//│                         JoinedTree ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf
+//│                           ∀X. {X ≥ (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: X}) ∧ {r: X})} ⟹ X ≤ ({k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}) ∧ Leaf
+//│                             ∀X. {X ≥ (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: X}) ∧ {r: X})} ⟹ X ≤ {k: Int} ∧ {e: ⟨Int, ⟨Int, ⟨Int, ⟨Int, Int⟩⟩⟩⟩}
+//│                               ∀X. {X ≥ (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: X}) ∧ {r: X})} ⟹ X ≤ {k: Int}
+//│                                 {ξ ≥ (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: ξ}) ∧ {r: ξ})} ⟹ ξ ≤ {k: Int}
+//│                                   ξ ≤ {k: Int}
+//│                                     (Empty ∨ (Leaf ∧ {e: JoinedRow})) ∨ ((Node ∧ {l: ξ}) ∧ {r: ξ}) ≤ {k: Int}
+//│                                       Empty ∨ (Leaf ∧ {e: JoinedRow}) ≤ {k: Int}
+//│                                         Empty ≤ {k: Int}
+
+isSpace("\n") as Bool
+isDigit("9") as Bool
+firstColumn([10, [20, 30]]) as Int
+renderRow([10, [20, [30, [40, 50]]]]) as Str
+if Leaf(10, [10, [20, 30]]) is Leaf(k, e) then [k as Int, firstColumn(e) as Int]
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+//│ @ctml-search calls=7 cuts=0
+//│ Int
+//│ @ctml-search calls=8 cuts=0
+//│ Str
+//│ @ctml-search calls=281 cuts=0
+//│ ⟨Int, Int⟩
+
+:te
+Leaf("10", [10, [20, 30]])
+//│ @ctml-search calls=10 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {α ≤ Int} ⟹ α → β → ((Leaf ∧ {k: α}) ∧ {e: β}) ≤ Str → γ.
+//│ Typing error tree:
+//│   ∀α, β. {α ≤ Int} ⟹ α → β → ((Leaf ∧ {k: α}) ∧ {e: β}) ≤ Str → γ
+//│     {δ ≤ Int} ⟹ δ → ε → ((Leaf ∧ {k: δ}) ∧ {e: ε}) ≤ Str → γ
+//│       δ → ε → ((Leaf ∧ {k: δ}) ∧ {e: ε}) ≤ Str → γ
+//│         Str ≤ δ
+//│           Str ≤ Int
+
+:fixme // FIXME: join has no inferred type.
+/** Join the two original fixtures using their shared first-column key. */
+fun testTreejoin_nofib(n) =
+  let c1 = nofibStringToList(
+    nofibReadText("./hkmc2/shared/src/test/mlscript/nofib/input/1500.1"))
+  let c2 = nofibStringToList(
+    nofibReadText("./hkmc2/shared/src/test/mlscript/nofib/input/1500.2"))
+  let a = readTree(firstColumn, c1, Empty())
+  let b = readTree(firstColumn, c2, Empty())
+  join(a, b, Empty())
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'join' has no type.
+
+:fixme // FIXME: renderJoin has no inferred type.
+/** Run the benchmark and render the result. */
+fun main() = renderJoin(testTreejoin_nofib(0))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'renderJoin' has no type.

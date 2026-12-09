@@ -1,0 +1,442 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 108 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/power.mls.
+// Coefficients use Num throughout, including integral constants. Series use the source
+// constructor tags and memoized delays; an extra source delay remains an extra handle.
+
+/** The zero series. */
+data class Pz()
+/** One coefficient and the delayed remainder. */
+data class Pc(f: Num, s)
+//│ @ctml-search calls=0 cuts=0
+//│ Pz: Unit → Pz
+//│ @ctml-search calls=95 cuts=0
+//│ Pc: ∀α, β. {α ≤ Num} ⟹ α → β → ((Pc ∧ {f: α}) ∧ {s: β})
+
+/** A delayed series of numeric coefficients. */
+type Series = [X restricts (Delayed & {resume: () -> (Pz | (Pc & {f: Num} & {s: X}))})] -> X
+//│ Series = ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X
+
+delay(() => Pc(1.0, delay(() => Pz()))) as Series
+//│ @ctml-search calls=687 cuts=21
+//│ Series
+
+:te
+Pc("coefficient", delay(() => Pz()))
+//│ @ctml-search calls=10 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {α ≤ Num} ⟹ α → β → ((Pc ∧ {f: α}) ∧ {s: β}) ≤ Str → γ.
+//│ Typing error tree:
+//│   ∀α, β. {α ≤ Num} ⟹ α → β → ((Pc ∧ {f: α}) ∧ {s: β}) ≤ Str → γ
+//│     {δ ≤ Num} ⟹ δ → ε → ((Pc ∧ {f: δ}) ∧ {s: ε}) ≤ Str → γ
+//│       δ → ε → ((Pc ∧ {f: δ}) ∧ {s: ε}) ≤ Str → γ
+//│         Str ≤ δ
+//│           Str ≤ Num
+
+/** The infinite series whose coefficients are all one. */
+val list = fix[
+  [X restricts (Delayed & {resume: () -> (Pc & {f: Num} & {s: X})})] -> () ->
+    (Delayed & {resume: () -> (Pc & {f: Num} & {s: X})})
+](list => () => delay(() => Pc(1.0, list())))
+//│ @ctml-search calls=450 cuts=0
+//│ list: ∀X. {X ≥ Delayed ∧ {resume: Unit → ((Pc ∧ {f: Num}) ∧ {s: X})}} ⟹ Unit → (Delayed ∧ {resume: Unit → ((Pc ∧ {f: Num}) ∧ {s: X})})
+
+// The inferred infinite producer satisfies the recursive series contract.
+list() as Series
+//│ @ctml-search calls=332 cuts=0
+//│ Series
+
+/** The series for x. */
+fun x_() = delay(() => Pc(0.0, delay(() => Pc(1.0, delay(() => Pz())))))
+//│ @ctml-search calls=303 cuts=0
+//│ x_: Unit → (Delayed ∧ {resume: Unit → ((Pc ∧ {f: Num}) ∧ {s: Delayed ∧ {resume: Unit → ((Pc ∧ {f: Num}) ∧ {s: Delayed ∧ {resume: Unit → Pz}})}})})
+
+/** The series for a constant, with the zero series represented separately. */
+fun fromIntegerPs(c) = if
+  c == 0.0 then delay(() => Pz())
+  else delay(() => Pc(c, delay(() => Pz())))
+//│ @ctml-search calls=515 cuts=0
+//│ fromIntegerPs: ∀α. {α ≤ Num} ⟹ α → ((Delayed ∧ {resume: Unit → ((Pc ∧ {f: α}) ∧ {s: Delayed ∧ {resume: Unit → Pz}})}) ∨ (Delayed ∧ {resume: Unit → Pz}))
+
+/** The constructors exposed by forcing one series handle. */
+type SeriesLayer = Pz | (Pc & {f: Num} & {s: Series})
+/** A proper list of numeric coefficients. */
+type Coefficients = [X restricts (LNil | (LCons & {head: Num} & {tail: X}))] -> X
+//│ SeriesLayer = Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: Series})
+//│ Coefficients = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Num}) ∧ {tail: X})} ⟹ X
+
+/** Extract the first n coefficients, stopping at the end of a finite series. */
+val extract = fix[Int -> Series -> Coefficients](extract => (n, ps) => if
+  n == 0 then LNil()
+  (force(ps) as SeriesLayer) is
+    Pz() then LNil()
+    Pc(x, tail) then LCons(x, extract(n - 1, tail)))
+//│ @ctml-search calls=13740 cuts=18
+//│ extract: Int → Series → Coefficients
+
+/** Scale every coefficient by c. */
+val dotMult = fix[Num -> Series -> Series](dotMult => (c, ps) => delay(() =>
+  if (force(ps) as SeriesLayer) is
+    Pz() then Pz()
+    Pc(f, tail) then Pc(numMul(c, f), dotMult(c, tail))
+))
+//│ @ctml-search calls=13249 cuts=18
+//│ dotMult: Num → Series → Series
+
+/** Scale a series whose initial handle is itself delayed. */
+fun dotMultSndLz(c, ps) = delay(() => if force(force(ps)) is
+  Pz() then Pz()
+  Pc(f, tail) then Pc(numMul(c, f), dotMult(c, tail))
+)
+//│ @ctml-search calls=10739 cuts=41
+//│ dotMultSndLz: ∀α, β, γ. {α ≤ ¬({β ≤ Pz, γ ≥ Pz} ⟹ ⊥) ∨ ¬({β ≤ ({f: Num} ∧ {s: Series}) ∧ Pc, γ ≥ (Pc ∧ {f: Num}) ∧ {s: Series}} ⟹ ¬Num), β ≤ ¬({γ ≥ Pz} ⟹ ¬Pz) ∨ ¬({α ≤ Num, γ ≥ (Pc ∧ {f: Num}) ∧ {s: Series}} ⟹ ¬(({f: Num} ∧ {s: Series}) ∧ Pc)), γ ≥ ({β ≤ Pz} ⟹ Pz) ∧ ({α ≤ Num, β ≤ ({f: Num} ∧ {s: Series}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: Series})} ⟹ α → (Delayed ∧ {resume: Unit → (Delayed ∧ {resume: Unit → β})}) → (Delayed ∧ {resume: Unit → γ})
+
+/** Negate every coefficient. */
+val negatePs = fix[Series -> Series](negatePs => ps => delay(() =>
+  if (force(ps) as SeriesLayer) is
+    Pz() then Pz()
+    Pc(f, tail) then Pc(numMul(numSub(0.0, 1.0), f), negatePs(tail))
+))
+//│ @ctml-search calls=10009 cuts=24
+//│ negatePs: Series → Series
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Add the two series coefficientwise. */
+val addPs = fix[Series -> Series -> Series](addPs => (fss, gss) => delay(() => if force(fss) is
+  Pz() then force(gss)
+  Pc(f, fs_) and force(gss) is
+    Pz() then force(fss)
+    Pc(g, gs) then Pc(numAdd(f, g), addPs(fs_, gs))
+))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: addPs has no inferred type.
+/** Subtract the second series from the first. */
+fun minusPs(a, b) = addPs(a, negatePs(b))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'addPs' has no type.
+
+:fixme // FIXME: addPs has no inferred type.
+/** Multiply the first coefficients and form the product of the tails. */
+val multPs = fix[Series -> Series -> Series](multPs => (fss, gss) => delay(() => if force(fss) is
+  Pz() then Pz()
+  Pc(f, fs_) and force(gss) is
+    Pz() then Pz()
+    Pc(g, gs) then
+      Pc(numMul(f, g), addPs(addPs(dotMult(f, gs), dotMult(g, fs_)), multPs(multPs(x_(), fs_), gs)))
+))
+//│ @ctml-search calls=75 cuts=0
+//│ ═══[TYPE ERROR] Variable 'addPs' has no type.
+
+:fixme // FIXME: addPs has no inferred type.
+/** Multiply when the first series has an extra delay. */
+fun multPsFstLz(fss, gss) = delay(() => if force(force(fss)) is
+  Pz() then Pz()
+  Pc(f, fs_) and force(gss) is
+    Pz() then Pz()
+    Pc(g, gs) then
+      Pc(numMul(f, g), addPs(addPs(dotMult(f, gs), dotMult(g, fs_)), multPs(multPs(x_(), fs_), gs)))
+)
+//│ @ctml-search calls=75 cuts=0
+//│ ═══[TYPE ERROR] Variable 'addPs' has no type.
+
+:fixme // FIXME: multPs has no inferred type.
+/** Raise a series to the given nonnegative integer power. */
+val powerPs = fix[Series -> Int -> Series](powerPs => (a, n) =>
+  if n <= 0 then fromIntegerPs(1.0) else multPs(a, powerPs(a, n - 1)))
+//│ @ctml-search calls=31 cuts=0
+//│ ═══[TYPE ERROR] Variable 'multPs' has no type.
+
+:fixme // FIXME: addPs has no inferred type.
+/** Divide two series, removing common leading zero coefficients. */
+val divPs = fix[Series -> Series -> Series](divPs => (fss, gss) => delay(() => if force(fss) is
+  Pz() and force(gss) is
+    Pz() then raiseError("power series 0/0")
+    Pc(g, gs) and g == 0.0 then force(divPs(delay(() => Pz()), gs))
+    else Pz()
+  Pc(f, fs_) and force(gss) is Pc(g, gs) and
+    f == 0.0 and g == 0.0 then force(divPs(fs_, gs))
+    f == 0.0 then
+      let q = 0.0
+      Pc(q, divPs(addPs(fs_, negatePs(dotMult(q, gs))), delay(() => Pc(g, gs))))
+    else
+      let q = numDiv(f, g)
+      Pc(q, divPs(addPs(fs_, negatePs(dotMult(q, gs))), delay(() => Pc(g, gs))))
+))
+//│ @ctml-search calls=2982 cuts=11
+//│ ═══[TYPE ERROR] Variable 'addPs' has no type.
+
+:fixme // FIXME: multPs has no inferred type.
+/** Compose the first series with the second. */
+val compose_ = fix[Series -> Series -> Series](compose_ => (fss, gss) => delay(() => if force(fss) is
+  Pz() then Pz()
+  Pc(f, fs_) and force(gss) is
+    Pz() then Pc(f, delay(() => Pz()))
+    Pc(g, gs) and g == 0.0 then Pc(f, multPs(gs, compose_(fs_, delay(() => Pc(0.0, gs)))))
+    else force(addPs(delay(() => Pc(f, delay(() => Pz()))), multPs(gss, compose_(fs_, gss))))
+))
+//│ @ctml-search calls=103 cuts=0
+//│ ═══[TYPE ERROR] Variable 'multPs' has no type.
+
+:fixme // FIXME: multPs has no inferred type.
+/** Compose when the second series has an extra delay. */
+val composeSndLz_ = fix[
+  Series -> (Delayed & {resume: () -> Series}) -> Series
+](composeSndLz_ => (fss, gss) => delay(() => if force(fss) is
+  Pz() then Pz()
+  Pc(f, fs_) and force(force(gss)) is
+    Pz() then Pc(f, delay(() => Pz()))
+    Pc(g, gs) and g == 0.0 then Pc(f, multPs(gs, compose_(fs_, delay(() => Pc(0.0, gs)))))
+    else force(addPs(delay(() => Pc(f, delay(() => Pz()))), multPs(gss, composeSndLz_(fs_, gss))))
+))
+//│ @ctml-search calls=103 cuts=0
+//│ ═══[TYPE ERROR] Variable 'multPs' has no type.
+
+:fixme // FIXME: divPs has no inferred type.
+/** Compute the inverse series using the source zero and linear cases. */
+fun revert(fss) = delay(() => if force(fss) is
+  Pc(f0, tail) and
+    f0 == 0.0 then
+      /** Tie the inverse series to the recursive composition. */
+      let rs = fix[() -> Series](rs => () => delay(() => Pc(0.0, divPs(fromIntegerPs(1.0), compose_(tail, rs())))))
+      force(rs())
+    force(tail) is Pc(f1, gs) and force(gs) is Pz() then
+      Pc(numDiv(numSub(0.0, 1.0), f1), delay(() => Pc(numDiv(1.0, f1), delay(() => Pz()))))
+)
+//│ @ctml-search calls=42 cuts=0
+//│ ═══[TYPE ERROR] Variable 'divPs' has no type.
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Differentiate the series, starting with its linear coefficient. */
+fun deriv(fss) = delay(() => if force(fss) is
+  Pz() then Pz()
+  Pc(_, fs_) then
+    /** Multiply each coefficient by its degree. */
+    let deriv1 = fix[Series -> Int -> Series](deriv1 => (gss, n) => delay(() => if force(gss) is
+      Pz() then Pz()
+      Pc(f, tail) then Pc(numMul(numFromInt(n), f), deriv1(tail, n + 1))
+    ))
+    force(deriv1(fs_, 1))
+)
+//│ @ctml-search calls=4034 cuts=3
+//│ ═══[TYPE ERROR] Cannot solve judgment ((Series → Int → Series) → Series → Int → Series) → Series → Int → Series ≤ (∀α, β, γ, δ, ε, ζ. {β ≤ ¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({α ≤ ε → Int → ζ, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬Int), α ≤ ¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({β ≤ Int, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬(ε → Int → ζ)), γ ≤ ¬({δ ≥ Pz} ⟹ ¬Pz) ∨ ¬({α ≤ ε → Int → ζ, β ≤ Int, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬(({f: Num} ∧ {s: ε}) ∧ Pc)), δ ≥ ({γ ≤ Pz} ⟹ Pz) ∧ ({α ≤ ε → Int → ζ, β ≤ Int, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: ζ})} ⟹ α → (Delayed ∧ {resume: Unit → γ}) → β → (Delayed ∧ {resume: Unit → δ})) → η.
+//│ Typing error tree:
+//│   ((Series → Int → Series) → Series → Int → Series) → Series → Int → Series ≤ (∀α, β, γ, δ, ε, ζ. {β ≤ ¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({α ≤ ε → Int → ζ, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬Int), α ≤ ¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({β ≤ Int, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬(ε → Int → ζ)), γ ≤ ¬({δ ≥ Pz} ⟹ ¬Pz) ∨ ¬({α ≤ ε → Int → ζ, β ≤ Int, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬(({f: Num} ∧ {s: ε}) ∧ Pc)), δ ≥ ({γ ≤ Pz} ⟹ Pz) ∧ ({α ≤ ε → Int → ζ, β ≤ Int, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: ζ})} ⟹ α → (Delayed ∧ {resume: Unit → γ}) → β → (Delayed ∧ {resume: Unit → δ})) → η
+//│     ∀α, β, γ, δ, ε, ζ. {β ≤ ¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({α ≤ ε → Int → ζ, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬Int), α ≤ ¬({γ ≤ Pz, δ ≥ Pz} ⟹ ⊥) ∨ ¬({β ≤ Int, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬(ε → Int → ζ)), γ ≤ ¬({δ ≥ Pz} ⟹ ¬Pz) ∨ ¬({α ≤ ε → Int → ζ, β ≤ Int, δ ≥ (Pc ∧ {f: Num}) ∧ {s: ζ}} ⟹ ¬(({f: Num} ∧ {s: ε}) ∧ Pc)), δ ≥ ({γ ≤ Pz} ⟹ Pz) ∧ ({α ≤ ε → Int → ζ, β ≤ Int, γ ≤ ({f: Num} ∧ {s: ε}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: ζ})} ⟹ α → (Delayed ∧ {resume: Unit → γ}) → β → (Delayed ∧ {resume: Unit → δ}) ≤ (Series → Int → Series) → Series → Int → Series
+//│       {κ ≤ ¬({ι ≤ Pz, λ ≥ Pz} ⟹ ⊥) ∨ ¬({θ ≤ ν → Int → μ, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc, λ ≥ (Pc ∧ {f: Num}) ∧ {s: μ}} ⟹ ¬Int), θ ≤ ¬({ι ≤ Pz, λ ≥ Pz} ⟹ ⊥) ∨ ¬({κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc, λ ≥ (Pc ∧ {f: Num}) ∧ {s: μ}} ⟹ ¬(ν → Int → μ)), ι ≤ ¬({λ ≥ Pz} ⟹ ¬Pz) ∨ ¬({θ ≤ ν → Int → μ, κ ≤ Int, λ ≥ (Pc ∧ {f: Num}) ∧ {s: μ}} ⟹ ¬(({f: Num} ∧ {s: ν}) ∧ Pc)), λ ≥ ({ι ≤ Pz} ⟹ Pz) ∧ ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ})} ⟹ θ → (Delayed ∧ {resume: Unit → ι}) → κ → (Delayed ∧ {resume: Unit → λ}) ≤ (Series → Int → Series) → Series → Int → Series
+//│         {θ ≤ ¬({ι ≤ Pz, λ ≥ Pz} ⟹ ⊥) ∨ ¬({κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc, λ ≥ (Pc ∧ {f: Num}) ∧ {s: μ}} ⟹ ¬(ν → Int → μ)), ι ≤ ¬({λ ≥ Pz} ⟹ ¬Pz) ∨ ¬({θ ≤ ν → Int → μ, κ ≤ Int, λ ≥ (Pc ∧ {f: Num}) ∧ {s: μ}} ⟹ ¬(({f: Num} ∧ {s: ν}) ∧ Pc)), λ ≥ ({ι ≤ Pz} ⟹ Pz) ∧ ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ})} ⟹ θ → (Delayed ∧ {resume: Unit → ι}) → κ → (Delayed ∧ {resume: Unit → λ}) ≤ (Series → Int → Series) → Series → Int → Series
+//│           {ι ≤ ¬({λ ≥ Pz} ⟹ ¬Pz) ∨ ¬({θ ≤ ν → Int → μ, κ ≤ Int, λ ≥ (Pc ∧ {f: Num}) ∧ {s: μ}} ⟹ ¬(({f: Num} ∧ {s: ν}) ∧ Pc)), λ ≥ ({ι ≤ Pz} ⟹ Pz) ∧ ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ})} ⟹ θ → (Delayed ∧ {resume: Unit → ι}) → κ → (Delayed ∧ {resume: Unit → λ}) ≤ (Series → Int → Series) → Series → Int → Series
+//│             {λ ≥ ({ι ≤ Pz} ⟹ Pz) ∧ ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ})} ⟹ θ → (Delayed ∧ {resume: Unit → ι}) → κ → (Delayed ∧ {resume: Unit → λ}) ≤ (Series → Int → Series) → Series → Int → Series
+//│               ({ι ≤ Pz} ⟹ Pz) ∧ ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ}) ≤ λ
+//│                 ({ι ≤ Pz} ⟹ Pz) ∧ ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ}) ≤ (Pz ∨ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}) ∧ (Pz ∨ {f: Num}) ∧ (Pz ∨ Pc)
+//│                   ({ι ≤ Pz} ⟹ Pz) ∧ ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ}) ≤ Pz ∨ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+//│                     ({ι ≤ Pz} ⟹ Pz) ∧ ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ}) ≤ Pz
+//│                       ι ≤ Pz
+//│                         Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: {resume: Unit → ι}}) ≤ Pz
+//│                           (Pc ∧ {f: Num}) ∧ {s: {resume: Unit → ι}} ≤ Pz
+//│                             Pc ∧ {f: Num} ≤ Pz
+//│                               Pc ≤ Pz
+//│                               {f: Num} ≤ Pz
+//│                                 Num ≤ ⊥
+//│                             {s: {resume: Unit → ι}} ≤ Pz
+//│                               {resume: Unit → ι} ≤ ⊥
+//│                                 Unit → ι ≤ ⊥
+//│                       {θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ} ≤ Pz
+//│                         {κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ} ≤ Pz
+//│                           {ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ} ≤ Pz
+//│                             ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc
+//│                               Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: {resume: Unit → ι}}) ≤ ({f: Num} ∧ {s: ν}) ∧ Pc
+//│                                 Pz ≤ ({f: Num} ∧ {s: ν}) ∧ Pc
+//│                                   Pz ≤ {f: Num} ∧ {s: ν}
+//│                                     Pz ≤ {f: Num}
+//│                     ({ι ≤ Pz} ⟹ Pz) ∧ ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ}) ≤ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+//│                       {ι ≤ Pz} ⟹ Pz ≤ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+//│                         ι ≤ Pz
+//│                           Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: {resume: Unit → ι}}) ≤ Pz
+//│                             (Pc ∧ {f: Num}) ∧ {s: {resume: Unit → ι}} ≤ Pz
+//│                               Pc ∧ {f: Num} ≤ Pz
+//│                                 Pc ≤ Pz
+//│                                 {f: Num} ≤ Pz
+//│                                   Num ≤ ⊥
+//│                               {s: {resume: Unit → ι}} ≤ Pz
+//│                                 {resume: Unit → ι} ≤ ⊥
+//│                                   Unit → ι ≤ ⊥
+//│                       {θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ} ≤ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+//│                         {κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ} ≤ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+//│                           {ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ} ≤ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+//│                             ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc
+//│                               Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: {resume: Unit → ι}}) ≤ ({f: Num} ∧ {s: ν}) ∧ Pc
+//│                                 Pz ≤ ({f: Num} ∧ {s: ν}) ∧ Pc
+//│                                   Pz ≤ {f: Num} ∧ {s: ν}
+//│                                     Pz ≤ {f: Num}
+//│                     (({ι ≤ Pz} ⟹ Pz) ∧ ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ})) ∧ ¬Pz ≤ Pz ∨ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+//│                       (({ι ≤ Pz} ⟹ Pz) ∧ ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ})) ∧ ¬Pz ≤ Pz
+//│                         ι ≤ Pz
+//│                           Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: {resume: Unit → ι}}) ≤ Pz
+//│                             (Pc ∧ {f: Num}) ∧ {s: {resume: Unit → ι}} ≤ Pz
+//│                               Pc ∧ {f: Num} ≤ Pz
+//│                                 Pc ≤ Pz
+//│                                 {f: Num} ≤ Pz
+//│                                   Num ≤ ⊥
+//│                               {s: {resume: Unit → ι}} ≤ Pz
+//│                                 {resume: Unit → ι} ≤ ⊥
+//│                                   Unit → ι ≤ ⊥
+//│                         ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ}) ∧ ¬Pz ≤ Pz
+//│                           ({κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ}) ∧ ¬Pz ≤ Pz
+//│                             ({ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ}) ∧ ¬Pz ≤ Pz
+//│                               ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc
+//│                                 Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: {resume: Unit → ι}}) ≤ ({f: Num} ∧ {s: ν}) ∧ Pc
+//│                                   Pz ≤ ({f: Num} ∧ {s: ν}) ∧ Pc
+//│                                     Pz ≤ {f: Num} ∧ {s: ν}
+//│                                       Pz ≤ {f: Num}
+//│                               ¬Pz ≤ Pz
+//│                       (({ι ≤ Pz} ⟹ Pz) ∧ ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ})) ∧ ¬Pz ≤ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+//│                         ({ι ≤ Pz} ⟹ Pz) ∧ ({θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ}) ≤ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+//│                           {ι ≤ Pz} ⟹ Pz ≤ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+//│                             ι ≤ Pz
+//│                               Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: {resume: Unit → ι}}) ≤ Pz
+//│                                 (Pc ∧ {f: Num}) ∧ {s: {resume: Unit → ι}} ≤ Pz
+//│                                   Pc ∧ {f: Num} ≤ Pz
+//│                                     Pc ≤ Pz
+//│                                     {f: Num} ≤ Pz
+//│                                       Num ≤ ⊥
+//│                                   {s: {resume: Unit → ι}} ≤ Pz
+//│                                     {resume: Unit → ι} ≤ ⊥
+//│                                       Unit → ι ≤ ⊥
+//│                           {θ ≤ ν → Int → μ, κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ} ≤ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+//│                             {κ ≤ Int, ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ} ≤ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+//│                               {ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc} ⟹ (Pc ∧ {f: Num}) ∧ {s: μ} ≤ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+//│                                 ι ≤ ({f: Num} ∧ {s: ν}) ∧ Pc
+//│                                   Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: {resume: Unit → ι}}) ≤ ({f: Num} ∧ {s: ν}) ∧ Pc
+//│                                     Pz ≤ ({f: Num} ∧ {s: ν}) ∧ Pc
+//│                                       Pz ≤ {f: Num} ∧ {s: ν}
+//│                                         Pz ≤ {f: Num}
+//│                         ¬Pz ≤ {s: ∀X. {X ≥ Delayed ∧ {resume: Unit → (Pz ∨ ((Pc ∧ {f: Num}) ∧ {s: X}))}} ⟹ X}
+
+/** Integrate the series with zero constant of integration. */
+fun integral(fs_) =
+  /** Divide each successive coefficient by its new degree. */
+  let int1 = fix[Series -> Int -> Series](int1 => (fss, n) => delay(() =>
+    if (force(fss) as SeriesLayer) is
+      Pz() then Pz()
+      Pc(f, tail) then Pc(numDiv(f, numFromInt(n)), int1(tail, n + 1))
+  ))
+  delay(() => Pc(0.0, int1(fs_, 1)))
+//│ @ctml-search calls=13039 cuts=12
+//│ integral: Series → (Delayed ∧ {resume: Unit → ((Pc ∧ {f: Num}) ∧ {s: Series})})
+
+/** Integrate with the input supplied as an unevaluated function. */
+fun integralLz(fs_) =
+  /** Divide each successive coefficient by its new degree. */
+  let int1 = fix[Series -> Int -> Series](int1 => (fss, n) => delay(() =>
+    if (force(fss) as SeriesLayer) is
+      Pz() then Pz()
+      Pc(f, tail) then Pc(numDiv(f, numFromInt(n)), int1(tail, n + 1))
+  ))
+  delay(() => Pc(0.0, int1(fs_(), 1)))
+//│ @ctml-search calls=13011 cuts=12
+//│ integralLz: (Unit → Series) → (Delayed ∧ {resume: Unit → ((Pc ∧ {f: Num}) ∧ {s: Series})})
+
+:fixme // FIXME: addPs has no inferred type.
+/** Compute the square root of a series with the source leading coefficients. */
+val sqrtPs = fix[Series -> Series](sqrtPs => fss => delay(() => if force(fss) is
+  Pz() then Pz()
+  Pc(f, tail) and
+    f == 0.0 and force(tail) is Pc(g, fs_) and g == 0.0 then Pc(0.0, sqrtPs(fs_))
+    f == 1.0 then
+      /** Express the square root through the integral of its derivative. */
+      let qs = fix[() -> (Delayed & {resume: () -> Series})](qs => () => delay(() =>
+        addPs(fromIntegerPs(1.0), integral(divPs(deriv(delay(() => Pc(1.0, tail))), dotMultSndLz(2.0, qs()))))
+      ))
+      force(force(qs()))
+    else raiseError("match error")
+))
+//│ @ctml-search calls=122 cuts=0
+//│ ═══[TYPE ERROR] Variable 'addPs' has no type.
+
+:fixme // FIXME: multPs has no inferred type.
+/** The tree-counting series expressed through multiplication. */
+val ts = fix[() -> Series](ts => () => delay(() => Pc(1.0, multPs(ts(), ts()))))
+//│ @ctml-search calls=13 cuts=0
+//│ ═══[TYPE ERROR] Variable 'multPs' has no type.
+
+:fixme // FIXME: composeSndLz_ has no inferred type.
+/** The tree-counting series expressed through delayed composition. */
+val tree = fix[() -> Series](tree => () => delay(() => Pc(0.0, composeSndLz_(list(), delay(() => tree())))))
+//│ @ctml-search calls=13 cuts=0
+//│ ═══[TYPE ERROR] Variable 'composeSndLz_' has no type.
+
+:fixme // FIXME: minusPs has no inferred type.
+/** The cosine series. */
+val cosx = fix[() -> Series](cosx => () => minusPs(delay(() => Pc(1.0, delay(() => Pz()))), integral(integralLz(cosx))))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'minusPs' has no type.
+
+:fixme // FIXME: integral has no inferred type.
+/** The sine series. */
+val sinx = fix[() -> Series](sinx => () => integral(minusPs(delay(() => Pc(1.0, delay(() => Pz()))), integralLz(sinx))))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'minusPs' has no type.
+
+:fixme // FIXME: tree has no inferred type.
+/** Evaluate all four extractions in source order and return the last. */
+fun testPower_nofib(p) =
+  let sine = extract(p, minusPs(sinx(), sqrtPs(minusPs(fromIntegerPs(1.0), powerPs(cosx(), 2)))))
+  let tangent = extract(p, minusPs(
+    divPs(sinx(), cosx()),
+    revert(integral(divPs(fromIntegerPs(1.0), addPs(fromIntegerPs(1.0), powerPs(x_(), 2)))))
+  ))
+  let product = extract(p, ts())
+  extract(p, tree())
+//│ @ctml-search calls=7 cuts=0
+//│ ═══[TYPE ERROR] Variable 'tree' has no type.
+
+:fixme // FIXME: testPower_nofib has no inferred type.
+/** Render the first fourteen coefficients of the final series in source list format. */
+fun main() = testPower_nofib(14).toString()
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testPower_nofib' has no type.
+
+/** Force two successive coefficients of the infinite producer. */
+fun firstTwoCoefficients() =
+  if force(list()) is Pc(f, fs_) and force(fs_) is Pc(g, gs) then [f, g]
+//│ @ctml-search calls=702 cuts=0
+//│ firstTwoCoefficients: Unit → ⟨Num, Num⟩
+
+firstTwoCoefficients() as [Num, Num]
+x_() as Series
+fromIntegerPs(7.0) as Series
+//│ @ctml-search calls=8 cuts=0
+//│ ⟨Num, Num⟩
+//│ @ctml-search calls=108 cuts=0
+//│ Series
+//│ @ctml-search calls=121 cuts=0
+//│ Series
+
+extract(2, dotMult(2.0, x_())) as Coefficients
+extract(2, negatePs(x_())) as Coefficients
+integral(x_()) as Series
+integralLz(x_) as Series
+//│ @ctml-search calls=136 cuts=0
+//│ Coefficients
+//│ @ctml-search calls=129 cuts=0
+//│ Coefficients
+//│ @ctml-search calls=502 cuts=0
+//│ Series
+//│ @ctml-search calls=497 cuts=0
+//│ Series
+
+:te
+extract(2, negatePs(x_())) as Int
+//│ @ctml-search calls=138 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
+//│ Typing error tree:
+//│   α ≤ Int
+//│     Coefficients ≤ Int
+//│       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Num}) ∧ {tail: X})} ⟹ X ≤ Int
+//│         {β ≥ LNil ∨ ((LCons ∧ {head: Num}) ∧ {tail: β})} ⟹ β ≤ Int
+//│           β ≤ Int
+//│             LNil ∨ ((LCons ∧ {head: Num}) ∧ {tail: β}) ≤ Int
+//│               LNil ≤ Int

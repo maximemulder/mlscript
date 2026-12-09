@@ -1,0 +1,205 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 108 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/mandel.mls.
+// RGB triples use nested pairs. Pixel indices convert to Num at the viewport boundary.
+
+/** Recursive list of RGB triples. */
+type Colours = [X restricts (LNil | (LCons & {head: [Int, [Int, Int]]} & {tail: X}))] -> X
+//│ Colours = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, ⟨Int, Int⟩⟩}) ∧ {tail: X})} ⟹ X
+
+/** Image width, height, maximum colour and row-major colour list. */
+data class Pixmap(a: Int, b: Int, c: Int, d: Colours)
+//│ @ctml-search calls=817 cuts=0
+//│ Pixmap: ∀α, β, γ, δ. {β ≤ Int, δ ≤ Colours, γ ≤ Int, α ≤ Int} ⟹ α → β → γ → δ → ((((Pixmap ∧ {a: α}) ∧ {b: β}) ∧ {c: γ}) ∧ {d: δ})
+
+/** Package the raster with its dimensions. */
+fun createPixmap(width, height, max, colours) = Pixmap(width, height, max, colours)
+//│ @ctml-search calls=1235 cuts=0
+//│ createPixmap: ∀α, β, γ, δ. {δ ≤ Colours} ⟹ α → β → γ → ({γ ≤ Int, β ≤ Int, α ≤ Int} ⟹ δ → ((((Pixmap ∧ {a: α}) ∧ {b: β}) ∧ {c: γ}) ∧ {d: δ}))
+
+/** Real and imaginary parts of a complex number. */
+data class Complex(r: Num, i: Num)
+//│ @ctml-search calls=121 cuts=0
+//│ Complex: ∀α, β. {β ≤ Num, α ≤ Num} ⟹ α → β → ((Complex ∧ {r: α}) ∧ {i: β})
+
+/** Compute the Euclidean magnitude. */
+fun comp_magnitude(c) = if c is Complex(a, b) then numSqrt(numAdd(numMul(a, a), numMul(b, b)))
+//│ @ctml-search calls=282 cuts=0
+//│ comp_magnitude: (({i: Num} ∧ {r: Num}) ∧ Complex) → Num
+
+/** Multiply two complex numbers. */
+fun comp_times(x, y) = if
+  x is Complex(a, b) and y is Complex(c, d) then
+    Complex(numSub(numMul(a, c), numMul(b, d)), numAdd(numMul(a, d), numMul(b, c)))
+//│ @ctml-search calls=718 cuts=0
+//│ comp_times: (({i: Num} ∧ {r: Num}) ∧ Complex) → (({i: Num} ∧ {r: Num}) ∧ Complex) → ((Complex ∧ {r: Num}) ∧ {i: Num})
+
+/** Add two complex numbers. */
+fun comp_plus(x, y) = if
+  x is Complex(a, b) and y is Complex(c, d) then Complex(numAdd(a, c), numAdd(b, d))
+//│ @ctml-search calls=634 cuts=0
+//│ comp_plus: (({i: Num} ∧ {r: Num}) ∧ Complex) → (({i: Num} ∧ {r: Num}) ∧ Complex) → ((Complex ∧ {r: Num}) ∧ {i: Num})
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Produce the delayed quadratic orbit starting at c. */
+fun mandel(c) =
+  /** Delay the current node and the mapped orbit. */
+  let infiniteMandel = fix[
+    () ->
+      (
+        [X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: Complex} & {tail: X}))})] ->
+          (Delayed & {resume: () -> (LzCons & {head: Complex} & {tail: X})})
+      )
+  ](infiniteMandel => () => delay(() =>
+    LzCons(c, mapLz(z => comp_plus(comp_times(z, z), c), infiniteMandel()))
+  ))
+  infiniteMandel()
+mandel(Complex(0.0, 0.0))
+//│ @ctml-search calls=1443 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ((Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: X})})) → Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: X})})) → Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: X})}) ≤ (∀α, β. {α ≤ Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: β}) ∧ {tail: X}))}} ⟹ X), β ≤ ({i: Num} ∧ {r: Num}) ∧ Complex} ⟹ α → ({γ ≤ ({i: Num} ∧ {r: Num}) ∧ Complex} ⟹ Unit → (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: γ}) ∧ {tail: ∀Y. {Y ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: (Complex ∧ {r: Num}) ∧ {i: Num}}) ∧ {tail: Y}))}} ⟹ Y})}))) → δ.
+//│ Typing error tree:
+//│   ((Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: X})})) → Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: X})})) → Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: X})}) ≤ (∀α, β. {α ≤ Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: β}) ∧ {tail: X}))}} ⟹ X), β ≤ ({i: Num} ∧ {r: Num}) ∧ Complex} ⟹ α → ({γ ≤ ({i: Num} ∧ {r: Num}) ∧ Complex} ⟹ Unit → (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: γ}) ∧ {tail: ∀Y. {Y ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: (Complex ∧ {r: Num}) ∧ {i: Num}}) ∧ {tail: Y}))}} ⟹ Y})}))) → δ
+//│     ∀α, β. {α ≤ Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: β}) ∧ {tail: X}))}} ⟹ X), β ≤ ({i: Num} ∧ {r: Num}) ∧ Complex} ⟹ α → ({γ ≤ ({i: Num} ∧ {r: Num}) ∧ Complex} ⟹ Unit → (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: γ}) ∧ {tail: ∀Y. {Y ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: (Complex ∧ {r: Num}) ∧ {i: Num}}) ∧ {tail: Y}))}} ⟹ Y})})) ≤ (Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: X})})) → Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: X})})
+//│       {ε ≤ Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: ζ}) ∧ {tail: X}))}} ⟹ X), ζ ≤ ({i: Num} ∧ {r: Num}) ∧ Complex} ⟹ ε → ({γ ≤ ({i: Num} ∧ {r: Num}) ∧ Complex} ⟹ Unit → (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: γ}) ∧ {tail: ∀Y. {Y ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: (Complex ∧ {r: Num}) ∧ {i: Num}}) ∧ {tail: Y}))}} ⟹ Y})})) ≤ (Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: X})})) → Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: X})})
+//│         ε ≤ Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: ζ}) ∧ {tail: X}))}} ⟹ X)
+//│           Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: X})}) ≤ Unit → (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: ζ}) ∧ {tail: X}))}} ⟹ X)
+//│             ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: X})} ≤ ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: ζ}) ∧ {tail: X}))}} ⟹ X
+//│               Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X})} ≤ ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: ζ}) ∧ {tail: X}))}} ⟹ X
+//│                 Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X})} ≤ {η ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: ζ}) ∧ {tail: η}))}} ⟹ η
+//│                   Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X})} ≤ η
+//│                     Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X})} ≤ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: ζ}) ∧ {tail: η}))}
+//│                       Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X})} ≤ {resume: Unit → (LzNil ∨ (LzCons ∧ {head: ζ}))}
+//│                         Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X})} ≤ {resume: Unit → (LzNil ∨ {head: ζ})}
+//│                           Delayed ≤ {resume: Unit → (LzNil ∨ {head: ζ})}
+//│                           {resume: Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X})} ≤ {resume: Unit → (LzNil ∨ {head: ζ})}
+//│                             Unit → ((LzCons ∧ {head: Complex}) ∧ {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X}) ≤ Unit → (LzNil ∨ {head: ζ})
+//│                               (LzCons ∧ {head: Complex}) ∧ {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X} ≤ LzNil ∨ {head: ζ}
+//│                                 (LzCons ∧ {head: Complex}) ∧ {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X} ≤ LzNil
+//│                                   LzCons ∧ {head: Complex} ≤ LzNil
+//│                                     LzCons ≤ LzNil
+//│                                     {head: Complex} ≤ LzNil
+//│                                       Complex ≤ ⊥
+//│                                   {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X} ≤ LzNil
+//│                                     ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X ≤ ⊥
+//│                                       {θ ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: θ}))}} ⟹ θ ≤ ⊥
+//│                                         θ ≤ ⊥
+//│                                           Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: θ}))} ≤ ⊥
+//│                                             Delayed ≤ ⊥
+//│                                             {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: θ}))} ≤ ⊥
+//│                                               Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: θ})) ≤ ⊥
+//│                                 (LzCons ∧ {head: Complex}) ∧ {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X} ≤ {head: ζ}
+//│                                   LzCons ∧ {head: Complex} ≤ {head: ζ}
+//│                                     LzCons ≤ {head: ζ}
+//│                                     {head: Complex} ≤ {head: ζ}
+//│                                       Complex ≤ ζ
+//│                                         Complex ≤ ({i: Num} ∧ {r: Num}) ∧ Complex
+//│                                           Complex ≤ {i: Num} ∧ {r: Num}
+//│                                             Complex ≤ {i: Num}
+//│                                   {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X} ≤ {head: ζ}
+//│                                     ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: X}))}} ⟹ X ≤ ⊥
+//│                                       {ι ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: ι}))}} ⟹ ι ≤ ⊥
+//│                                         ι ≤ ⊥
+//│                                           Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: ι}))} ≤ ⊥
+//│                                             Delayed ≤ ⊥
+//│                                             {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: ι}))} ≤ ⊥
+//│                                               Unit → (LzNil ∨ ((LzCons ∧ {head: Complex}) ∧ {tail: ι})) ≤ ⊥
+
+/** Test whether a complex number has passed the escape radius. */
+fun diverge(cmplx, radius) = numGt(comp_magnitude(cmplx), radius)
+//│ @ctml-search calls=60 cuts=0
+//│ diverge: (({i: Num} ∧ {r: Num}) ∧ Complex) → Num → Bool
+
+comp_magnitude(Complex(3.0, 4.0)) as Num
+comp_times(Complex(1.0, 2.0), Complex(3.0, 4.0)).r as Num
+comp_plus(Complex(1.0, 2.0), Complex(3.0, 4.0)).i as Num
+diverge(Complex(3.0, 4.0), 2.0) as Bool
+createPixmap(1, 1, 75, LCons([1, [74, 74]], LNil())) as Pixmap
+//│ @ctml-search calls=76 cuts=0
+//│ Num
+//│ @ctml-search calls=168 cuts=0
+//│ Num
+//│ @ctml-search calls=170 cuts=0
+//│ Num
+//│ @ctml-search calls=83 cuts=0
+//│ Bool
+//│ @ctml-search calls=549 cuts=0
+//│ Pixmap
+
+:fixme // FIXME: mandel has no inferred type in this worksheet.
+/** Count the states within the escape radius, bounded by the supplied limit. */
+fun whenDiverge(limit, radius, c) =
+  /** Stop at the first escaped state or at the end of the prefix. */
+  let walkIt = fix[
+    (
+      [X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: Complex} & {tail: X}))})] ->
+        X
+    ) ->
+      Int
+  ](walkIt => ls => if force(ls) is
+    LzNil() then 0
+    LzCons(x, xs) and
+      diverge(x, radius) then 0
+      else 1 + walkIt(xs))
+  walkIt(takeLzLz(limit, mandel(c)))
+//│ @ctml-search calls=8 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mandel' has no type.
+
+:fixme // FIXME: whenDiverge has no inferred type.
+/** Compute an escape count at each raster position. */
+fun parallelMandel(mat, limit, radius) = map(c => whenDiverge(limit, radius, c), mat)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'whenDiverge' has no type.
+
+:fixme // FIXME: parallelMandel has no inferred type.
+/** Render the row-major raster over the given viewport. */
+fun mandelset(x, y, x_, y_, screenX, screenY, lIMIT) =
+  /** Colour an escape count. */
+  fun prettyRGB(s) =
+    let t = lIMIT - s
+    [s, [t, t]]
+  /** Convert the one-based raster indices into complex coordinates. */
+  fun windowToViewport(s, t) =
+    let real = numDiv(numMul(numFromInt(s), numSub(x_, x)), numFromInt(screenX))
+    let imag = numDiv(numMul(numFromInt(t), numSub(y_, y)), numFromInt(screenY))
+    Complex(numAdd(x, real), numAdd(y, imag))
+  /** Traverse the rows in order. */
+  let lscomp1 = fix[
+    ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) -> Colours
+  ](lscomp1 => ls1 => if ls1 is
+    LNil() then LNil()
+    LCons(t, t1) then
+      /** Traverse this row before continuing with the remaining rows. */
+      let lscomp2 = fix[
+        ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) -> Colours
+      ](lscomp2 => ls2 => if ls2 is
+        LNil() then lscomp1(t1)
+        LCons(s, t2) then LCons(windowToViewport(s, t), lscomp2(t2)))
+      lscomp2(enumFromTo(1, screenX)))
+  let points = lscomp1(enumFromTo(1, screenY))
+  let radius = numDiv(numMax(numSub(x_, x), numSub(y_, y)), 2.0)
+  let result = parallelMandel(points, lIMIT, radius)
+  createPixmap(screenX, screenY, lIMIT, map(prettyRGB, result))
+//│ @ctml-search calls=1510 cuts=0
+//│ ═══[TYPE ERROR] Variable 'parallelMandel' has no type.
+
+:fixme // FIXME: mandelset has no inferred type.
+/** Source 25-by-25 grid and iteration limit of 75. */
+fun testMandel_nofib(dummy) =
+  let minx = numSub(0.0, 2.0)
+  let miny = numSub(0.0, 2.0)
+  let maxx = 2.0
+  let maxy = 2.0
+  let screenX = 25
+  let screenY = 25
+  let limit = 75
+  mandelset(minx, miny, maxx, maxy, screenX, screenY, limit)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mandelset' has no type.
+
+:fixme // FIXME: testMandel_nofib has no inferred type.
+/** Run the source benchmark with its unused argument. */
+fun main() = testMandel_nofib(0)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testMandel_nofib' has no type.

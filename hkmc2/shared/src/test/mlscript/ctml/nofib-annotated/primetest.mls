@@ -1,0 +1,392 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 108 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/primetest.mls.
+// Lists use LNil and LCons, and random streams use the shared memoizing delay and force.
+// Decimal input consists of nonempty UTF-16 code units produced by nofibStringToList.
+
+/** Test divisibility by two. */
+fun even(x) = intMod(x, 2) == 0
+//│ @ctml-search calls=34 cuts=0
+//│ even: Int → Bool
+
+/** Convert a decimal code unit to its digit value. */
+fun int_val_of_char(x) = nofibCharCode(x) - 48
+//│ @ctml-search calls=21 cuts=0
+//│ int_val_of_char: Str → Int
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Interpret the entire character list in base ten. */
+fun int_val_of_string(s) =
+  /** Accumulate decimal digits in source order. */
+  let f = fix[
+    ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X) -> Int -> Int
+  ](f => (l, a) => if l is
+    LNil() then a
+    LCons(h, t) then f(t, 10 * a + int_val_of_char(h)))
+  f(s, 0)
+//│ @ctml-search calls=3739 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int ≤ (∀α, β, γ, δ, ε. {γ ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ ε → Int → δ, β ≤ ({head: Str} ∧ {tail: ε}) ∧ LCons} ⟹ ¬Int), α ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({γ ≤ Int, β ≤ ({head: Str} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(ε → Int → δ)), β ≤ ¬({δ ≥ γ} ⟹ ¬LNil) ∨ ¬({α ≤ ε → Int → δ, γ ≤ Int} ⟹ ¬(({head: Str} ∧ {tail: ε}) ∧ LCons)), δ ≥ ({β ≤ LNil} ⟹ γ) ∧ ({α ≤ ε → Int → δ, γ ≤ Int, β ≤ ({head: Str} ∧ {tail: ε}) ∧ LCons} ⟹ ⊥)} ⟹ α → β → γ → δ) → ζ.
+//│ Typing error tree:
+//│   (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int ≤ (∀α, β, γ, δ, ε. {γ ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ ε → Int → δ, β ≤ ({head: Str} ∧ {tail: ε}) ∧ LCons} ⟹ ¬Int), α ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({γ ≤ Int, β ≤ ({head: Str} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(ε → Int → δ)), β ≤ ¬({δ ≥ γ} ⟹ ¬LNil) ∨ ¬({α ≤ ε → Int → δ, γ ≤ Int} ⟹ ¬(({head: Str} ∧ {tail: ε}) ∧ LCons)), δ ≥ ({β ≤ LNil} ⟹ γ) ∧ ({α ≤ ε → Int → δ, γ ≤ Int, β ≤ ({head: Str} ∧ {tail: ε}) ∧ LCons} ⟹ ⊥)} ⟹ α → β → γ → δ) → ζ
+//│     ∀α, β, γ, δ, ε. {γ ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ ε → Int → δ, β ≤ ({head: Str} ∧ {tail: ε}) ∧ LCons} ⟹ ¬Int), α ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({γ ≤ Int, β ≤ ({head: Str} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(ε → Int → δ)), β ≤ ¬({δ ≥ γ} ⟹ ¬LNil) ∨ ¬({α ≤ ε → Int → δ, γ ≤ Int} ⟹ ¬(({head: Str} ∧ {tail: ε}) ∧ LCons)), δ ≥ ({β ≤ LNil} ⟹ γ) ∧ ({α ≤ ε → Int → δ, γ ≤ Int, β ≤ ({head: Str} ∧ {tail: ε}) ∧ LCons} ⟹ ⊥)} ⟹ α → β → γ → δ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│       {ι ≤ ¬({θ ≤ LNil, κ ≥ ι} ⟹ ⊥) ∨ ¬({η ≤ λ → Int → κ, θ ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons} ⟹ ¬Int), η ≤ ¬({θ ≤ LNil, κ ≥ ι} ⟹ ⊥) ∨ ¬({ι ≤ Int, θ ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons} ⟹ ¬(λ → Int → κ)), θ ≤ ¬({κ ≥ ι} ⟹ ¬LNil) ∨ ¬({η ≤ λ → Int → κ, ι ≤ Int} ⟹ ¬(({head: Str} ∧ {tail: λ}) ∧ LCons)), κ ≥ ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥)} ⟹ η → θ → ι → κ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│         {η ≤ ¬({θ ≤ LNil, κ ≥ ι} ⟹ ⊥) ∨ ¬({ι ≤ Int, θ ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons} ⟹ ¬(λ → Int → κ)), θ ≤ ¬({κ ≥ ι} ⟹ ¬LNil) ∨ ¬({η ≤ λ → Int → κ, ι ≤ Int} ⟹ ¬(({head: Str} ∧ {tail: λ}) ∧ LCons)), κ ≥ ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥)} ⟹ η → θ → ι → κ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│           {θ ≤ ¬({κ ≥ ι} ⟹ ¬LNil) ∨ ¬({η ≤ λ → Int → κ, ι ≤ Int} ⟹ ¬(({head: Str} ∧ {tail: λ}) ∧ LCons)), κ ≥ ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥)} ⟹ η → θ → ι → κ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│             {κ ≥ ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥)} ⟹ η → θ → ι → κ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│               ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥) ≤ κ
+//│                 ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥) ≤ Int
+//│                   θ ≤ LNil
+//│                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                       {μ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: μ})} ⟹ μ ≤ LNil
+//│                         μ ≤ LNil
+//│                           LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: μ}) ≤ LNil
+//│                             (LCons ∧ {head: Str}) ∧ {tail: μ} ≤ LNil
+//│                               LCons ∧ {head: Str} ≤ LNil
+//│                                 LCons ≤ LNil
+//│                                 {head: Str} ≤ LNil
+//│                                   Str ≤ ⊥
+//│                               {tail: μ} ≤ LNil
+//│                                 μ ≤ ⊥
+//│                                   LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: μ}) ≤ ⊥
+//│                                     LNil ≤ ⊥
+//│                   {η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥ ≤ Int
+//│                     {ι ≤ Int, θ ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥ ≤ Int
+//│                       {θ ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥ ≤ Int
+//│                         θ ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons
+//│                           ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ({head: Str} ∧ {tail: λ}) ∧ LCons
+//│                             ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ {head: Str} ∧ {tail: λ}
+//│                               ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ {head: Str}
+//│                                 {ν ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ν})} ⟹ ν ≤ {head: Str}
+//│                                   ν ≤ {head: Str}
+//│                                     LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ν}) ≤ {head: Str}
+//│                                       LNil ≤ {head: Str}
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Split the source input at pipe characters. */
+val lines = fix[
+  ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X) ->
+    (
+      [
+        Z restricts (
+          LNil |
+            (
+              LCons &
+                {head: ([Y restricts (LNil | (LCons & {head: Str} & {tail: Y}))] -> Y)} & {tail: Z}
+            )
+        )
+      ] ->
+        Z
+    )
+](lines => s => if break_(x => x == "|", s) is [l, s_] then
+  let tt = if s_ is
+    LNil() then LNil()
+    LCons(_, s__) then lines(s__)
+  LCons(l, tt))
+//│ @ctml-search calls=20001 cuts=42
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Interpret a digit list in the given radix. */
+fun makeNumber(b, ls) = foldl((a, x) => a * b + x, 0, ls)
+//│ @ctml-search calls=400 cuts=0
+//│ makeNumber: ∀α. {α ≤ Int} ⟹ Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Int
+
+/** Decompose a number into radix digits with the most significant digit first. */
+fun chop(b, n) =
+  /** Prepend each successive remainder to the digits already collected. */
+  let chop_ = fix[
+    ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) -> Int ->
+      ([Y restricts (LNil | (LCons & {head: Int} & {tail: Y}))] -> Y)
+  ](chop_ => (a, n) => if divMod(n, b) is [q, r] and
+    n == 0 then a
+    else chop_(LCons(r, a), q))
+  chop_(LNil(), n)
+//│ @ctml-search calls=966 cuts=0
+//│ chop: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Int → Int → Y
+
+/** Compute a modular power by repeated squaring. */
+fun powerMod(a, b, m) =
+  /** Reduce the exponent while carrying the modular product. */
+  let f = fix[Int -> Int -> Int -> Int](f => (a, b, c) =>
+    /** Square through the even exponents before the next multiplication. */
+    let g = fix[Int -> Int -> Int](g => (a, b) =>
+      if even(b) then g(intMod(a * a, m), intDiv(b, 2))
+      else f(a, b - 1, intMod(a * c, m)))
+    if b == 0 then c else g(a, b))
+  if
+    b == 0 then 1
+    let a_ = intMod(a, m)
+    else f(a_, b - 1, a_)
+//│ @ctml-search calls=904 cuts=0
+//│ powerMod: Int → Int → Int → Int
+
+/** Count the source binary digits. */
+fun log2(x) = listLen(chop(2, x))
+//│ @ctml-search calls=77 cuts=0
+//│ log2: Int → Int
+
+/** Produce the source combined pseudorandom stream from two seed states. */
+val rands = fix[
+  [X restricts (Delayed & {resume: () -> (LzCons & {head: Int} & {tail: X})})] -> Int ->
+    Int -> (Delayed & {resume: () -> (LzCons & {head: Int} & {tail: X})})
+](rands => (s1, s2) =>
+  let k = intDiv(s1, 53668)
+  let s1_ = (40014 * (s1 - k * 53668)) - k * 12211
+  let s1__ = if s1_ < 0 then s1_ + 2147483563 else s1_
+  let k_ = intDiv(s2, 52774)
+  let s2_ = (40692 * (s2 - k_ * 52774)) - k_ * 3791
+  let s2__ = if s2_ < 0 then s2_ + 2147483399 else s2_
+  let z = s1__ - s2__
+  if z < 1 then delay(() => LzCons(z + 2147483562, rands(s1__, s2__)))
+  else delay(() => LzCons(z, rands(s1__, s2__))))
+//│ @ctml-search calls=3020 cuts=0
+//│ rands: ∀X. {X ≥ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: X})}} ⟹ Int → Int → (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: X})})
+
+/** Start the generator for seeds inside the source bounds. */
+fun randomInts(s1, s2) =
+  if (1 <= s1) and (s1 <= 2147483562) and (1 <= s2) and (s2 <= 2147483398)
+  then rands(s1, s2)
+  else raiseError("match error")
+//│ @ctml-search calls=748 cuts=0
+//│ randomInts: Int → Int → (Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: ∀X. {X ≥ Delayed ∧ {resume: Unit → ((LzCons ∧ {head: Int}) ∧ {tail: X})}} ⟹ X})})
+
+/** Factor n - 1 as a power of two times an odd quotient. */
+fun findKQ(n) =
+  /** Repeatedly divide the quotient by two while it is even. */
+  let f = fix[Int -> Int -> [Int, Int]](f => (k, q) => if divMod(q, 2) is [d, r] and
+    r == 0 then f(k + 1, d)
+    else [k, q])
+  f(0, n - 1)
+//│ @ctml-search calls=462 cuts=0
+//│ findKQ: Int → ⟨Int, Int⟩
+
+/** Return the strict prefix and the remaining delayed stream. */
+fun splitAtLz(n, ls) = [takeLz(n, ls), leaveLz(n, ls)]
+//│ @ctml-search calls=4643 cuts=0
+//│ splitAtLz: ∀α, β. Int → ((∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: α}) ∧ {tail: X}))}} ⟹ X) ∧ (∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: β}) ∧ {tail: X}))}} ⟹ X)) → ⟨∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Y})} ⟹ Y, ∀Y. {Y ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: β}) ∧ {tail: Y}))}} ⟹ Y⟩
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Sample radix digits bounded by the given digit sequence. */
+val uniform = fix[
+  ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: Int} & {tail: Y}))] -> Y) ->
+      ([Z restricts (LNil | (LCons & {head: Int} & {tail: Z}))] -> Z)
+](uniform => (nns, rrs) => if
+  nns is LCons(n, LNil()) and rrs is LCons(r, rs) then LCons(intMod(r, n), LNil())
+  nns is LCons(n, ns) and rrs is LCons(r, rs) and
+    let t = intMod(r, n + 1)
+    t == n then LCons(t, uniform(ns, rs))
+    else LCons(t, map(x => intMod(x, 65536), rs)))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: uniform has no inferred type.
+/** Draw one bounded random number and return the unused stream. */
+fun random(n, rs) =
+  let ns = chop(65536, n)
+  if splitAtLz(listLen(ns), rs) is [rs1, rs2] then [makeNumber(65536, uniform(ns, rs1)), rs2]
+//│ @ctml-search calls=13 cuts=0
+//│ ═══[TYPE ERROR] Variable 'uniform' has no type.
+
+// The prefix of an inferred stream has the corresponding strict list element type.
+takeLz(2, iterate(x => x + 1, 1)) as ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X)
+//│ @ctml-search calls=1435 cuts=6
+//│ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+
+:te
+takeLz(2, iterate(x => x + 1, 1)) as ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X)
+//│ @ctml-search calls=579 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X.
+//│ Typing error tree:
+//│   α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
+//│     ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
+//│       ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ
+//│         ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ γ
+//│           ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ LNil
+//│             {δ ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ})} ⟹ δ ≤ LNil
+//│               δ ≤ LNil
+//│                 LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ}) ≤ LNil
+//│                   (LCons ∧ {head: β}) ∧ {tail: δ} ≤ LNil
+//│                     LCons ∧ {head: β} ≤ LNil
+//│                       LCons ≤ LNil
+//│                       {head: β} ≤ LNil
+//│                         β ≤ ⊥
+//│                           ε ≤ ⊥
+//│                             Int ≤ ⊥
+//│                     {tail: δ} ≤ LNil
+//│                       δ ≤ ⊥
+//│                         LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ}) ≤ ⊥
+//│                           LNil ≤ ⊥
+//│           ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ (LCons ∧ {head: Str}) ∧ {tail: γ}
+//│             ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ LCons ∧ {head: Str}
+//│               ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y ≤ LCons
+//│                 {ζ ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: ζ})} ⟹ ζ ≤ LCons
+//│                   ζ ≤ LCons
+//│                     LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: ζ}) ≤ LCons
+//│                       LNil ≤ LCons
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Test whether a supplied base passes the modular witness test. */
+fun singleTestX(n, kq, x) =
+  /** Square a residue modulo the candidate prime. */
+  fun square(x) = intMod(x * x, n)
+  /** Stop at the first residue equal to n - 1 or 1. */
+  let witness = fix[
+    ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) -> Bool
+  ](witness => ls => if ls is
+    LNil() then false
+    LCons(t, ts) and
+      t == (n - 1) then true
+      t == 1 then false
+      else witness(ts))
+  if kq is [k, q] and takeLz(k, iterate(square, powerMod(x, q, n))) is LCons(t, ts) then
+    (t == 1) || (t == (n - 1)) || witness(ts)
+//│ @ctml-search calls=819 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ. {γ ≤ Bool, ε ≤ β → γ, δ ≤ Int, β ≥ α} ⟹ (({tail: α} ∧ {head: ⊤}) ∧ LCons) → Bool ≤ ζ → η.
+//│ Typing error tree:
+//│   ∀α, β, γ. {γ ≤ Bool, ε ≤ β → γ, δ ≤ Int, β ≥ α} ⟹ (({tail: α} ∧ {head: ⊤}) ∧ LCons) → Bool ≤ ζ → η
+//│     {κ ≤ Bool, ε ≤ ι → κ, δ ≤ Int, ι ≥ θ} ⟹ (({tail: θ} ∧ {head: ⊤}) ∧ LCons) → Bool ≤ ζ → η
+//│       {ε ≤ ι → κ, δ ≤ Int, ι ≥ θ} ⟹ (({tail: θ} ∧ {head: ⊤}) ∧ LCons) → Bool ≤ ζ → η
+//│         {δ ≤ Int, ι ≥ θ} ⟹ (({tail: θ} ∧ {head: ⊤}) ∧ LCons) → Bool ≤ ζ → η
+//│           {ι ≥ θ} ⟹ (({tail: θ} ∧ {head: ⊤}) ∧ LCons) → Bool ≤ ζ → η
+//│             (({tail: θ} ∧ {head: ⊤}) ∧ LCons) → Bool ≤ ζ → η
+//│               ζ ≤ ({tail: θ} ∧ {head: ⊤}) ∧ LCons
+//│                 ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Y})} ⟹ Y ≤ ({tail: θ} ∧ {head: ⊤}) ∧ LCons
+//│                   ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Y})} ⟹ Y ≤ {tail: θ} ∧ {head: ⊤}
+//│                     ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Y})} ⟹ Y ≤ {tail: θ}
+//│                       {μ ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: μ})} ⟹ μ ≤ {tail: θ}
+//│                         μ ≤ {tail: θ}
+//│                           LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: μ}) ≤ {tail: θ}
+//│                             LNil ≤ {tail: θ}
+
+:fixme // FIXME: singleTestX has no inferred type.
+/** Draw a base, test it, and return the remaining stream. */
+fun singleTest(n, kq, rs) = if random(n - 2, rs) is [x, rs_] then
+  [singleTestX(n, kq, 2 + x), rs_]
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'singleTestX' has no type.
+
+:fixme // FIXME: singleTest has no inferred type.
+/** Run at most k trials and keep the remaining random state. */
+fun multiTest(k, rs, n) =
+  /** Stop at the first witness of compositeness. */
+  let mTest = fix[
+    Int ->
+      (
+        [X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: Int} & {tail: X}))})] ->
+          X
+      ) ->
+        [
+          Bool, (
+            [Y restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: Int} & {tail: Y}))})] ->
+              Y
+          )
+        ]
+  ](mTest => (k, rs) => if
+    k == 0 then [true, rs]
+    singleTest(n, findKQ(n), rs) is [t, rs_] and
+      t then mTest(k - 1, rs_)
+      else [false, rs_])
+  if ((n <= 1) || even(n)) then [n == 2, rs] else mTest(k, rs)
+//│ @ctml-search calls=306 cuts=0
+//│ ═══[TYPE ERROR] Variable 'singleTest' has no type.
+
+:fixme // FIXME: multiTest has no inferred type.
+/** Parse and classify one candidate before continuing with its remaining stream. */
+fun doLine(cs, cont, rs) =
+  let n = int_val_of_string(cs)
+  if multiTest(100, rs, n) is [t, rs_] and
+    t then LCons("Probably prime", cont(rs_))
+    else LCons("Composite", cont(rs_))
+//│ @ctml-search calls=379 cuts=0
+//│ ═══[TYPE ERROR] Variable 'multiTest' has no type.
+
+:fixme // FIXME: doLine has no inferred type.
+/** Classify the input candidates while threading the random state between lines. */
+val doInput = fix[
+  ([X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: Int} & {tail: X}))})] -> X) ->
+    (
+      [
+        Z restricts (
+          LNil |
+            (
+              LCons & {head: ([Y restricts (LNil | (LCons & {head: Str} & {tail: Y}))] -> Y)} & {tail: Z}
+            )
+        )
+      ] ->
+        Z
+    ) ->
+      ([R restricts (LNil | (LCons & {head: Str} & {tail: R}))] -> R)
+](doInput => (state, lls) => if lls is
+  LNil() then LNil()
+  LCons(l, ls) then doLine(l, state => doInput(state, ls), state))
+//│ @ctml-search calls=22 cuts=0
+//│ ═══[TYPE ERROR] Variable 'doLine' has no type.
+
+:fixme // FIXME: doInput has no inferred type.
+/** Seed the stream with the two source constants. */
+fun process(process_arg1) = doInput(randomInts(111, 47), process_arg1)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'doInput' has no type.
+
+:fixme // FIXME: process has no inferred type.
+/** Run the source pipe-separated workload. */
+fun testPrimetest_nofib(d) =
+  let cts = nofibStringToList("24|48|47|1317|8901")
+  process(lines(cts))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'process' has no type.
+
+:fixme // FIXME: testPrimetest_nofib has no inferred type.
+/** Render the five classifications in source list format. */
+fun main() = testPrimetest_nofib(0).toString()
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testPrimetest_nofib' has no type.
+
+int_val_of_char("7") as Int
+makeNumber(10, LCons(4, LCons(7, LNil()))) as Int
+powerMod(3, 5, 7) as Int
+findKQ(47) as [Int, Int]
+//│ @ctml-search calls=8 cuts=0
+//│ Int
+//│ @ctml-search calls=354 cuts=0
+//│ Int
+//│ @ctml-search calls=22 cuts=0
+//│ Int
+//│ @ctml-search calls=8 cuts=0
+//│ ⟨Int, Int⟩
+
+/** Check the seed validation and force two successive random cells. */
+fun firstTwoRandoms(s1, s2) =
+  if force(randomInts(s1, s2)) is LzCons(h, t) and force(t) is LzCons(next, rest)
+  then [h, next]
+//│ @ctml-search calls=721 cuts=0
+//│ firstTwoRandoms: Int → Int → ⟨Int, Int⟩
+
+firstTwoRandoms(111, 47) as [Int, Int]
+//│ @ctml-search calls=15 cuts=0
+//│ ⟨Int, Int⟩
+
+/** A proper strict list of integer digits. */
+type IntList = [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X
+/** A proper delayed list of integer digits. */
+type IntStream = [X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: Int} & {tail: X}))})] -> X
+//│ IntList = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│ IntStream = ∀X. {X ≥ Delayed ∧ {resume: Unit → (LzNil ∨ ((LzCons ∧ {head: Int}) ∧ {tail: X}))}} ⟹ X
+
+rands(111, 47) as IntStream
+//│ @ctml-search calls=339 cuts=0
+//│ IntStream
+
+splitAtLz(1, delay(() => LzCons(7, delay(() => LzNil())))) as [IntList, IntStream]
+//│ @ctml-search calls=3137 cuts=21
+//│ ⟨IntList, IntStream⟩
+
+:te
+powerMod("bad", 5, 7)
+//│ @ctml-search calls=2 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → Int → Int → Int ≤ Str → α.
+//│ Typing error tree:
+//│   Int → Int → Int → Int ≤ Str → α
+//│     Str ≤ Int

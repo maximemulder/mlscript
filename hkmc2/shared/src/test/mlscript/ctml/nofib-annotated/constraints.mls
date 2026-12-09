@@ -1,0 +1,985 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 108 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/constraints.mls.
+// The quicksort group uses one recursive dispatcher. Node's structural fields carry the
+// label and children as the solvers transform the tree. Known and Unknown tag search results.
+
+/** Assign a value to a one-based variable. */
+data class Assign(varr: Int, value: Int)
+//│ @ctml-search calls=121 cuts=0
+//│ Assign: ∀α, β. {β ≤ Int, α ≤ Int} ⟹ α → β → ((Assign ∧ {varr: α}) ∧ {value: β})
+
+/** An assignment with both integer fields available to the relation. */
+type Assignment = Assign & {varr: Int} & {value: Int}
+//│ Assignment = (Assign ∧ {varr: Int}) ∧ {value: Int}
+
+/** A constraint problem with variable and value counts and a compatibility predicate. */
+data class CSP(vars: Int, vals: Int, rel: Assignment -> Assignment -> Bool)
+//│ @ctml-search calls=293 cuts=0
+//│ CSP: ∀α, β, γ. {β ≤ Int, γ ≤ Assignment → Assignment → Bool, α ≤ Int} ⟹ α → β → γ → (((CSP ∧ {vars: α}) ∧ {vals: β}) ∧ {rel: γ})
+
+/** Sort a list in the forward mode. */
+data class Sort(ls, acc)
+/** Partition around the pivot in the forward mode. */
+data class Part(pivot, ls, smaller, greaterEqual, acc)
+/** Sort a list in the reverse mode. */
+data class ReverseSort(ls, acc)
+/** Partition around the pivot in the reverse mode. */
+data class ReversePart(pivot, ls, smallerEqual, greater, acc)
+//│ @ctml-search calls=75 cuts=0
+//│ Sort: ∀α, β. α → β → ((Sort ∧ {ls: α}) ∧ {acc: β})
+//│ @ctml-search calls=810 cuts=0
+//│ Part: ∀γ, δ, ε, ζ, η. γ → δ → ε → ζ → η → (((((Part ∧ {pivot: γ}) ∧ {ls: δ}) ∧ {smaller: ε}) ∧ {greaterEqual: ζ}) ∧ {acc: η})
+//│ @ctml-search calls=75 cuts=0
+//│ ReverseSort: ∀θ, ι. θ → ι → ((ReverseSort ∧ {ls: θ}) ∧ {acc: ι})
+//│ @ctml-search calls=810 cuts=0
+//│ ReversePart: ∀κ, λ, μ, ν, ξ. κ → λ → μ → ν → ξ → (((((ReversePart ∧ {pivot: κ}) ∧ {ls: λ}) ∧ {smallerEqual: μ}) ∧ {greater: ν}) ∧ {acc: ξ})
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Run the source quicksort and partition modes with their respective accumulators. */
+val quicksort = fix[
+  [A] -> (A -> A -> Bool) ->
+    (
+      (
+        (Sort | ReverseSort) &
+          {ls: ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X)} &
+            {acc: ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y)}
+      ) |
+        (
+          Part & {pivot: A} &
+            {ls: ([Z restricts (LNil | (LCons & {head: A} & {tail: Z}))] -> Z)} &
+              {smaller: ([R restricts (LNil | (LCons & {head: A} & {tail: R}))] -> R)} & {greaterEqual: ([S restricts (LNil | (LCons & {head: A} & {tail: S}))] -> S)} & {acc: ([T restricts (LNil | (LCons & {head: A} & {tail: T}))] -> T)}
+        ) |
+          (
+            ReversePart & {pivot: A} &
+              {ls: ([U restricts (LNil | (LCons & {head: A} & {tail: U}))] -> U)} &
+                {smallerEqual: ([V restricts (LNil | (LCons & {head: A} & {tail: V}))] -> V)} & {greater: ([W restricts (LNil | (LCons & {head: A} & {tail: W}))] -> W)} & {acc: ([J restricts (LNil | (LCons & {head: A} & {tail: J}))] -> J)}
+          )
+    ) ->
+      ([K restricts (LNil | (LCons & {head: A} & {tail: K}))] -> K)
+](quicksort => (le, task) => if task is
+  Sort(ls, r) and ls is
+    LNil() then r
+    LCons(x, LNil()) then LCons(x, r)
+    LCons(x, xs) then quicksort(le, Part(x, xs, LNil(), LNil(), r))
+  Part(x, ls, rlt, rge, r) and ls is
+    LNil() then quicksort(le, ReverseSort(rlt, LCons(x, quicksort(le, ReverseSort(rge, r)))))
+    LCons(y, ys) then
+      if le(x, y) then quicksort(le, Part(x, ys, rlt, LCons(y, rge), r))
+      else quicksort(le, Part(x, ys, LCons(y, rlt), rge, r))
+  ReverseSort(ls, r) and ls is
+    LNil() then r
+    LCons(x, LNil()) then LCons(x, r)
+    LCons(x, xs) then quicksort(le, ReversePart(x, xs, LNil(), LNil(), r))
+  ReversePart(x, ls, rle, rgt, r) and ls is
+    LNil() then quicksort(le, ReverseSort(rle, LCons(x, quicksort(le, Sort(rgt, r)))))
+    LCons(y, ys) then
+      if le(y, x) then quicksort(le, ReversePart(x, ys, LCons(y, rle), rgt, r))
+      else quicksort(le, ReversePart(x, ys, rle, LCons(y, rgt), r)))
+//│ @ctml-search calls=20001 cuts=40
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Extract the variable number of an assignment. */
+fun level(a) = if a is Assign(v, _) then v
+//│ @ctml-search calls=118 cuts=0
+//│ level: ∀α. (({varr: α} ∧ Assign) ∧ {value: ⊤}) → α
+
+/** Extract the assigned value. */
+fun value(a) = if a is Assign(_, v) then v
+//│ @ctml-search calls=118 cuts=0
+//│ value: ∀α. (({value: α} ∧ Assign) ∧ {varr: ⊤}) → α
+
+/** Read the level of the latest assignment, or zero at the root. */
+fun maxLevel(ls) = if ls is
+  LNil() then 0
+  LCons(Assign(v, _), _) then v
+//│ @ctml-search calls=1449 cuts=0
+//│ maxLevel: ∀α, β. {β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ ({head: ({varr: β} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}} ⟹ ⊥), α ≤ ¬({β ≥ Int} ⟹ ¬LNil) ∨ (({head: ({varr: β} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤})} ⟹ α → β
+
+/** Test whether each variable has been assigned. */
+fun complete(csp, s) = if csp is CSP(v, _, _) then maxLevel(s) == v
+//│ @ctml-search calls=721 cuts=0
+//│ complete: ((({vars: ⊤} ∧ CSP) ∧ {vals: ⊤}) ∧ {rel: ⊤}) → (LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤})) → Bool
+
+/** Test that two queens share neither a column nor a diagonal. */
+fun safe(as1, as2) = if as1 is Assign(i, m) and as2 is Assign(j, n) then
+  (if m == n then false else true) && (if abs(i - j) == abs(m - n) then false else true)
+//│ @ctml-search calls=672 cuts=0
+//│ safe: (({value: Int} ∧ {varr: Int}) ∧ Assign) → (({value: Int} ∧ {varr: Int}) ∧ Assign) → Bool
+
+/** Form the n-queens problem. */
+fun queens(n) = CSP(n, n, safe)
+//│ @ctml-search calls=262 cuts=0
+//│ queens: ∀α. {α ≤ Int} ⟹ α → (((CSP ∧ {vars: α}) ∧ {vals: α}) ∧ {rel: (({value: Int} ∧ {varr: Int}) ∧ Assign) → (({value: Int} ∧ {varr: Int}) ∧ Assign) → Bool})
+
+queens(6).vars as Int
+queens(6).vals as Int
+queens(6).rel(Assign(1, 1), Assign(2, 3)) as Bool
+//│ @ctml-search calls=42 cuts=0
+//│ Int
+//│ @ctml-search calls=45 cuts=0
+//│ Int
+//│ @ctml-search calls=195 cuts=0
+//│ Bool
+
+:te
+CSP(6, 6, (a, b) => 0)
+//│ @ctml-search calls=37 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ (⊤ → ⊤ → Int) → β.
+//│ Typing error tree:
+//│   α ≤ (⊤ → ⊤ → Int) → β
+//│     γ → (((CSP ∧ {vars: δ}) ∧ {vals: ε}) ∧ {rel: γ}) ≤ (⊤ → ⊤ → Int) → β
+//│       ⊤ → ⊤ → Int ≤ γ
+//│         ⊤ → ⊤ → Int ≤ Assignment → Assignment → Bool
+//│           ⊤ → Int ≤ Assignment → Bool
+//│             Int ≤ Bool
+
+/** A search tree node with its label and child list. */
+data class Node(lab, children)
+/** The selected variable assignments along a search path. */
+type Assignments = ([X restricts (LNil | (LCons & {head: Assignment} & {tail: X}))] -> X)
+//│ @ctml-search calls=75 cuts=0
+//│ Node: ∀α, β. α → β → ((Node ∧ {lab: α}) ∧ {children: β})
+//│ Assignments = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Assignment}) ∧ {tail: X})} ⟹ X
+
+/** A search tree whose nodes hold paths of assignments. */
+type AssignmentTree =
+  [
+    X restricts (
+      Node & {lab: Assignments} &
+        {children: ([Y restricts (LNil | (LCons & {head: X} & {tail: Y}))] -> Y)}
+    )
+  ] ->
+    X
+//│ AssignmentTree = ∀X. {X ≥ (Node ∧ {lab: Assignments}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Y})} ⟹ Y}} ⟹ X
+
+/** Extract the label of one node. */
+fun label(n) = if n is Node(l, _) then l
+//│ @ctml-search calls=118 cuts=0
+//│ label: ∀α. (({lab: α} ∧ Node) ∧ {children: ⊤}) → α
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Apply a function to every node's label. */
+val mapTree = fix[
+  [A, B] -> (A -> B) ->
+    (
+      [
+        X restricts (
+          Node & {lab: A} &
+            {children: ([Z restricts (LNil | (LCons & {head: X} & {tail: Z}))] -> Z)}
+        )
+      ] ->
+        X
+    ) ->
+      (
+        [
+          Y restricts (
+            Node & {lab: B} &
+              {children: ([R restricts (LNil | (LCons & {head: Y} & {tail: R}))] -> R)}
+          )
+        ] ->
+          Y
+      )
+](mapTree => (f, n) => if n is Node(l, c) then Node(f(l), map(x => mapTree(f, x), c)))
+//│ @ctml-search calls=14471 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ((∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y)) → (∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y))) → (∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y)) ≤ (∀α, β, γ, δ, ε, ζ. {β ≤ γ → δ, α ≤ β → ε → ζ} ⟹ α → β → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ {lab: γ}) ∧ Node) → ((Node ∧ {lab: δ}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y})) → η.
+//│ Typing error tree:
+//│   ((∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y)) → (∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y))) → (∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y)) ≤ (∀α, β, γ, δ, ε, ζ. {β ≤ γ → δ, α ≤ β → ε → ζ} ⟹ α → β → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ {lab: γ}) ∧ Node) → ((Node ∧ {lab: δ}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y})) → η
+//│     ∀α, β, γ, δ, ε, ζ. {β ≤ γ → δ, α ≤ β → ε → ζ} ⟹ α → β → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ {lab: γ}) ∧ Node) → ((Node ∧ {lab: δ}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y}) ≤ (∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y)) → (∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y))
+//│       {ι ≤ λ → μ, θ ≤ ι → κ → ν} ⟹ θ → ι → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node) → ((Node ∧ {lab: μ}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ν}) ∧ {tail: Y})} ⟹ Y}) ≤ (∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y)) → (∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y))
+//│         {θ ≤ ι → κ → ν} ⟹ θ → ι → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node) → ((Node ∧ {lab: μ}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ν}) ∧ {tail: Y})} ⟹ Y}) ≤ (∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y)) → (∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y))
+//│           θ → ι → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node) → ((Node ∧ {lab: μ}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ν}) ∧ {tail: Y})} ⟹ Y}) ≤ (∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y)) → (∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y))
+//│             ι → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node) → ((Node ∧ {lab: μ}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ν}) ∧ {tail: Y})} ⟹ Y}) ≤ ∀A, B. (A → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: B}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y)
+//│               ι → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node) → ((Node ∧ {lab: μ}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ν}) ∧ {tail: Y})} ⟹ Y}) ≤ (ξ → ο) → (∀X. {X ≥ (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: ο}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y)
+//│                 (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node) → ((Node ∧ {lab: μ}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ν}) ∧ {tail: Y})} ⟹ Y}) ≤ (∀X. {X ≥ (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → (∀Y. {Y ≥ (Node ∧ {lab: ο}) ∧ {children: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: Y}) ∧ {tail: R})} ⟹ R}} ⟹ Y)
+//│                   ∀X. {X ≥ (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X ≤ ({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node
+//│                     ∀X. {X ≥ (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}
+//│                       ∀X. {X ≥ (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                         {π ≥ (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z}} ⟹ π ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                           (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z} ≤ π
+//│                             (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z} ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                               Node ∧ {lab: ξ} ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                                 Node ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                                 {lab: ξ} ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                                   ξ ≤ ⊥
+//│                                     ⊤ ≤ ⊥
+//│                               {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z} ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                                 ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X
+//│                                   ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ {ρ ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: ρ})} ⟹ ρ
+//│                                     ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ ρ
+//│                                       ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ LNil
+//│                                         {σ ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: σ})} ⟹ σ ≤ LNil
+//│                                           σ ≤ LNil
+//│                                             LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: σ}) ≤ LNil
+//│                                               (LCons ∧ {head: π}) ∧ {tail: σ} ≤ LNil
+//│                                                 LCons ∧ {head: π} ≤ LNil
+//│                                                   LCons ≤ LNil
+//│                                                   {head: π} ≤ LNil
+//│                                                     π ≤ ⊥
+//│                                                       (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z} ≤ ⊥
+//│                                                         Node ∧ {lab: ξ} ≤ ⊥
+//│                                                           Node ≤ ⊥
+//│                                                           {lab: ξ} ≤ ⊥
+//│                                                             ξ ≤ ⊥
+//│                                                               ⊤ ≤ ⊥
+//│                                                         {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z} ≤ ⊥
+//│                                                           ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ ⊥
+//│                                                             {τ ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: τ})} ⟹ τ ≤ ⊥
+//│                                                               τ ≤ ⊥
+//│                                                                 LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: τ}) ≤ ⊥
+//│                                                                   LNil ≤ ⊥
+//│                                                 {tail: σ} ≤ LNil
+//│                                                   σ ≤ ⊥
+//│                                                     LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: σ}) ≤ ⊥
+//│                                                       LNil ≤ ⊥
+//│                                       ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ (LCons ∧ {head: κ}) ∧ {tail: ρ}
+//│                                         ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ LCons ∧ {head: κ}
+//│                                           ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ LCons
+//│                                             {υ ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: υ})} ⟹ υ ≤ LCons
+//│                                               υ ≤ LCons
+//│                                                 LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: υ}) ≤ LCons
+//│                                                   LNil ≤ LCons
+
+:fixme // FIXME: mapTree has no inferred type in this worksheet.
+mapTree(stringOfInt, Node(42, LNil())).lab as Str
+mapTree(stringOfInt, Node(0, LCons(Node(42, LNil()), LNil()))).lab as Str
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mapTree' has no type.
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Fold from the children up, passing the child results in source order. */
+val foldTree = fix[
+  [A, B] -> (A -> ([Y restricts (LNil | (LCons & {head: B} & {tail: Y}))] -> Y) -> B) ->
+    (
+      [
+        X restricts (
+          Node & {lab: A} &
+            {children: ([Z restricts (LNil | (LCons & {head: X} & {tail: Z}))] -> Z)}
+        )
+      ] ->
+        X
+    ) ->
+      B
+](foldTree => (f, n) => if n is Node(l, c) then f(l, map(x => foldTree(f, x), c)))
+//│ @ctml-search calls=14128 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ((∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B) → (∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B)) → (∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B) ≤ (∀α, β, γ, δ, ε, ζ. {β ≤ γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y) → ζ, α ≤ β → δ → ε} ⟹ α → β → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: X})} ⟹ X} ∧ {lab: γ}) ∧ Node) → ζ) → η.
+//│ Typing error tree:
+//│   ((∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B) → (∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B)) → (∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B) ≤ (∀α, β, γ, δ, ε, ζ. {β ≤ γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y) → ζ, α ≤ β → δ → ε} ⟹ α → β → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: X})} ⟹ X} ∧ {lab: γ}) ∧ Node) → ζ) → η
+//│     ∀α, β, γ, δ, ε, ζ. {β ≤ γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y) → ζ, α ≤ β → δ → ε} ⟹ α → β → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: X})} ⟹ X} ∧ {lab: γ}) ∧ Node) → ζ ≤ (∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B) → (∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B)
+//│       {ι ≤ λ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ν}) ∧ {tail: Y})} ⟹ Y) → μ, θ ≤ ι → κ → ν} ⟹ θ → ι → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node) → μ ≤ (∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B) → (∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B)
+//│         {θ ≤ ι → κ → ν} ⟹ θ → ι → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node) → μ ≤ (∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B) → (∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B)
+//│           θ → ι → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node) → μ ≤ (∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B) → (∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B)
+//│             ι → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node) → μ ≤ ∀A, B. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: B}) ∧ {tail: Y})} ⟹ Y) → B) → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → B
+//│               ι → (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node) → μ ≤ (ξ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ο}) ∧ {tail: Y})} ⟹ Y) → ο) → (∀X. {X ≥ (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → ο
+//│                 (({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node) → μ ≤ (∀X. {X ≥ (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X) → ο
+//│                   ∀X. {X ≥ (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X ≤ ({children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}) ∧ Node
+//│                     ∀X. {X ≥ (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X} ∧ {lab: λ}
+//│                       ∀X. {X ≥ (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                         {π ≥ (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z}} ⟹ π ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                           (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z} ≤ π
+//│                             (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z} ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                               Node ∧ {lab: ξ} ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                                 Node ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                                 {lab: ξ} ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                                   ξ ≤ ⊥
+//│                                     ⊤ ≤ ⊥
+//│                               {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z} ≤ {children: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X}
+//│                                 ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: X})} ⟹ X
+//│                                   ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ {ρ ≥ LNil ∨ ((LCons ∧ {head: κ}) ∧ {tail: ρ})} ⟹ ρ
+//│                                     ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ ρ
+//│                                       ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ LNil
+//│                                         {σ ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: σ})} ⟹ σ ≤ LNil
+//│                                           σ ≤ LNil
+//│                                             LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: σ}) ≤ LNil
+//│                                               (LCons ∧ {head: π}) ∧ {tail: σ} ≤ LNil
+//│                                                 LCons ∧ {head: π} ≤ LNil
+//│                                                   LCons ≤ LNil
+//│                                                   {head: π} ≤ LNil
+//│                                                     π ≤ ⊥
+//│                                                       (Node ∧ {lab: ξ}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z} ≤ ⊥
+//│                                                         Node ∧ {lab: ξ} ≤ ⊥
+//│                                                           Node ≤ ⊥
+//│                                                           {lab: ξ} ≤ ⊥
+//│                                                             ξ ≤ ⊥
+//│                                                               ⊤ ≤ ⊥
+//│                                                         {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z} ≤ ⊥
+//│                                                           ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ ⊥
+//│                                                             {τ ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: τ})} ⟹ τ ≤ ⊥
+//│                                                               τ ≤ ⊥
+//│                                                                 LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: τ}) ≤ ⊥
+//│                                                                   LNil ≤ ⊥
+//│                                                 {tail: σ} ≤ LNil
+//│                                                   σ ≤ ⊥
+//│                                                     LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: σ}) ≤ ⊥
+//│                                                       LNil ≤ ⊥
+//│                                       ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ (LCons ∧ {head: κ}) ∧ {tail: ρ}
+//│                                         ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ LCons ∧ {head: κ}
+//│                                           ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: Z})} ⟹ Z ≤ LCons
+//│                                             {υ ≥ LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: υ})} ⟹ υ ≤ LCons
+//│                                               υ ≤ LCons
+//│                                                 LNil ∨ ((LCons ∧ {head: π}) ∧ {tail: υ}) ≤ LCons
+//│                                                   LNil ≤ LCons
+
+:fixme // FIXME: foldTree has no inferred type in this worksheet.
+/** Keep only children whose folded node labels satisfy the predicate. */
+fun filterTree(p, t) =
+  /** Rebuild the node with the children that meet the predicate. */
+  fun f1(a, cs) = Node(a, filter(x => p(label(x)), cs))
+  foldTree(f1, t)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'foldTree' has no type.
+
+:fixme // FIXME: filterTree has no inferred type in this worksheet.
+/** Remove children whose labels satisfy the pruning predicate. */
+fun prune(p, t) = filterTree(x => if p(x) then false else true, t)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'filterTree' has no type.
+
+:fixme // FIXME: prune has no inferred type in this worksheet.
+prune(x => x == 0, Node(1, LNil()))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'prune' has no type.
+
+:fixme // FIXME: Closing leaves over its recursive child traversal exceeds the solver budget.
+/** Collect leaf labels from left to right. */
+val leaves = fix[
+  [A] ->
+    (
+      [
+        X restricts (
+          Node & {lab: A} &
+            {children: ([Y restricts (LNil | (LCons & {head: X} & {tail: Y}))] -> Y)}
+        )
+      ] ->
+        X
+    ) ->
+      ([Z restricts (LNil | (LCons & {head: A} & {tail: Z}))] -> Z)
+](leaves => t => if t is
+  Node(leaf, LNil()) then LCons(leaf, LNil())
+  Node(_, cs) then concat(map(leaves, cs)))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: leaves has no inferred type.
+head(leaves(Node(42, LNil()))) as Int
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'leaves' has no type.
+
+:fixme // FIXME: leaves has no inferred type.
+leaves(Node(0, LCons(Node(42, LNil()), LNil())))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'leaves' has no type.
+
+/** Expand each seed with the child seeds it produces. */
+val initTree = fix[
+  [A] -> (A -> ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y)) -> A ->
+    (
+      [
+        X restricts (
+          Node & {lab: A} &
+            {children: ([Z restricts (LNil | (LCons & {head: X} & {tail: Z}))] -> Z)}
+        )
+      ] ->
+        X
+    )
+](initTree => (f, x) => Node(x, map(y => initTree(f, y), f(x))))
+//│ @ctml-search calls=4044 cuts=48
+//│ initTree: ∀A. (A → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: A}) ∧ {tail: Y})} ⟹ Y)) → A → (∀X. {X ≥ (Node ∧ {lab: A}) ∧ {children: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Z})} ⟹ Z}} ⟹ X)
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Enumerate assignment paths in increasing order of each variable's candidate values. */
+fun mkTree(csp) = if csp is CSP(vars, vals, _) then
+  /** Generate candidates for the next level of the assignment path. */
+  fun next(ss) =
+    if maxLevel(ss) < vars then
+      /** Build one child path for each candidate value. */
+      let lscomp1 = fix[
+        ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) ->
+          ([Y restricts (LNil | (LCons & {head: Assignments} & {tail: Y}))] -> Y)
+      ](lscomp1 => ls => if ls is
+        LNil() then LNil()
+        LCons(j, t1) then LCons(LCons(Assign(maxLevel(ss) + 1, j), ss), lscomp1(t1)))
+      lscomp1(enumFromTo(1, vals))
+    else LNil()
+  initTree(next, LNil())
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** No conflicting earlier assignment was found. */
+data class None()
+/** The latest assignment conflicts with the given earlier assignment. */
+data class Some(levels: [Int, Int])
+//│ @ctml-search calls=0 cuts=0
+//│ None: Unit → None
+//│ @ctml-search calls=34 cuts=0
+//│ Some: ∀α. {α ≤ ⟨Int, Int⟩} ⟹ α → (Some ∧ {levels: α})
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Find the earliest conflict with the latest assignment. */
+fun earliestInconsistency(csp, aas) = if csp is CSP(_, _, rel) and aas is
+  LNil() then None()
+  LCons(a, as_) and filter(x => if rel(a, x) then false else true, reverse(as_)) is
+    LNil() then None()
+    LCons(b, _) then Some([level(a), level(b)])
+//│ @ctml-search calls=20001 cuts=24
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: mapTree has no inferred type in this worksheet.
+/** Label each node with its assignments and earliest inconsistency. */
+fun labelInconsistencies(csp, t) =
+  /** Pair the path with its earliest conflict. */
+  fun f2(s) = [s, earliestInconsistency(csp, s)]
+  mapTree(f2, t)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mapTree' has no type.
+
+:fixme // FIXME: leaves has no inferred type.
+/** Solve by pruning inconsistent assignments and retaining complete leaves. */
+fun btsolver0(csp) =
+  let labelled = labelInconsistencies(csp, mkTree(csp))
+  let consistent = prune(x => if snd(x) is None() then false else true, labelled)
+  filter(x => complete(csp, x), leaves(mapTree(fst, consistent)))
+//│ @ctml-search calls=91 cuts=0
+//│ ═══[TYPE ERROR] Variable 'leaves' has no type.
+
+/** A known conflict set, empty when the assignment is a solution. */
+data class Known(vs: [X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X)
+/** A node without a known outcome. */
+data class Unknown()
+/** A cached conflict or an entry whose outcome is unknown. */
+type Conflict = Known | Unknown
+//│ @ctml-search calls=156 cuts=0
+//│ Known: ∀α. {α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X} ⟹ α → (Known ∧ {vs: α})
+//│ @ctml-search calls=0 cuts=0
+//│ Unknown: Unit → Unknown
+//│ Conflict = Known ∨ Unknown
+
+/** The cached outcomes indexed by variable and candidate value. */
+type ConflictTable =
+  (
+    [
+      Y restricts (
+        LNil |
+          (
+            LCons &
+              {head: ([X restricts (LNil | (LCons & {head: Conflict} & {tail: X}))] -> X)} &
+                {tail: Y}
+          )
+      )
+    ] ->
+      Y
+  )
+//│ ConflictTable = ∀Y. {Y ≥ LNil ∨ (LCons ∧ {head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X} ∧ {tail: Y})} ⟹ Y
+
+/** A search tree whose nodes carry both the path and its conflict table. */
+type CachedTree =
+  [
+    X restricts (
+      Node & {lab: [Assignments, ConflictTable]} &
+        {children: ([Y restricts (LNil | (LCons & {head: X} & {tail: Y}))] -> Y)}
+    )
+  ] ->
+    X
+//│ CachedTree = ∀X. {X ≥ (Node ∧ {lab: ⟨Assignments, ConflictTable⟩}) ∧ {children: ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: X}) ∧ {tail: Y})} ⟹ Y}} ⟹ X
+
+/** Test whether a node has a known nonempty conflict set. */
+fun knownConflict(c) = if c is
+  Known(LCons(_, _)) then true
+  else false
+//│ @ctml-search calls=367 cuts=0
+//│ knownConflict: ⊤ → Bool
+
+/** Test whether a node is a solution. */
+fun knownSolution(c) = if c is
+  Known(LNil()) then true
+  else false
+//│ @ctml-search calls=139 cuts=0
+//│ knownSolution: ⊤ → Bool
+
+knownConflict(Known(LCons(2, LNil()))) as Bool
+knownSolution(Known(LNil())) as Bool
+knownConflict(Unknown()) as Bool
+//│ @ctml-search calls=139 cuts=0
+//│ Bool
+//│ @ctml-search calls=31 cuts=0
+//│ Bool
+//│ @ctml-search calls=13 cuts=0
+//│ Bool
+
+:te
+Known(LCons("two", LNil()))
+//│ @ctml-search calls=63 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X} ⟹ α → (Known ∧ {vs: α}) ≤ β → γ.
+//│ Typing error tree:
+//│   ∀α. {α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X} ⟹ α → (Known ∧ {vs: α}) ≤ β → γ
+//│     {δ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X} ⟹ δ → (Known ∧ {vs: δ}) ≤ β → γ
+//│       δ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│         β ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│           (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+//│             (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ {η ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: η})} ⟹ η
+//│               (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ η
+//│                 (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ LNil
+//│                   LCons ∧ {head: ε} ≤ LNil
+//│                     LCons ≤ LNil
+//│                     {head: ε} ≤ LNil
+//│                       ε ≤ ⊥
+//│                         Str ≤ ⊥
+//│                   {tail: ζ} ≤ LNil
+//│                     ζ ≤ ⊥
+//│                       θ ≤ ⊥
+//│                         LNil ≤ ⊥
+//│                 (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ (LCons ∧ {head: Int}) ∧ {tail: η}
+//│                   (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ LCons ∧ {head: Int}
+//│                     (LCons ∧ {head: ε}) ∧ {tail: ζ} ≤ {head: Int}
+//│                       LCons ∧ {head: ε} ≤ {head: Int}
+//│                         LCons ≤ {head: Int}
+//│                         {head: ε} ≤ {head: Int}
+//│                           ε ≤ Int
+//│                             Str ≤ Int
+//│                       {tail: ζ} ≤ {head: Int}
+//│                         ζ ≤ ⊥
+//│                           θ ≤ ⊥
+//│                             LNil ≤ ⊥
+
+/** Mark complete assignments as solutions. */
+fun checkComplete(csp, s) = if complete(csp, s) then Known(LNil()) else Unknown()
+//│ @ctml-search calls=396 cuts=0
+//│ checkComplete: ((({vars: ⊤} ∧ CSP) ∧ {vals: ⊤}) ∧ {rel: ⊤}) → (LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤})) → (Unknown ∨ (Known ∧ {vs: LNil}))
+
+:fixme // FIXME: leaves has no inferred type.
+/** Extract solutions after labelling and pruning a problem's assignment tree. */
+fun search(labeler, csp) =
+  let labelled = labeler(csp, mkTree(csp))
+  let viable = prune(x => knownConflict(snd(x)), labelled)
+  map(fst, filter(x => knownSolution(snd(x)), leaves(viable)))
+//│ @ctml-search calls=40 cuts=0
+//│ ═══[TYPE ERROR] Variable 'leaves' has no type.
+
+:fixme // FIXME: mapTree has no inferred type in this worksheet.
+/** Label tree nodes for ordinary backtracking. */
+fun bt(csp, t) =
+  /** Pair the path with its conflict or completion outcome. */
+  fun f3(s) =
+    let result = if earliestInconsistency(csp, s) is Some([a, b]) then
+      Known(LCons(a, LCons(b, LNil())))
+    else checkComplete(csp, s)
+    [s, result]
+  mapTree(f3, t)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mapTree' has no type.
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Initialize the backmarking table, including its leading empty row. */
+fun emptyTable(csp) = if csp is CSP(vars, vals, _) then
+  /** Build one row per variable. */
+  let lscomp1 = fix[
+    ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) -> ConflictTable
+  ](lscomp1 => ls => if ls is
+    LNil() then LNil()
+    LCons(_, t1) then
+      /** Set one entry per candidate value to unknown. */
+      let lscomp2 = fix[
+        ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) ->
+          ([Y restricts (LNil | (LCons & {head: Unknown} & {tail: Y}))] -> Y)
+      ](lscomp2 => ls => if ls is
+        LNil() then LNil()
+        LCons(_, t2) then LCons(Unknown(), lscomp2(t2)))
+      LCons(lscomp2(enumFromTo(1, vals)), lscomp1(t1)))
+  LCons(LNil(), lscomp1(enumFromTo(1, vars)))
+//│ @ctml-search calls=2133 cuts=9
+//│ ═══[TYPE ERROR] Cannot solve judgment (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y) ≤ (∀α, β, γ, δ, ε. {γ ≥ ({β ≤ LNil} ⟹ LNil) ∧ ({α ≤ δ → ε, β ≤ ({tail: δ} ∧ LCons) ∧ {head: ⊤}} ⟹ (LCons ∧ {head: Unknown}) ∧ {tail: ε}), β ≤ ¬({γ ≥ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ δ → ε, γ ≥ (LCons ∧ {head: Unknown}) ∧ {tail: ε}} ⟹ ¬(({tail: δ} ∧ LCons) ∧ {head: ⊤})), α ≤ ¬({β ≤ LNil, γ ≥ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({tail: δ} ∧ LCons) ∧ {head: ⊤}, γ ≥ (LCons ∧ {head: Unknown}) ∧ {tail: ε}} ⟹ ¬(δ → ε))} ⟹ α → β → γ) → ζ.
+//│ Typing error tree:
+//│   (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y) ≤ (∀α, β, γ, δ, ε. {γ ≥ ({β ≤ LNil} ⟹ LNil) ∧ ({α ≤ δ → ε, β ≤ ({tail: δ} ∧ LCons) ∧ {head: ⊤}} ⟹ (LCons ∧ {head: Unknown}) ∧ {tail: ε}), β ≤ ¬({γ ≥ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ δ → ε, γ ≥ (LCons ∧ {head: Unknown}) ∧ {tail: ε}} ⟹ ¬(({tail: δ} ∧ LCons) ∧ {head: ⊤})), α ≤ ¬({β ≤ LNil, γ ≥ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({tail: δ} ∧ LCons) ∧ {head: ⊤}, γ ≥ (LCons ∧ {head: Unknown}) ∧ {tail: ε}} ⟹ ¬(δ → ε))} ⟹ α → β → γ) → ζ
+//│     ∀α, β, γ, δ, ε. {γ ≥ ({β ≤ LNil} ⟹ LNil) ∧ ({α ≤ δ → ε, β ≤ ({tail: δ} ∧ LCons) ∧ {head: ⊤}} ⟹ (LCons ∧ {head: Unknown}) ∧ {tail: ε}), β ≤ ¬({γ ≥ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ δ → ε, γ ≥ (LCons ∧ {head: Unknown}) ∧ {tail: ε}} ⟹ ¬(({tail: δ} ∧ LCons) ∧ {head: ⊤})), α ≤ ¬({β ≤ LNil, γ ≥ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({tail: δ} ∧ LCons) ∧ {head: ⊤}, γ ≥ (LCons ∧ {head: Unknown}) ∧ {tail: ε}} ⟹ ¬(δ → ε))} ⟹ α → β → γ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y)
+//│       {ι ≥ ({θ ≤ LNil} ⟹ LNil) ∧ ({η ≤ κ → λ, θ ≤ ({tail: κ} ∧ LCons) ∧ {head: ⊤}} ⟹ (LCons ∧ {head: Unknown}) ∧ {tail: λ}), θ ≤ ¬({ι ≥ LNil} ⟹ ¬LNil) ∨ ¬({η ≤ κ → λ, ι ≥ (LCons ∧ {head: Unknown}) ∧ {tail: λ}} ⟹ ¬(({tail: κ} ∧ LCons) ∧ {head: ⊤})), η ≤ ¬({θ ≤ LNil, ι ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({tail: κ} ∧ LCons) ∧ {head: ⊤}, ι ≥ (LCons ∧ {head: Unknown}) ∧ {tail: λ}} ⟹ ¬(κ → λ))} ⟹ η → θ → ι ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y)
+//│         {θ ≤ ¬({ι ≥ LNil} ⟹ ¬LNil) ∨ ¬({η ≤ κ → λ, ι ≥ (LCons ∧ {head: Unknown}) ∧ {tail: λ}} ⟹ ¬(({tail: κ} ∧ LCons) ∧ {head: ⊤})), η ≤ ¬({θ ≤ LNil, ι ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({tail: κ} ∧ LCons) ∧ {head: ⊤}, ι ≥ (LCons ∧ {head: Unknown}) ∧ {tail: λ}} ⟹ ¬(κ → λ))} ⟹ η → θ → ι ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y)
+//│           {η ≤ ¬({θ ≤ LNil, ι ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({tail: κ} ∧ LCons) ∧ {head: ⊤}, ι ≥ (LCons ∧ {head: Unknown}) ∧ {tail: λ}} ⟹ ¬(κ → λ))} ⟹ η → θ → ι ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y)
+//│             η ≤ ¬({θ ≤ LNil, ι ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({tail: κ} ∧ LCons) ∧ {head: ⊤}, ι ≥ (LCons ∧ {head: Unknown}) ∧ {tail: λ}} ⟹ ¬(κ → λ))
+//│               (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({θ ≤ LNil, ι ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({tail: κ} ∧ LCons) ∧ {head: ⊤}, ι ≥ (LCons ∧ {head: Unknown}) ∧ {tail: λ}} ⟹ ¬(κ → λ))
+//│                 (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({θ ≤ LNil, ι ≥ LNil} ⟹ ⊥)
+//│                   θ ≤ LNil
+//│                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                       {μ ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: μ})} ⟹ μ ≤ LNil
+//│                         μ ≤ LNil
+//│                           LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: μ}) ≤ LNil
+//│                             (LCons ∧ {head: Int}) ∧ {tail: μ} ≤ LNil
+//│                               LCons ∧ {head: Int} ≤ LNil
+//│                                 LCons ≤ LNil
+//│                                 {head: Int} ≤ LNil
+//│                                   Int ≤ ⊥
+//│                               {tail: μ} ≤ LNil
+//│                                 μ ≤ ⊥
+//│                                   LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: μ}) ≤ ⊥
+//│                                     LNil ≤ ⊥
+//│                 (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Unknown}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({θ ≤ ({tail: κ} ∧ LCons) ∧ {head: ⊤}, ι ≥ (LCons ∧ {head: Unknown}) ∧ {tail: λ}} ⟹ ¬(κ → λ))
+//│                   θ ≤ ({tail: κ} ∧ LCons) ∧ {head: ⊤}
+//│                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ ({tail: κ} ∧ LCons) ∧ {head: ⊤}
+//│                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ {tail: κ} ∧ LCons
+//│                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ {tail: κ}
+//│                           {ν ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ν})} ⟹ ν ≤ {tail: κ}
+//│                             ν ≤ {tail: κ}
+//│                               LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ν}) ≤ {tail: κ}
+//│                                 LNil ≤ {tail: κ}
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Cache new conflicts between the latest assignment and future candidates. */
+fun fillTable(s, csp, tbl) = if s is
+  LNil() then tbl
+  LCons(Assign(var_, val_), _) and csp is CSP(vars, vals, rel) then
+    /** Record a conflict when the candidate has no cached outcome. */
+    fun f4(cs, varval) = if varval is [varr, vall] and cs is Unknown() then
+      if rel(Assign(var_, val_), Assign(varr, vall)) then cs
+      else Known(LCons(var_, LCons(varr, LNil())))
+    else cs
+    /** Build a row of candidate assignments for each future variable. */
+    let lscomp1 = fix[
+      ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) ->
+        (
+          [
+            Z restricts (
+              LNil |
+                (
+                  LCons &
+                    {head: ([Y restricts (LNil | (LCons & {head: [Int, Int]} & {tail: Y}))] -> Y)} & {tail: Z}
+                )
+            )
+          ] ->
+            Z
+        )
+    ](lscomp1 => ls => if ls is
+      LNil() then LNil()
+      LCons(varrr, t1) then
+        /** Pair the variable with each candidate value in order. */
+        let lscomp2 = fix[
+          ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) ->
+            ([Y restricts (LNil | (LCons & {head: [Int, Int]} & {tail: Y}))] -> Y)
+        ](lscomp2 => ls => if ls is
+          LNil() then LNil()
+          LCons(valll, t2) then LCons([varrr, valll], lscomp2(t2)))
+        LCons(lscomp2(enumFromTo(1, vals)), lscomp1(t1)))
+    zipWith((x, y) => zipWith(f4, x, y), tbl, lscomp1(enumFromTo(var_ + 1, vars)))
+//│ @ctml-search calls=3855 cuts=31
+//│ ═══[TYPE ERROR] Cannot solve judgment (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y) ≤ (∀α, β, γ, δ, ε, ζ. {γ ≥ ({β ≤ LNil} ⟹ LNil) ∧ ({α ≤ ε → ζ, β ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons} ⟹ (LCons ∧ {head: ⟨η, δ⟩}) ∧ {tail: ζ}), β ≤ ¬({γ ≥ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ε → ζ, γ ≥ (LCons ∧ {head: ⟨η, δ⟩}) ∧ {tail: ζ}} ⟹ ¬(({head: δ} ∧ {tail: ε}) ∧ LCons)), α ≤ ¬({β ≤ LNil, γ ≥ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons, γ ≥ (LCons ∧ {head: ⟨η, δ⟩}) ∧ {tail: ζ}} ⟹ ¬(ε → ζ))} ⟹ α → β → γ) → θ.
+//│ Typing error tree:
+//│   (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y) ≤ (∀α, β, γ, δ, ε, ζ. {γ ≥ ({β ≤ LNil} ⟹ LNil) ∧ ({α ≤ ε → ζ, β ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons} ⟹ (LCons ∧ {head: ⟨η, δ⟩}) ∧ {tail: ζ}), β ≤ ¬({γ ≥ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ε → ζ, γ ≥ (LCons ∧ {head: ⟨η, δ⟩}) ∧ {tail: ζ}} ⟹ ¬(({head: δ} ∧ {tail: ε}) ∧ LCons)), α ≤ ¬({β ≤ LNil, γ ≥ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons, γ ≥ (LCons ∧ {head: ⟨η, δ⟩}) ∧ {tail: ζ}} ⟹ ¬(ε → ζ))} ⟹ α → β → γ) → θ
+//│     ∀α, β, γ, δ, ε, ζ. {γ ≥ ({β ≤ LNil} ⟹ LNil) ∧ ({α ≤ ε → ζ, β ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons} ⟹ (LCons ∧ {head: ⟨η, δ⟩}) ∧ {tail: ζ}), β ≤ ¬({γ ≥ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ ε → ζ, γ ≥ (LCons ∧ {head: ⟨η, δ⟩}) ∧ {tail: ζ}} ⟹ ¬(({head: δ} ∧ {tail: ε}) ∧ LCons)), α ≤ ¬({β ≤ LNil, γ ≥ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({head: δ} ∧ {tail: ε}) ∧ LCons, γ ≥ (LCons ∧ {head: ⟨η, δ⟩}) ∧ {tail: ζ}} ⟹ ¬(ε → ζ))} ⟹ α → β → γ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y)
+//│       {λ ≥ ({κ ≤ LNil} ⟹ LNil) ∧ ({ι ≤ μ → ν, κ ≤ ({head: ξ} ∧ {tail: μ}) ∧ LCons} ⟹ (LCons ∧ {head: ⟨η, ξ⟩}) ∧ {tail: ν}), κ ≤ ¬({λ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ μ → ν, λ ≥ (LCons ∧ {head: ⟨η, ξ⟩}) ∧ {tail: ν}} ⟹ ¬(({head: ξ} ∧ {tail: μ}) ∧ LCons)), ι ≤ ¬({κ ≤ LNil, λ ≥ LNil} ⟹ ⊥) ∨ ¬({κ ≤ ({head: ξ} ∧ {tail: μ}) ∧ LCons, λ ≥ (LCons ∧ {head: ⟨η, ξ⟩}) ∧ {tail: ν}} ⟹ ¬(μ → ν))} ⟹ ι → κ → λ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y)
+//│         {κ ≤ ¬({λ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ μ → ν, λ ≥ (LCons ∧ {head: ⟨η, ξ⟩}) ∧ {tail: ν}} ⟹ ¬(({head: ξ} ∧ {tail: μ}) ∧ LCons)), ι ≤ ¬({κ ≤ LNil, λ ≥ LNil} ⟹ ⊥) ∨ ¬({κ ≤ ({head: ξ} ∧ {tail: μ}) ∧ LCons, λ ≥ (LCons ∧ {head: ⟨η, ξ⟩}) ∧ {tail: ν}} ⟹ ¬(μ → ν))} ⟹ ι → κ → λ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y)
+//│           {ι ≤ ¬({κ ≤ LNil, λ ≥ LNil} ⟹ ⊥) ∨ ¬({κ ≤ ({head: ξ} ∧ {tail: μ}) ∧ LCons, λ ≥ (LCons ∧ {head: ⟨η, ξ⟩}) ∧ {tail: ν}} ⟹ ¬(μ → ν))} ⟹ ι → κ → λ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y)
+//│             ι ≤ ¬({κ ≤ LNil, λ ≥ LNil} ⟹ ⊥) ∨ ¬({κ ≤ ({head: ξ} ∧ {tail: μ}) ∧ LCons, λ ≥ (LCons ∧ {head: ⟨η, ξ⟩}) ∧ {tail: ν}} ⟹ ¬(μ → ν))
+//│               (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({κ ≤ LNil, λ ≥ LNil} ⟹ ⊥) ∨ ¬({κ ≤ ({head: ξ} ∧ {tail: μ}) ∧ LCons, λ ≥ (LCons ∧ {head: ⟨η, ξ⟩}) ∧ {tail: ν}} ⟹ ¬(μ → ν))
+//│                 (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({κ ≤ LNil, λ ≥ LNil} ⟹ ⊥)
+//│                   κ ≤ LNil
+//│                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                       {ο ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ο})} ⟹ ο ≤ LNil
+//│                         ο ≤ LNil
+//│                           LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ο}) ≤ LNil
+//│                             (LCons ∧ {head: Int}) ∧ {tail: ο} ≤ LNil
+//│                               LCons ∧ {head: Int} ≤ LNil
+//│                                 LCons ≤ LNil
+//│                                 {head: Int} ≤ LNil
+//│                                   Int ≤ ⊥
+//│                               {tail: ο} ≤ LNil
+//│                                 ο ≤ ⊥
+//│                                   LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ο}) ≤ ⊥
+//│                                     LNil ≤ ⊥
+//│                 (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ⟨Int, Int⟩}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({κ ≤ ({head: ξ} ∧ {tail: μ}) ∧ LCons, λ ≥ (LCons ∧ {head: ⟨η, ξ⟩}) ∧ {tail: ν}} ⟹ ¬(μ → ν))
+//│                   κ ≤ ({head: ξ} ∧ {tail: μ}) ∧ LCons
+//│                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ ({head: ξ} ∧ {tail: μ}) ∧ LCons
+//│                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ {head: ξ} ∧ {tail: μ}
+//│                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ {head: ξ}
+//│                           {π ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: π})} ⟹ π ≤ {head: ξ}
+//│                             π ≤ {head: ξ}
+//│                               LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: π}) ≤ {head: ξ}
+//│                                 LNil ≤ {head: ξ}
+
+:fixme // FIXME: mapTree has no inferred type in this worksheet.
+/** Label the nodes with their cached conflicts, retaining the tables. */
+fun lookupCache(csp, t) =
+  /** Read the selected value's entry from the current table row. */
+  fun f5(csp, tp) = if tp is
+    [LNil(), tbl] then [[LNil(), Unknown()], tbl]
+    [LCons(a, as_), tbl] then
+      let tableEntry = atIndex(value(a) - 1, head(tbl))
+      let cs = if tableEntry is Unknown() then checkComplete(csp, LCons(a, as_)) else tableEntry
+      [[LCons(a, as_), cs], tbl]
+  mapTree(x => f5(csp, x), t)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mapTree' has no type.
+
+:fixme // FIXME: fillTable has no inferred type.
+/** Carry the cache table along each path, updating it before visiting a child. */
+val cacheChecks = fix[
+  CSP -> ConflictTable -> AssignmentTree -> CachedTree
+](cacheChecks => (csp, tbl, n) => if n is Node(s, cs) then
+  Node([s, tbl], map(x => cacheChecks(csp, fillTable(s, csp, tail(tbl)), x), cs)))
+//│ @ctml-search calls=14 cuts=0
+//│ ═══[TYPE ERROR] Variable 'fillTable' has no type.
+
+:fixme // FIXME: mapTree has no inferred type in this worksheet.
+/** Label the tree by backmarking. */
+fun bm(csp, t) = mapTree(fst, lookupCache(csp, cacheChecks(csp, emptyTable(csp), t)))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mapTree' has no type.
+
+/** Keep the first conflict list in order and append the unseen elements of the second. */
+fun union(xs, ys) =
+  let eq = (x, y) => x == y
+  append(xs, foldl((acc, y) => deleteBy(eq, y, acc), nubBy(eq, ys), xs))
+//│ @ctml-search calls=12475 cuts=58
+//│ union: ∀α, β, γ, δ, ε, Z. {ε ≤ ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Y})} ⟹ Y, γ ≤ ¬({α ≥ γ, β ≤ α} ⟹ ⊥) ∧ ¬({α ≥ γ} ⟹ ⊥) ∧ ¬({β ≥ γ} ⟹ ⊥), α ≥ γ ∨ β, δ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X, β ≥ γ, ε ≥ δ ∨ (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y), δ ≥ ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y, Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z})} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X) → Z
+
+// The second argument may contain conflicts when the first argument is empty.
+union(LNil(), LCons(1, LNil()))
+//│ @ctml-search calls=1229 cuts=0
+//│ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z
+
+union(LNil(), LCons(1, LNil())) as ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X)
+//│ @ctml-search calls=920 cuts=0
+//│ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+
+:te
+union(LNil(), LCons(1, LNil())) as ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X)
+//│ @ctml-search calls=474 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X.
+//│ Typing error tree:
+//│   α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
+//│     ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ Z ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
+//│       ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ Z ≤ {γ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: γ})} ⟹ γ
+//│         ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ Z ≤ γ
+//│           ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ Z ≤ LNil
+//│             {δ ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ})} ⟹ δ ≤ LNil
+//│               δ ≤ LNil
+//│                 LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ}) ≤ LNil
+//│                   (LCons ∧ {head: β}) ∧ {tail: δ} ≤ LNil
+//│                     LCons ∧ {head: β} ≤ LNil
+//│                       LCons ≤ LNil
+//│                       {head: β} ≤ LNil
+//│                         β ≤ ⊥
+//│                           ε ∨ ζ ≤ ⊥
+//│                             ε ≤ ⊥
+//│                               η ≤ ⊥
+//│                                 Int ≤ ⊥
+//│                     {tail: δ} ≤ LNil
+//│                       δ ≤ ⊥
+//│                         LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: δ}) ≤ ⊥
+//│                           LNil ≤ ⊥
+//│           ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ Z ≤ (LCons ∧ {head: Str}) ∧ {tail: γ}
+//│             ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ Z ≤ LCons ∧ {head: Str}
+//│               ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ Z ≤ LCons
+//│                 {θ ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: θ})} ⟹ θ ≤ LCons
+//│                   θ ≤ LCons
+//│                     LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: θ}) ≤ LCons
+//│                       LNil ≤ LCons
+
+union(LCons(1, LNil()), LNil())
+//│ @ctml-search calls=1120 cuts=0
+//│ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Gather conflicts, stopping when one does not involve the latest assignment. */
+val combine = fix[
+  ([X restricts (LNil | (LCons & {head: [Assignments, Conflict]} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: Int} & {tail: Y}))] -> Y) ->
+      ([Z restricts (LNil | (LCons & {head: Int} & {tail: Z}))] -> Z)
+](combine => (ls, acc) => if ls is
+  LNil() then acc
+  LCons([s, Known(cs)], css) then
+    if inList(maxLevel(s), cs) then combine(css, union(cs, acc))
+    else cs)
+//│ @ctml-search calls=13160 cuts=148
+//│ ═══[TYPE ERROR] Cannot solve judgment (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z) ≤ (∀α, β, γ, δ, ε, ζ. {γ ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ (∀X. ¬({α ≤ ε → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z) → δ, β ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: δ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ε}) ∧ LCons} ⟹ ¬({X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X))), α ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X, β ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: δ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(ε → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z) → δ)), β ≤ ¬({δ ≥ γ} ⟹ ¬LNil) ∨ ¬({α ≤ ε → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z) → δ, γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X} ⟹ ¬(({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: δ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ε}) ∧ LCons)), δ ≥ ({β ≤ LNil} ⟹ γ) ∧ ({α ≤ ε → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z) → δ, γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X, β ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: δ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ε}) ∧ LCons} ⟹ ⊥)} ⟹ α → β → γ → δ) → η.
+//│ Typing error tree:
+//│   (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z) ≤ (∀α, β, γ, δ, ε, ζ. {γ ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ (∀X. ¬({α ≤ ε → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z) → δ, β ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: δ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ε}) ∧ LCons} ⟹ ¬({X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X))), α ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X, β ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: δ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(ε → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z) → δ)), β ≤ ¬({δ ≥ γ} ⟹ ¬LNil) ∨ ¬({α ≤ ε → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z) → δ, γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X} ⟹ ¬(({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: δ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ε}) ∧ LCons)), δ ≥ ({β ≤ LNil} ⟹ γ) ∧ ({α ≤ ε → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z) → δ, γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X, β ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: δ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ε}) ∧ LCons} ⟹ ⊥)} ⟹ α → β → γ → δ) → η
+//│     ∀α, β, γ, δ, ε, ζ. {γ ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ (∀X. ¬({α ≤ ε → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z) → δ, β ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: δ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ε}) ∧ LCons} ⟹ ¬({X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X))), α ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X, β ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: δ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(ε → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z) → δ)), β ≤ ¬({δ ≥ γ} ⟹ ¬LNil) ∨ ¬({α ≤ ε → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z) → δ, γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X} ⟹ ¬(({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: δ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ε}) ∧ LCons)), δ ≥ ({β ≤ LNil} ⟹ γ) ∧ ({α ≤ ε → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z) → δ, γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X, β ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: δ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ε}) ∧ LCons} ⟹ ⊥)} ⟹ α → β → γ → δ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)
+//│       {κ ≤ ¬({ι ≤ LNil, λ ≥ κ} ⟹ ⊥) ∨ (∀X. ¬({θ ≤ ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ, ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ¬({X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X))), θ ≤ ¬({ι ≤ LNil, λ ≥ κ} ⟹ ⊥) ∨ ¬({κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X, ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ¬(ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ)), ι ≤ ¬({λ ≥ κ} ⟹ ¬LNil) ∨ ¬({θ ≤ ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ, κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X} ⟹ ¬(({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons)), λ ≥ ({ι ≤ LNil} ⟹ κ) ∧ ({θ ≤ ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ, κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X, ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥)} ⟹ θ → ι → κ → λ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)
+//│         {θ ≤ ¬({ι ≤ LNil, λ ≥ κ} ⟹ ⊥) ∨ ¬({κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X, ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ¬(ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ)), ι ≤ ¬({λ ≥ κ} ⟹ ¬LNil) ∨ ¬({θ ≤ ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ, κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X} ⟹ ¬(({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons)), λ ≥ ({ι ≤ LNil} ⟹ κ) ∧ ({θ ≤ ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ, κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X, ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥)} ⟹ θ → ι → κ → λ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)
+//│           {ι ≤ ¬({λ ≥ κ} ⟹ ¬LNil) ∨ ¬({θ ≤ ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ, κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X} ⟹ ¬(({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons)), λ ≥ ({ι ≤ LNil} ⟹ κ) ∧ ({θ ≤ ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ, κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X, ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥)} ⟹ θ → ι → κ → λ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)
+//│             {λ ≥ ({ι ≤ LNil} ⟹ κ) ∧ ({θ ≤ ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ, κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X, ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥)} ⟹ θ → ι → κ → λ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z)
+//│               ({ι ≤ LNil} ⟹ κ) ∧ ({θ ≤ ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ, κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X, ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥) ≤ λ
+//│                 ({ι ≤ LNil} ⟹ κ) ∧ ({θ ≤ ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ, κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X, ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥) ≤ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Z})} ⟹ Z
+//│                   ({ι ≤ LNil} ⟹ κ) ∧ ({θ ≤ ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ, κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X, ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥) ≤ {ξ ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ξ})} ⟹ ξ
+//│                     ({ι ≤ LNil} ⟹ κ) ∧ ({θ ≤ ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ, κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X, ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥) ≤ ξ
+//│                       ι ≤ LNil
+//│                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                           {ο ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: ο})} ⟹ ο ≤ LNil
+//│                             ο ≤ LNil
+//│                               LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: ο}) ≤ LNil
+//│                                 (LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: ο} ≤ LNil
+//│                                   LCons ∧ {head: ⟨Assignments, Conflict⟩} ≤ LNil
+//│                                     LCons ≤ LNil
+//│                                     {head: ⟨Assignments, Conflict⟩} ≤ LNil
+//│                                       ⟨Assignments, Conflict⟩ ≤ ⊥
+//│                                   {tail: ο} ≤ LNil
+//│                                     ο ≤ ⊥
+//│                                       LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: ο}) ≤ ⊥
+//│                                         LNil ≤ ⊥
+//│                       {θ ≤ ν → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) → λ, κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X, ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥ ≤ ξ
+//│                         {κ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X, ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥ ≤ ξ
+//│                           {ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥ ≤ ξ
+//│                             ι ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons
+//│                               ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X ≤ ({head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}) ∧ LCons
+//│                                 ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X ≤ {head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩} ∧ {tail: ν}
+//│                                   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: X})} ⟹ X ≤ {head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩}
+//│                                     {π ≥ LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: π})} ⟹ π ≤ {head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩}
+//│                                       π ≤ {head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩}
+//│                                         LNil ∨ ((LCons ∧ {head: ⟨Assignments, Conflict⟩}) ∧ {tail: π}) ≤ {head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩}
+//│                                           LNil ≤ {head: ⟨LNil ∨ (({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons) ∧ {tail: ⊤}), {vs: λ ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: X})} ⟹ X)} ∧ Known⟩}
+//│                             ⊤ ≤ ξ
+//│                               ⊤ ≤ LNil
+//│                               ⊤ ≤ (LCons ∧ {head: Int}) ∧ {tail: ξ}
+//│                                 ⊤ ≤ LCons ∧ {head: Int}
+//│                                   ⊤ ≤ LCons
+
+:fixme // FIXME: foldTree has no inferred type in this worksheet.
+/** Propagate conflicts and cut the children of newly identified conflict nodes. */
+fun bj_(csp, t) =
+  /** Retain known outcomes and cut newly conflicted nodes. */
+  fun f7(tp2, chs) = if tp2 is
+    [a, Known(cs)] then Node([a, Known(cs)], chs)
+    [a, Unknown()] then
+      let cs_ = Known(combine(map(label, chs), LNil()))
+      if knownConflict(cs_) then Node([a, cs_], LNil()) else Node([a, cs_], chs)
+  foldTree(f7, t)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'foldTree' has no type.
+
+:fixme // FIXME: foldTree has no inferred type in this worksheet.
+/** Propagate conflict sets upward in the tree. */
+fun bj(csp, t) =
+  /** Retain known outcomes and otherwise combine child conflicts. */
+  fun f6(tp2, chs) = if tp2 is
+    [a, Known(cs)] then Node([a, Known(cs)], chs)
+    [a, Unknown()] then Node([a, Known(combine(map(label, chs), LNil()))], chs)
+  foldTree(f6, t)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'foldTree' has no type.
+
+:fixme // FIXME: bj has no inferred type.
+/** Backtrack with conflict-directed backjumping. */
+fun bjbt(csp, t) = bj(csp, bt(csp, t))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'bj' has no type.
+
+:fixme // FIXME: bj_ has no inferred type.
+/** Backtrack with conflict-directed backjumping and child removal. */
+fun bjbt_(csp, t) = bj_(csp, bt(csp, t))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'bj_' has no type.
+
+/** Check the collector's Known branch with the empty result of its base case. */
+fun firstConflictSet(ls) = if ls is
+  LNil() then LNil()
+  LCons(Known(cs), _) then union(cs, LNil())
+//│ @ctml-search calls=7508 cuts=46
+//│ firstConflictSet: ∀α, β, γ. {β ≥ ({α ≤ LNil} ⟹ LNil) ∧ (∀Z. {α ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ LCons) ∧ {tail: ⊤}, Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z})} ⟹ Z), α ≤ LNil ∨ ¬({β ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ LCons) ∧ {tail: ⊤}))} ⟹ α → β
+
+firstConflictSet(LCons(Known(LCons(1, LNil())), LNil()))
+//│ @ctml-search calls=3084 cuts=0
+//│ ∀α, Z. {α ≥ Int, Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z})} ⟹ Z
+
+firstConflictSet(LCons(Known(LCons(1, LNil())), LNil())) as ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X)
+//│ @ctml-search calls=3962 cuts=0
+//│ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+:ctml-budget 600000 128
+/** Combine the conflict sets of the table entries. */
+val collect = fix[
+  ([X restricts (LNil | (LCons & {head: Conflict} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: Int} & {tail: Y}))] -> Y)
+](collect => ls => if ls is
+  LNil() then LNil()
+  LCons(Known(cs), css) then union(cs, collect(css)))
+//│ @ctml-search calls=5134 cuts=354
+//│ ═══[TYPE ERROR] Cannot solve judgment (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) ≤ (∀α, β, γ, δ, ε. {γ ≥ ({β ≤ LNil} ⟹ LNil) ∧ (∀Z. {α ≤ δ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X), β ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: δ}) ∧ LCons, Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z), β ≤ LNil ∨ ¬({α ≤ δ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X), γ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: δ}) ∧ LCons)), α ≤ ¬({β ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: δ}) ∧ LCons, γ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(δ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X)))} ⟹ α → β → γ) → ζ.
+//│ Typing error tree:
+//│   (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) ≤ (∀α, β, γ, δ, ε. {γ ≥ ({β ≤ LNil} ⟹ LNil) ∧ (∀Z. {α ≤ δ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X), β ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: δ}) ∧ LCons, Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z), β ≤ LNil ∨ ¬({α ≤ δ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X), γ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: δ}) ∧ LCons)), α ≤ ¬({β ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: δ}) ∧ LCons, γ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(δ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X)))} ⟹ α → β → γ) → ζ
+//│     ∀α, β, γ, δ, ε. {γ ≥ ({β ≤ LNil} ⟹ LNil) ∧ (∀Z. {α ≤ δ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X), β ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: δ}) ∧ LCons, Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z), β ≤ LNil ∨ ¬({α ≤ δ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X), γ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: δ}) ∧ LCons)), α ≤ ¬({β ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: δ}) ∧ LCons, γ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(δ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X)))} ⟹ α → β → γ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y)
+//│       {ι ≥ ({θ ≤ LNil} ⟹ LNil) ∧ (∀Z. {η ≤ κ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X), θ ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: κ}) ∧ LCons, Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z), θ ≤ LNil ∨ ¬({η ≤ κ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X), ι ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: κ}) ∧ LCons)), η ≤ ¬({θ ≤ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: κ}) ∧ LCons, ι ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(κ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X)))} ⟹ η → θ → ι ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y)
+//│         {θ ≤ LNil ∨ ¬({η ≤ κ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X), ι ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: κ}) ∧ LCons)), η ≤ ¬({θ ≤ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: κ}) ∧ LCons, ι ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(κ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X)))} ⟹ η → θ → ι ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y)
+//│           {η ≤ ¬({θ ≤ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: κ}) ∧ LCons, ι ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(κ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X)))} ⟹ η → θ → ι ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y)
+//│             η ≤ ¬({θ ≤ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: κ}) ∧ LCons, ι ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(κ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X)))
+//│               (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({θ ≤ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: κ}) ∧ LCons, ι ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(κ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X)))
+//│                 (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({θ ≤ LNil} ⟹ ⊥)
+//│                   θ ≤ LNil
+//│                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                       {μ ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: μ})} ⟹ μ ≤ LNil
+//│                         μ ≤ LNil
+//│                           LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: μ}) ≤ LNil
+//│                             (LCons ∧ {head: Conflict}) ∧ {tail: μ} ≤ LNil
+//│                               (LCons ∧ {head: Known}) ∧ {tail: μ} ≤ LNil
+//│                                 LCons ∧ {head: Known} ≤ LNil
+//│                                   LCons ≤ LNil
+//│                                   {head: Known} ≤ LNil
+//│                                     Known ≤ ⊥
+//│                                 {tail: μ} ≤ LNil
+//│                                   μ ≤ ⊥
+//│                                     LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: μ}) ≤ ⊥
+//│                                       LNil ≤ ⊥
+//│                 (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({θ ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: κ}) ∧ LCons, ι ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z} ⟹ ¬(κ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X)))
+//│                   θ ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: κ}) ∧ LCons
+//│                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X ≤ ({head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: κ}) ∧ LCons
+//│                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X ≤ {head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ Known} ∧ {tail: κ}
+//│                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X ≤ {head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ Known}
+//│                           ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: X})} ⟹ X ≤ {head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X}}
+//│                             {ν ≥ LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: ν})} ⟹ ν ≤ {head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X}}
+//│                               ν ≤ {head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X}}
+//│                                 LNil ∨ ((LCons ∧ {head: Conflict}) ∧ {tail: ν}) ≤ {head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X}}
+//│                                   LNil ≤ {head: {vs: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X}}
+
+:fixme // FIXME: collect has no inferred type in this worksheet.
+collect as (LNil -> LNil)
+collect(LNil()) as LNil
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'collect' has no type.
+
+:fixme // FIXME: The recursive collector accepts only the empty list.
+collect(LCons(Known(LCons(1, LNil())), LNil()))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'collect' has no type.
+
+:fixme // FIXME: mapTree has no inferred type in this worksheet.
+/** Use the first empty domain's conflicts when every value in a domain is excluded. */
+fun domainWipeout(csp, t) = if csp is CSP(_, _, _) then
+  /** Determine the outcome of one node using its table. */
+  fun f8(tp2) = if tp2 is [[as_, cs], tbl] then
+    let wipedDomains =
+      /** Collect the rows in which every candidate is known to conflict. */
+      let lscomp1 = fix[ConflictTable -> ConflictTable](lscomp1 => ls => if ls is
+        LNil() then LNil()
+        LCons(vs, t1) then
+          if all(knownConflict, vs) then LCons(vs, lscomp1(t1)) else lscomp1(t1))
+      lscomp1(tbl)
+    let cs_ = if null_(wipedDomains) then cs else Known(collect(head(wipedDomains)))
+    [as_, cs_]
+  mapTree(f8, t)
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mapTree' has no type.
+
+:fixme // FIXME: domainWipeout has no inferred type.
+/** Label the tree by forward checking. */
+fun fc(csp, t) = domainWipeout(csp, lookupCache(csp, cacheChecks(csp, emptyTable(csp), t)))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'domainWipeout' has no type.
+
+:fixme // FIXME: search has no inferred type.
+/** Count the solutions obtained with one labelling algorithm. */
+fun try_(n, algorithm) = listLen(search(algorithm, queens(n)))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'search' has no type.
+
+:fixme // FIXME: try_ has no inferred type.
+/** Compare the five algorithms in the source order. */
+fun testConstraints_nofib(n) = map(x => try_(n, x),
+  LCons(bt, LCons(bm, LCons(bjbt, LCons(bjbt_, LCons(fc, LNil()))))))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'try_' has no type.
+
+:fixme // FIXME: testConstraints_nofib has no inferred type.
+/** Render the five counts for the six-queens problem in source list format. */
+fun main() = testConstraints_nofib(6).toString()
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testConstraints_nofib' has no type.

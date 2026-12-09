@@ -1,0 +1,558 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 108 member(s)
+
+/** Text represented as a strict list of string code units. */
+type Text = ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X)
+//│ Text = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
+
+/** The words in one line of a paragraph. */
+type Line = ([X restricts (LNil | (LCons & {head: Text} & {tail: X}))] -> X)
+//│ Line = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Text}) ∧ {tail: X})} ⟹ X
+
+/** One complete layout of a paragraph. */
+type Paragraph = ([X restricts (LNil | (LCons & {head: Line} & {tail: X}))] -> X)
+//│ Paragraph = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Line}) ∧ {tail: X})} ⟹ X
+
+/** The candidate layouts retained by the paragraph builder. */
+type Layouts = ([X restricts (LNil | (LCons & {head: Paragraph} & {tail: X}))] -> X)
+//│ Layouts = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Paragraph}) ∧ {tail: X})} ⟹ X
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/para.mls.
+// The deque remains a pair of lists, and layout triples use nested pairs.
+// Splitting and line assembly use the equivalent shared break_, all, and unlines.
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Join words with one space between each pair. */
+fun unwords(ws) = if ws is
+  LNil() then LNil()
+  LCons(w, rest) then
+    /** Prefix each remaining word with a space. */
+    let go = fix[Line -> Text](go => vs => if vs is
+      LNil() then LNil()
+      LCons(v, tail_) then LCons(" ", append(v, go(tail_))))
+    append(w, go(rest))
+//│ @ctml-search calls=10917 cuts=18
+//│ ═══[TYPE ERROR] Cannot solve judgment ((Line → Text) → Line → Text) → Line → Text ≤ (∀α, β, γ, δ, ε. {γ ≥ ({β ≤ LNil} ⟹ LNil) ∧ ({α ≤ δ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y), β ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ {tail: δ}) ∧ LCons} ⟹ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z}), β ≤ ¬({γ ≥ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ δ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y), γ ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ {tail: δ}) ∧ LCons)), α ≤ ¬({β ≤ LNil, γ ≥ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ {tail: δ}) ∧ LCons, γ ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(δ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y)))} ⟹ α → β → γ) → ζ.
+//│ Typing error tree:
+//│   ((Line → Text) → Line → Text) → Line → Text ≤ (∀α, β, γ, δ, ε. {γ ≥ ({β ≤ LNil} ⟹ LNil) ∧ ({α ≤ δ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y), β ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ {tail: δ}) ∧ LCons} ⟹ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z}), β ≤ ¬({γ ≥ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ δ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y), γ ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ {tail: δ}) ∧ LCons)), α ≤ ¬({β ≤ LNil, γ ≥ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ {tail: δ}) ∧ LCons, γ ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(δ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y)))} ⟹ α → β → γ) → ζ
+//│     ∀α, β, γ, δ, ε. {γ ≥ ({β ≤ LNil} ⟹ LNil) ∧ ({α ≤ δ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y), β ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ {tail: δ}) ∧ LCons} ⟹ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z}), β ≤ ¬({γ ≥ LNil} ⟹ ¬LNil) ∨ ¬({α ≤ δ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y), γ ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ {tail: δ}) ∧ LCons)), α ≤ ¬({β ≤ LNil, γ ≥ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: X})} ⟹ X} ∧ {tail: δ}) ∧ LCons, γ ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(δ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ε}) ∧ {tail: Y})} ⟹ Y)))} ⟹ α → β → γ ≤ (Line → Text) → Line → Text
+//│       {ι ≥ ({θ ≤ LNil} ⟹ LNil) ∧ ({η ≤ κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Y})} ⟹ Y), θ ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ {tail: κ}) ∧ LCons} ⟹ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z}), θ ≤ ¬({ι ≥ LNil} ⟹ ¬LNil) ∨ ¬({η ≤ κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Y})} ⟹ Y), ι ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ {tail: κ}) ∧ LCons)), η ≤ ¬({θ ≤ LNil, ι ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ {tail: κ}) ∧ LCons, ι ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Y})} ⟹ Y)))} ⟹ η → θ → ι ≤ (Line → Text) → Line → Text
+//│         {θ ≤ ¬({ι ≥ LNil} ⟹ ¬LNil) ∨ ¬({η ≤ κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Y})} ⟹ Y), ι ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ {tail: κ}) ∧ LCons)), η ≤ ¬({θ ≤ LNil, ι ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ {tail: κ}) ∧ LCons, ι ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Y})} ⟹ Y)))} ⟹ η → θ → ι ≤ (Line → Text) → Line → Text
+//│           {η ≤ ¬({θ ≤ LNil, ι ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ {tail: κ}) ∧ LCons, ι ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Y})} ⟹ Y)))} ⟹ η → θ → ι ≤ (Line → Text) → Line → Text
+//│             η ≤ ¬({θ ≤ LNil, ι ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ {tail: κ}) ∧ LCons, ι ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Y})} ⟹ Y)))
+//│               Line → Text ≤ ¬({θ ≤ LNil, ι ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ {tail: κ}) ∧ LCons, ι ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Y})} ⟹ Y)))
+//│                 Line → Text ≤ ¬({θ ≤ LNil, ι ≥ LNil} ⟹ ⊥)
+//│                   θ ≤ LNil
+//│                     Line ≤ LNil
+//│                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Text}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                         {μ ≥ LNil ∨ ((LCons ∧ {head: Text}) ∧ {tail: μ})} ⟹ μ ≤ LNil
+//│                           μ ≤ LNil
+//│                             LNil ∨ ((LCons ∧ {head: Text}) ∧ {tail: μ}) ≤ LNil
+//│                               (LCons ∧ {head: Text}) ∧ {tail: μ} ≤ LNil
+//│                                 LCons ∧ {head: Text} ≤ LNil
+//│                                   LCons ≤ LNil
+//│                                   {head: Text} ≤ LNil
+//│                                     Text ≤ ⊥
+//│                                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ⊥
+//│                                         {ν ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ν})} ⟹ ν ≤ ⊥
+//│                                           ν ≤ ⊥
+//│                                             LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ν}) ≤ ⊥
+//│                                               LNil ≤ ⊥
+//│                                 {tail: μ} ≤ LNil
+//│                                   μ ≤ ⊥
+//│                                     LNil ∨ ((LCons ∧ {head: Text}) ∧ {tail: μ}) ≤ ⊥
+//│                                       LNil ≤ ⊥
+//│                 Line → Text ≤ ¬({θ ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ {tail: κ}) ∧ LCons, ι ≥ (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Z})} ⟹ Z}} ⟹ ¬(κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: Y})} ⟹ Y)))
+//│                   θ ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ {tail: κ}) ∧ LCons
+//│                     Line ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ {tail: κ}) ∧ LCons
+//│                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Text}) ∧ {tail: X})} ⟹ X ≤ ({head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ {tail: κ}) ∧ LCons
+//│                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Text}) ∧ {tail: X})} ⟹ X ≤ {head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X} ∧ {tail: κ}
+//│                           ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Text}) ∧ {tail: X})} ⟹ X ≤ {head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X}
+//│                             {ξ ≥ LNil ∨ ((LCons ∧ {head: Text}) ∧ {tail: ξ})} ⟹ ξ ≤ {head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X}
+//│                               ξ ≤ {head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X}
+//│                                 LNil ∨ ((LCons ∧ {head: Text}) ∧ {tail: ξ}) ≤ {head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X}
+//│                                   LNil ≤ {head: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: λ}) ∧ {tail: X})} ⟹ X}
+
+/** Recognize the source word separator. */
+fun isSpace(c) = c === " "
+//│ @ctml-search calls=12 cuts=0
+//│ isSpace: ⊤ → Bool
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Skip leading spaces and extract one word at a time. */
+val words = fix[Text -> Line](words => s => if leaveWhile(isSpace, s) is
+  LNil() then LNil()
+  LCons(h, t) and
+    break_(isSpace, LCons(h, t)) is [w, rest] then LCons(w, words(rest)))
+//│ @ctml-search calls=20001 cuts=1
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Split into lines, including the empty last line after a final newline. */
+val lines = fix[Text -> ([X restricts (LNil | (LCons & {head: Text} & {tail: X}))] -> X)](lines => s => if break_(x => x === "\n", s) is [l, rest] then
+  LCons(l, if rest is
+    LNil() then LNil()
+    LCons(h, t) then lines(t)
+  ))
+//│ @ctml-search calls=20001 cuts=42
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Fold a nonempty list from the right, using g for the last element. */
+val fold1 = fix[
+  [A, B] -> (A -> B -> B) -> (A -> B) ->
+    ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> (LCons & {head: A} & {tail: X})) ->
+      B
+](fold1 => (f, g, xs) => if xs is
+  LCons(a, LNil()) then g(a)
+  LCons(a, x) then f(a, fold1(f, g, x)))
+//│ @ctml-search calls=7588 cuts=2
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: fold1 has no inferred type.
+/** Collect all the suffix results of fold1. */
+fun scan1(f, g, xs) = fold1((a, s) => LCons(f(a, head(s)), s), a => LCons(g(a), LNil()), xs)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'fold1' has no type.
+
+:fixme // FIXME: scan1 has no inferred type.
+/** Collect all the nonempty suffixes of a nonempty list. */
+fun tails(xs) = scan1((a, s) => LCons(a, s), a => LCons(a, LNil()), xs)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'scan1' has no type.
+
+/** Test whether a list has exactly one element. */
+fun single(xs) = if xs is LCons(a, LNil()) then true else false
+//│ @ctml-search calls=516 cuts=0
+//│ single: (((LCons ∧ {head: ⊤}) ∧ {tail: LNil}) ∨ ¬((LCons ∧ {head: ⊤}) ∧ {tail: LNil})) → Bool
+
+:fixme // FIXME: fold1 has no inferred type.
+/** Select the least costly element, taking the later one on ties. */
+fun minWith(f, xs) = fold1((a, b) => if f(a) < f(b) then a else b, x => x, xs)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'fold1' has no type.
+
+/** Prepend w as a new line. */
+fun new_(w, ls) = LCons(LCons(w, LNil()), ls)
+//│ @ctml-search calls=333 cuts=0
+//│ new_: ∀α, β. α → β → ((LCons ∧ {head: (LCons ∧ {head: α}) ∧ {tail: LNil}}) ∧ {tail: β})
+
+/** Prepend w to the first existing line. */
+fun glue(w, ls) = if ls is LCons(l, rest) then LCons(LCons(w, l), rest)
+//│ @ctml-search calls=725 cuts=0
+//│ glue: ∀α, β, γ. α → (({tail: γ} ∧ {head: β}) ∧ LCons) → ((LCons ∧ {head: (LCons ∧ {head: α}) ∧ {tail: β}}) ∧ {tail: γ})
+
+:fixme // FIXME: fold1 has no inferred type.
+/** Enumerate all line layouts, with the new-line alternatives first. */
+fun formats(txt) = fold1(
+  (w, ps) => append(map(p => new_(w, p), ps), map(p => glue(w, p), ps)),
+  x => LCons(LCons(LCons(x, LNil()), LNil()), LNil()),
+  txt
+)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'fold1' has no type.
+
+/** Maximum line width. */
+val maxw = 70
+//│ @ctml-search calls=0 cuts=0
+//│ maxw: Int
+
+:fixme // FIXME: fold1 has no inferred type.
+/** Count the characters and intervening spaces on a nonempty line. */
+fun width(ls) =
+  /** Count one word and its separator. */
+  fun plus(w, n) = listLen(w) + 1 + n
+  fold1(plus, listLen, ls)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'fold1' has no type.
+
+:fixme // FIXME: width has no inferred type.
+/** Test the maximum line width. */
+fun fits(xs) = width(xs) <= maxw
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'width' has no type.
+
+:fixme // FIXME: fits has no inferred type.
+/** Test that every line of a layout fits. */
+fun feasible(a) = all(fits, a)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'fits' has no type.
+
+/** Preferred line width. */
+val optw = 63
+//│ @ctml-search calls=0 cuts=0
+//│ optw: Int
+
+:fixme // FIXME: fold1 has no inferred type.
+/** Measure squared deviation from the preferred width, omitting the last line. */
+fun cost(ls) =
+  /** Measure one line's squared deviation. */
+  fun linc(l) = let a = optw - width(l) in a * a
+  /** Add one line's cost. */
+  fun plus(l, n) = linc(l) + n
+  fold1(plus, x => 0, ls)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'fold1' has no type.
+
+:fixme // FIXME: minWith has no inferred type.
+/** Select the cheapest feasible layout by exhaustive search. */
+fun par0(x) = minWith(cost, filter(feasible, formats(x)))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'minWith' has no type.
+
+:fixme // FIXME: fits has no inferred type.
+/** Test the width of the first line. */
+fun fitH(ls) = fits(head(ls))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'fits' has no type.
+
+/** Project the first element of a nested-pair triple. */
+fun fst3(x) = if x is [a, [b, c]] then a
+//│ @ctml-search calls=199 cuts=0
+//│ fst3: ∀α. ⟨α, ⟨⊤, ⊤⟩⟩ → α
+
+/** Project the second element of a nested-pair triple. */
+fun snd3(x) = if x is [a, [b, c]] then b
+//│ @ctml-search calls=221 cuts=0
+//│ snd3: ∀α. ⟨⊤, ⟨α, ⊤⟩⟩ → α
+
+/** Project the third element of a nested-pair triple. */
+fun thd3(x) = if x is [a, [b, c]] then c
+//│ @ctml-search calls=205 cuts=0
+//│ thd3: ∀α. ⟨⊤, ⟨⊤, α⟩⟩ → α
+
+/** Read the suffix width from a layout candidate. */
+fun width_tl(x) = fst3(x)
+//│ @ctml-search calls=15 cuts=0
+//│ width_tl: ∀α. ⟨α, ⟨⊤, ⊤⟩⟩ → α
+
+/** Read the suffix cost from a layout candidate. */
+fun cost_tl(x) = snd3(x)
+//│ @ctml-search calls=15 cuts=0
+//│ cost_tl: ∀α. ⟨⊤, ⟨α, ⊤⟩⟩ → α
+
+/** Read the suffix length from a layout candidate. */
+fun len_tl(x) = thd3(x)
+//│ @ctml-search calls=15 cuts=0
+//│ len_tl: ∀α. ⟨⊤, ⟨⊤, α⟩⟩ → α
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Split words into lines using the decreasing suffix lengths. */
+val tile = fix[
+  Line -> ([([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X), Int]) -> Paragraph
+](tile => (ws, suffix) => if suffix is
+  [LNil(), n] then LNil()
+  [LCons(m, ms), n] then
+    let l = n - m
+    if splitAt(l, ws) is [ws1, ws2] then
+      LCons(ws1, tile(ws2, [leave(l, LCons(m, ms)), m])))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Test whether both sides of the deque are empty. */
+fun null__(q) = if q is [LNil(), LNil()] then true else false
+//│ @ctml-search calls=53 cuts=0
+//│ null__: ⊤ → Bool
+
+/** Test whether exactly one side of the deque has exactly one element. */
+fun single_(q) = if q is [x, y] then (null_(x) && single(y)) || (single(x) && null_(y))
+//│ @ctml-search calls=120 cuts=0
+//│ single_: ⟨⊤, ⊤⟩ → Bool
+
+/** The empty deque. */
+val nil_ = [LNil(), LNil()]
+//│ @ctml-search calls=10 cuts=0
+//│ nil_: ⟨LNil, LNil⟩
+
+/** Read the front of the deque. */
+fun head_(q) = if q is [x, y] then
+  if null_(x) then head(y) else head(x)
+//│ @ctml-search calls=347 cuts=0
+//│ head_: ∀α, β. ⟨({tail: ⊤} ∧ {head: β}) ∧ LCons, ({tail: ⊤} ∧ {head: α}) ∧ LCons⟩ → (β ∨ α)
+
+/** Read the back of the deque. */
+fun last_(q) = if q is [y, x] then
+  if null_(x) then head(y) else head(x)
+//│ @ctml-search calls=346 cuts=0
+//│ last_: ∀α, β. ⟨({tail: ⊤} ∧ {head: α}) ∧ LCons, ({tail: ⊤} ∧ {head: β}) ∧ LCons⟩ → (β ∨ α)
+
+/** Add to the front, keeping the old front as the back when needed. */
+fun cons_(a, q) = if q is [x, y] then
+  if null_(y) then [LCons(a, LNil()), x] else [LCons(a, x), y]
+//│ @ctml-search calls=689 cuts=0
+//│ cons_: ∀α, β, γ. α → ⟨β, γ⟩ → (⟨(LCons ∧ {head: α}) ∧ {tail: LNil}, β⟩ ∨ ⟨(LCons ∧ {head: α}) ∧ {tail: β}, γ⟩)
+
+/** Add to the back, keeping the old back as the front when needed. */
+fun snoc_(a, q) = if q is [y, x] then
+  if null_(y) then [x, LCons(a, LNil())] else [y, LCons(a, x)]
+//│ @ctml-search calls=510 cuts=0
+//│ snoc_: ∀α, β, γ. α → ⟨β, γ⟩ → (⟨γ, (LCons ∧ {head: α}) ∧ {tail: LNil}⟩ ∨ ⟨β, (LCons ∧ {head: α}) ∧ {tail: γ}⟩)
+
+/** Drop the front, rebalancing from the back when the front runs out. */
+fun tail_(q) = if q is [x, y] then
+  if
+    null_(x) then [LNil(), LNil()]
+    single(x) and splitAt(intDiv(listLen(y), 2), y) is [y0, y1] then [reverse(y1), y0]
+    else [tail(x), y]
+//│ @ctml-search calls=10198 cuts=0
+//│ tail_: ∀α, β, γ, δ, ε. {δ ≥ γ, α ≤ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X)} ⟹ ⟨({tail: ε} ∧ {head: ⊤}) ∧ LCons, α⟩ → (⟨∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y, ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y⟩ ∨ ⟨ε, α⟩)
+
+/** Drop the back, rebalancing from the front when the back runs out. */
+fun init_(q) = if q is [y, x] then
+  if
+    null_(x) then [LNil(), LNil()]
+    single(x) and splitAt(intDiv(listLen(y), 2), y) is [y0, y1] then [y0, reverse(y1)]
+    else [y, tail(x)]
+//│ @ctml-search calls=13770 cuts=0
+//│ init_: ∀α, β, γ, δ, ε. {δ ≥ γ, α ≤ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X)} ⟹ ⟨α, ({tail: ε} ∧ {head: ⊤}) ∧ LCons⟩ → (⟨∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y, ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y⟩ ∨ ⟨α, ε⟩)
+
+:fixme // FIXME: fold1 has no inferred type.
+/** Join nonempty groups with a separator between adjacent groups. */
+fun unformat(a, l) = fold1((xs, ys) => append(xs, append(LCons(a, LNil()), ys)), x => x, l)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'fold1' has no type.
+
+:fixme // FIXME: fold1 has no inferred type.
+/** Split into groups, preserving empty groups at separators. */
+fun format(a, x) = if x is LNil() then LCons(LNil(), LNil())
+  else
+    /** Match the source singleton Nil by tag and other separators by strict equality. */
+    fun separatorEq(a, b) = if a is LNil() and b is LNil() then true else a === b
+    /** Start a group at the separator or prepend to the current group. */
+    fun breakk(a, b, xs) =
+      if separatorEq(a, b) then LCons(LNil(), xs)
+      else LCons(LCons(b, head(xs)), tail(xs))
+    /** Initialize the group for the final element. */
+    fun start(a, b) = breakk(a, b, LCons(LNil(), LNil()))
+    fold1((x, y) => breakk(a, x, y), y => start(a, y), x)
+//│ @ctml-search calls=42 cuts=0
+//│ ═══[TYPE ERROR] Variable 'fold1' has no type.
+
+:fixme // FIXME: unformat has no inferred type.
+/** Join paragraphs with an empty line as separator. */
+fun unparas(ls) = unformat(LNil(), ls)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'unformat' has no type.
+
+:fixme // FIXME: format has no inferred type.
+/** Split at empty lines and discard empty paragraphs. */
+fun paras(ls) = filter(x => listEq(LNil(), x) == false, format(LNil(), ls))
+//│ @ctml-search calls=144 cuts=0
+//│ ═══[TYPE ERROR] Variable 'format' has no type.
+
+:fixme // FIXME: paras has no inferred type.
+/** Parse characters into paragraphs of lines and words. */
+fun parse(ls) = paras(map(words, lines(ls)))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'paras' has no type.
+
+:fixme // FIXME: unwords has no inferred type.
+/** Render paragraphs into characters. */
+fun unparse(ls) = unlines(map(unwords, unparas(ls)))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'unwords' has no type.
+
+/** Introduce the first word and the initial candidate. */
+fun startr(a) = if a <= maxw then [cons_([0, [0, 0]], nil_), [a, 1]]
+  else raiseError("startr param error")
+//│ @ctml-search calls=189 cuts=0
+//│ startr: ∀α. {α ≤ Int} ⟹ α → ⟨⟨(LCons ∧ {head: ⟨Int, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}, LNil⟩, ⟨α, Int⟩⟩
+
+/** Divide with the source integer ceiling formula. */
+fun ceildiv(n, m) = intDiv(n + m - 1, m)
+//│ @ctml-search calls=74 cuts=0
+//│ ceildiv: Int → Int → Int
+
+:fixme // FIXME: unparse has no inferred type.
+/** Preserve the unused source helper's use of par as both parser input and formatter. */
+fun fmtWith(par) = unparse(map(x => par(concat(x)), parse(par)))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'unparse' has no type.
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Prepend one word and maintain the deque of candidate suffix layouts. */
+fun stepr(w, state) = if state is [ps, [tw, tl]] then
+  let tot_width = w + 1 + tw
+  let tot_len = 1 + tl
+  /** Test for a candidate with no suffix. */
+  fun single(p) = len_tl(p) === 0
+  /** Measure the new first line. */
+  fun width_hd(p) = if single(p) then tot_width else tot_width - width_tl(p) - 1
+  /** The total cost after prepending the word. */
+  fun cost(p) = if single(p) then 0 else cost_tl(p) + (let a = optw - width_hd(p) in a * a)
+  /** Measure the former first line. */
+  fun old_width_hd(p) = if single(p) then tw else tw - width_tl(p) - 1
+  /** Introduce a candidate with a new first line. */
+  fun new_(p) =
+    if single(p) then [tw, [0, tl]]
+    else [tw, [cost_tl(p) + (let x = optw - old_width_hd(p) in x * x), tl]]
+  /** Discard back candidates dominated by the preceding candidate. */
+  let trim = fix[Layouts -> Layouts](trim => ps_pq => if
+    null__(ps_pq) then ps_pq
+    single_(ps_pq) then ps_pq
+    else
+      let ps_p = init_(ps_pq)
+      let q = last_(ps_pq)
+      let p = last_(ps_p)
+      if cost(p) <= cost(q) then trim(ps_p) else ps_pq)
+  /** Discard back candidates whose first lines are too wide. */
+  let leave_nofit = fix[Layouts -> Layouts](leave_nofit => ps_p => if
+    null__(ps_p) then ps_p
+    maxw < width_hd(last_(ps_p)) then leave_nofit(init_(ps_p))
+    else ps_p)
+  /** Find the width at which the two candidates exchange preference. */
+  fun bf(p, q) =
+    let wqh = width_hd(q)
+    let rqh = maxw - wqh + 1
+    if
+      single(q) && (cost_tl(p) === 0) then intMin(optw - width_hd(p), rqh)
+      single(q) then rqh
+      else intMin(ceildiv(cost(p) - cost(q), 2 * (wqh - width_hd(p))), rqh)
+  /** Add the new candidate, removing any front candidates it dominates. */
+  let myAdd = fix[Paragraph -> Layouts -> Layouts](myAdd => (p, qr_rs) =>
+    if single_(qr_rs) || null__(qr_rs) then cons_(p, qr_rs)
+    else
+      let q = head_(qr_rs)
+      let r_rs = tail_(qr_rs)
+      let r = head_(r_rs)
+      if bf(p, q) <= bf(q, r) then myAdd(p, r_rs) else cons_(p, qr_rs))
+  [trim(leave_nofit(myAdd(new_(last_(ps)), ps))), [tot_width, tot_len]]
+//│ @ctml-search calls=764 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ε ≥ β, ζ ≤ υ → η, η ≤ Int, τ ≤ (ξ → ζ) ∧ (υ → θ), θ ≤ ε → ι, ι ≤ Int, π ≤ ⟨ρ ∧ μ, σ ∧ ν⟩, κ ≤ α → λ, ο ≤ ξ → κ, β ≥ δ ∨ γ, α ≤ ⟨({tail: ⊤} ∧ {head: δ}) ∧ LCons, ({tail: ⊤} ∧ {head: γ}) ∧ LCons⟩} ⟹ α → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, μ⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: μ}, ν⟩) ∨ λ) ≤ φ → χ.
+//│ Typing error tree:
+//│   ∀α, β, γ, δ, ε, ζ, η, θ, ι, κ, λ, μ, ν. {ε ≥ β, ζ ≤ υ → η, η ≤ Int, τ ≤ (ξ → ζ) ∧ (υ → θ), θ ≤ ε → ι, ι ≤ Int, π ≤ ⟨ρ ∧ μ, σ ∧ ν⟩, κ ≤ α → λ, ο ≤ ξ → κ, β ≥ δ ∨ γ, α ≤ ⟨({tail: ⊤} ∧ {head: δ}) ∧ LCons, ({tail: ⊤} ∧ {head: γ}) ∧ LCons⟩} ⟹ α → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, μ⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: μ}, ν⟩) ∨ λ) ≤ φ → χ
+//│     {5489 ≥ 5486, 5490 ≤ υ → 5491, 5491 ≤ Int, τ ≤ (ξ → 5490) ∧ (υ → 5492), 5492 ≤ 5489 → 5493, 5493 ≤ Int, π ≤ ⟨ρ ∧ ω, σ ∧ 5497⟩, 5494 ≤ ψ → 5495, ο ≤ ξ → 5494, 5486 ≥ 5488 ∨ 5487, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5497⟩) ∨ 5495) ≤ φ → χ
+//│       {5490 ≤ υ → 5491, 5491 ≤ Int, τ ≤ (ξ → 5490) ∧ (υ → 5492), 5492 ≤ 5489 → 5493, 5493 ≤ Int, π ≤ ⟨ρ ∧ ω, σ ∧ 5497⟩, 5494 ≤ ψ → 5495, ο ≤ ξ → 5494, 5486 ≥ 5488 ∨ 5487, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5497⟩) ∨ 5495) ≤ φ → χ
+//│         {5491 ≤ Int, τ ≤ (ξ → 5490) ∧ (υ → 5492), 5492 ≤ 5489 → 5493, 5493 ≤ Int, π ≤ ⟨ρ ∧ ω, σ ∧ 5497⟩, 5494 ≤ ψ → 5495, ο ≤ ξ → 5494, 5486 ≥ 5488 ∨ 5487, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5497⟩) ∨ 5495) ≤ φ → χ
+//│           {τ ≤ (ξ → 5490) ∧ (υ → 5492), 5492 ≤ 5489 → 5493, 5493 ≤ Int, π ≤ ⟨ρ ∧ ω, σ ∧ 5497⟩, 5494 ≤ ψ → 5495, ο ≤ ξ → 5494, 5486 ≥ 5488 ∨ 5487, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5497⟩) ∨ 5495) ≤ φ → χ
+//│             {5492 ≤ 5489 → 5493, 5493 ≤ Int, π ≤ ⟨ρ ∧ ω, σ ∧ 5497⟩, 5494 ≤ ψ → 5495, ο ≤ ξ → 5494, 5486 ≥ 5488 ∨ 5487, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5497⟩) ∨ 5495) ≤ φ → χ
+//│               {5493 ≤ Int, π ≤ ⟨ρ ∧ ω, σ ∧ 5497⟩, 5494 ≤ ψ → 5495, ο ≤ ξ → 5494, 5486 ≥ 5488 ∨ 5487, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5497⟩) ∨ 5495) ≤ φ → χ
+//│                 {π ≤ ⟨ρ ∧ ω, σ ∧ 5497⟩, 5494 ≤ ψ → 5495, ο ≤ ξ → 5494, 5486 ≥ 5488 ∨ 5487, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5497⟩) ∨ 5495) ≤ φ → χ
+//│                   {5494 ≤ ψ → 5495, ο ≤ ξ → 5494, 5486 ≥ 5488 ∨ 5487, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5497⟩) ∨ 5495) ≤ φ → χ
+//│                     {ο ≤ ξ → 5494, 5486 ≥ 5488 ∨ 5487, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5497⟩) ∨ 5495) ≤ φ → χ
+//│                       {5486 ≥ 5488 ∨ 5487, ψ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5497⟩) ∨ 5495) ≤ φ → χ
+//│                         {ψ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩} ⟹ ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5497⟩) ∨ 5495) ≤ φ → χ
+//│                           ψ → ((⟨(LCons ∧ {head: ξ}) ∧ {tail: LNil}, ω⟩ ∨ ⟨(LCons ∧ {head: ξ}) ∧ {tail: ω}, 5497⟩) ∨ 5495) ≤ φ → χ
+//│                             φ ≤ ψ
+//│                               φ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩
+//│                                 ⟨∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5482}) ∧ {tail: Y})} ⟹ Y, ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5480}) ∧ {tail: Y})} ⟹ Y⟩ ∨ ⟨5483, 5479⟩ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩
+//│                                   ⟨∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5482}) ∧ {tail: Y})} ⟹ Y, ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5480}) ∧ {tail: Y})} ⟹ Y⟩ ≤ ⟨({tail: ⊤} ∧ {head: 5488}) ∧ LCons, ({tail: ⊤} ∧ {head: 5487}) ∧ LCons⟩
+//│                                     ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5482}) ∧ {tail: Y})} ⟹ Y ≤ ({tail: ⊤} ∧ {head: 5488}) ∧ LCons
+//│                                       ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5482}) ∧ {tail: Y})} ⟹ Y ≤ {tail: ⊤} ∧ {head: 5488}
+//│                                         ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: 5482}) ∧ {tail: Y})} ⟹ Y ≤ {tail: ⊤}
+//│                                           {5501 ≥ LNil ∨ ((LCons ∧ {head: 5482}) ∧ {tail: 5501})} ⟹ 5501 ≤ {tail: ⊤}
+//│                                             5501 ≤ {tail: ⊤}
+//│                                               LNil ∨ ((LCons ∧ {head: 5482}) ∧ {tail: 5501}) ≤ {tail: ⊤}
+//│                                                 LNil ≤ {tail: ⊤}
+
+:fixme // FIXME: tile has no inferred type.
+/** Compute candidate layouts for each suffix, then recover the optimal lines. */
+fun par3(ws) =
+  let zs = scan1(stepr, startr, map(listLen, ws))
+  tile(ws, [map(x => len_tl(last_(fst3(x))), zs), thd3(head(zs))])
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'tile' has no type.
+
+:fixme // FIXME: unparse has no inferred type.
+/** Parse, lay out, and render the input. */
+fun fmt(x) = unparse(map(par3, concat(parse(x))))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'unparse' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Source paragraph, including trailing blank lines. */
+val test =
+  let part1 = nofibStringToList("In the constructive programming community it is commonplace to see ")
+  let part2 = nofibStringToList("formal developments of textbook algorithms. In the algorithm design ")
+  let part3 = nofibStringToList("community, on the other hand, it may be well known that the textbook ")
+  let part4 = nofibStringToList("solution to a problem is not the most efficient possible. However, in ")
+  let part5 = nofibStringToList("presenting the more efficient solution, the algorithm designer will ")
+  let part6 = nofibStringToList("usually omit some of the implementation details, this creating an ")
+  let part7 = nofibStringToList("algorithm gap between the abstract algorithm and its concrete ")
+  let part8 = nofibStringToList("implementation. This is in contrast to the formal development, which ")
+  let part9 = nofibStringToList("usually presents the complete concrete implementation of the less ")
+  let part10 = nofibStringToList("efficient solution.\n\n")
+  let lastParts = LCons(part8, LCons(part9, LCons(part10, LNil())))
+  let middleParts = LCons(part5, LCons(part6, LCons(part7, lastParts)))
+  concat(LCons(part1, LCons(part2, LCons(part3, LCons(part4, middleParts)))))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: fmt has no inferred type.
+/** Preserve the source empty-input guard. */
+fun testPara_nofib() = if null_(test) then LNil() else fmt(test)
+//│ @ctml-search calls=23 cuts=0
+//│ ═══[TYPE ERROR] Variable 'fmt' has no type.
+
+:fixme // FIXME: testPara_nofib has no inferred type.
+/** Render the formatted paragraph as one string. */
+fun main() = nofibListToString(testPara_nofib())
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testPara_nofib' has no type.
+
+:fixme // FIXME: main has no inferred type.
+main()
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'main' has no type.
+
+isSpace(" ") as Bool
+single(LCons("word", LNil())) as Bool
+ceildiv(64, 2) as Int
+null__(nil_) as Bool
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+//│ @ctml-search calls=58 cuts=0
+//│ Bool
+//│ @ctml-search calls=15 cuts=0
+//│ Int
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+
+width_tl([22, [3, 1]]) as Int
+cost_tl([22, [3, 1]]) as Int
+len_tl([22, [3, 1]]) as Int
+//│ @ctml-search calls=7 cuts=0
+//│ Int
+//│ @ctml-search calls=7 cuts=0
+//│ Int
+//│ @ctml-search calls=7 cuts=0
+//│ Int
+
+val seeded = startr(15)
+snd(seeded) as [Int, Int]
+fst(fst(seeded)) as (LCons & {head: [Int, [Int, Int]]} & {tail: LNil})
+//│ @ctml-search calls=23 cuts=0
+//│ seeded: ⟨⟨(LCons ∧ {head: ⟨Int, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}, LNil⟩, ⟨Int, Int⟩⟩
+//│ @ctml-search calls=18 cuts=0
+//│ ⟨Int, Int⟩
+//│ @ctml-search calls=56 cuts=0
+//│ (LCons ∧ {head: ⟨Int, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}
+
+new_("word", LNil()) as (LCons & {head: LCons & {head: Str} & {tail: LNil}} & {tail: LNil})
+snd(snoc_(1, nil_)) as (LCons & {head: Int} & {tail: LNil})
+//│ @ctml-search calls=205 cuts=0
+//│ (LCons ∧ {head: (LCons ∧ {head: Str}) ∧ {tail: LNil}}) ∧ {tail: LNil}
+//│ @ctml-search calls=159 cuts=0
+//│ (LCons ∧ {head: Int}) ∧ {tail: LNil}
+
+:te
+startr("fifteen")
+//│ @ctml-search calls=10 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. {α ≤ Int} ⟹ α → ⟨⟨(LCons ∧ {head: ⟨Int, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}, LNil⟩, ⟨α, Int⟩⟩ ≤ Str → β.
+//│ Typing error tree:
+//│   ∀α. {α ≤ Int} ⟹ α → ⟨⟨(LCons ∧ {head: ⟨Int, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}, LNil⟩, ⟨α, Int⟩⟩ ≤ Str → β
+//│     {γ ≤ Int} ⟹ γ → ⟨⟨(LCons ∧ {head: ⟨Int, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}, LNil⟩, ⟨γ, Int⟩⟩ ≤ Str → β
+//│       γ → ⟨⟨(LCons ∧ {head: ⟨Int, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}, LNil⟩, ⟨γ, Int⟩⟩ ≤ Str → β
+//│         Str ≤ γ
+//│           Str ≤ Int
+
+:te
+len_tl([[22, 3], 1])
+//│ @ctml-search calls=5 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. ⟨⊤, ⟨⊤, α⟩⟩ → α ≤ ⟨⟨Int, Int⟩, Int⟩ → β.
+//│ Typing error tree:
+//│   ∀α. ⟨⊤, ⟨⊤, α⟩⟩ → α ≤ ⟨⟨Int, Int⟩, Int⟩ → β
+//│     ⟨⊤, ⟨⊤, γ⟩⟩ → γ ≤ ⟨⟨Int, Int⟩, Int⟩ → β
+//│       ⟨⟨Int, Int⟩, Int⟩ ≤ ⟨⊤, ⟨⊤, γ⟩⟩
+//│         Int ≤ ⟨⊤, γ⟩

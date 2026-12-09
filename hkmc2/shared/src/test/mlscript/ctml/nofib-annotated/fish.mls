@@ -1,0 +1,571 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 108 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/fish.mls.
+// Represent each segment [x0, y0, x1, y1] as a pair of endpoint pairs.
+
+/** Add two integer vectors componentwise. */
+fun vec_add(v1, v2) = if v1 is [x1, y1] and v2 is [x2, y2] then [x1 + x2, y1 + y2]
+//│ @ctml-search calls=212 cuts=0
+//│ vec_add: ⟨Int, Int⟩ → ⟨Int, Int⟩ → ⟨Int, Int⟩
+
+/** Subtract two integer vectors componentwise. */
+fun vec_sub(v1, v2) = if v1 is [x1, y1] and v2 is [x2, y2] then [x1 - x2, y1 - y2]
+//│ @ctml-search calls=212 cuts=0
+//│ vec_sub: ⟨Int, Int⟩ → ⟨Int, Int⟩ → ⟨Int, Int⟩
+
+/** Scale a vector, using the source floor division in each component. */
+fun scale_vec2(v, a, b) = if v is [x, y] then [intDiv(x * a, b), intDiv(y * a, b)]
+//│ @ctml-search calls=153 cuts=0
+//│ scale_vec2: ⟨Int, Int⟩ → Int → Int → ⟨Int, Int⟩
+
+/** An integer point or vector. */
+type Point = [Int, Int]
+//│ Point = ⟨Int, Int⟩
+
+/** A directed segment on the grid. */
+type Segment = [Point, Point]
+//│ Segment = ⟨Point, Point⟩
+
+/** The first tile consists of the following directed segments. */
+val p_tile =
+  let segments25 =
+    LCons([[12, 7], [16, 6]],
+      LCons([[10, 4], [13, 5]],
+        LCons([[13, 5], [16, 4]],
+          LCons([[11, 0], [14, 2]],
+            LCons([[14, 2], [16, 2]],
+              LNil())))))
+  let segments20 =
+    LCons([[14, 16], [16, 15]],
+      LCons([[8, 12], [16, 10]],
+        LCons([[8, 8], [12, 9]],
+          LCons([[12, 9], [16, 8]],
+            LCons([[9, 6], [12, 7]],
+              segments25)))))
+  let segments15 =
+    LCons([[12, 12], [16, 12]],
+      LCons([[10, 16], [12, 14]],
+        LCons([[12, 14], [16, 13]],
+          LCons([[12, 16], [13, 15]],
+            LCons([[13, 15], [16, 14]],
+              segments20)))))
+  let segments10 =
+    LCons([[8, 8], [4, 13]],
+      LCons([[4, 13], [0, 16]],
+        LCons([[0, 16], [6, 15]],
+          LCons([[6, 15], [8, 16]],
+            LCons([[8, 16], [12, 12]],
+              segments15)))))
+  let segments5 =
+    LCons([[4, 10], [7, 6]],
+      LCons([[7, 6], [4, 5]],
+        LCons([[11, 0], [10, 4]],
+          LCons([[10, 4], [9, 6]],
+            LCons([[9, 6], [8, 8]],
+              segments10)))))
+  LCons([[0, 3], [3, 4]],
+    LCons([[3, 4], [0, 8]],
+      LCons([[0, 8], [0, 3]],
+        LCons([[6, 0], [4, 4]],
+          LCons([[4, 5], [4, 10]],
+            segments5)))))
+//│ @ctml-search calls=9543 cuts=0
+//│ p_tile: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+
+/** The q tile in source segment order. */
+val q_tile =
+  let segments35 =
+    LCons([[0, 0], [0, 8]],
+      LCons([[0, 12], [0, 16]],
+        LNil()))
+  let segments30 =
+    LCons([[13, 0], [16, 6]],
+      LCons([[14, 0], [16, 4]],
+        LCons([[15, 0], [16, 2]],
+          LCons([[0, 0], [8, 0]],
+            LCons([[12, 0], [16, 0]],
+              segments35)))))
+  let segments25 =
+    LCons([[10, 0], [14, 11]],
+      LCons([[12, 0], [13, 4]],
+        LCons([[13, 4], [16, 8]],
+          LCons([[16, 8], [15, 10]],
+            LCons([[15, 10], [16, 16]],
+              segments30)))))
+  let segments20 =
+    LCons([[4, 5], [4, 7]],
+      LCons([[4, 0], [6, 5]],
+        LCons([[6, 5], [6, 7]],
+          LCons([[6, 0], [8, 5]],
+            LCons([[8, 5], [8, 8]],
+              segments25)))))
+  let segments15 =
+    LCons([[11, 15], [9, 13]],
+      LCons([[10, 10], [8, 12]],
+        LCons([[8, 12], [12, 12]],
+          LCons([[12, 12], [10, 10]],
+            LCons([[2, 0], [4, 5]],
+              segments20)))))
+  let segments10 =
+    LCons([[4, 16], [5, 14]],
+      LCons([[6, 16], [7, 15]],
+        LCons([[0, 10], [7, 11]],
+          LCons([[9, 13], [8, 15]],
+            LCons([[8, 15], [11, 15]],
+              segments15)))))
+  let segments5 =
+    LCons([[0, 12], [3, 13]],
+      LCons([[3, 13], [5, 14]],
+        LCons([[5, 14], [7, 15]],
+          LCons([[7, 15], [8, 16]],
+            LCons([[2, 16], [3, 13]],
+              segments10)))))
+  LCons([[0, 8], [4, 7]],
+    LCons([[4, 7], [6, 7]],
+      LCons([[6, 7], [8, 8]],
+        LCons([[8, 8], [12, 10]],
+          LCons([[12, 10], [16, 16]],
+            segments5)))))
+//│ @ctml-search calls=18295 cuts=0
+//│ q_tile: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+
+/** The r tile in source segment order. */
+val r_tile =
+  let segments20 =
+    LCons([[11, 16], [12, 12]],
+      LCons([[12, 12], [16, 8]],
+        LCons([[13, 13], [16, 10]],
+          LCons([[14, 14], [16, 12]],
+            LCons([[15, 15], [16, 14]],
+              LNil())))))
+  let segments15 =
+    LCons([[2, 2], [8, 0]],
+      LCons([[3, 3], [8, 2]],
+        LCons([[8, 2], [12, 0]],
+          LCons([[5, 5], [12, 3]],
+            LCons([[12, 3], [16, 0]],
+              segments20)))))
+  let segments10 =
+    LCons([[5, 10], [2, 12]],
+      LCons([[2, 12], [0, 16]],
+        LCons([[16, 8], [12, 12]],
+          LCons([[12, 12], [11, 16]],
+            LCons([[1, 1], [4, 0]],
+              segments15)))))
+  let segments5 =
+    LCons([[16, 6], [11, 10]],
+      LCons([[11, 10], [6, 16]],
+        LCons([[16, 4], [14, 6]],
+          LCons([[14, 6], [8, 8]],
+            LCons([[8, 8], [5, 10]],
+              segments10)))))
+  LCons([[0, 0], [8, 8]],
+    LCons([[12, 12], [16, 16]],
+      LCons([[0, 4], [5, 10]],
+        LCons([[0, 8], [2, 12]],
+          LCons([[0, 12], [1, 14]],
+            segments5)))))
+//│ @ctml-search calls=6298 cuts=0
+//│ r_tile: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}}}}}}}}}}}}}}}}}}}}}}}}
+
+/** The s tile in source segment order. */
+val s_tile =
+  let segments25 =
+    LCons([[15, 5], [13, 7]],
+      LCons([[13, 7], [15, 8]],
+        LCons([[15, 8], [15, 5]],
+          LNil())))
+  let segments20 =
+    LCons([[15, 9], [16, 8]],
+      LCons([[10, 16], [11, 10]],
+        LCons([[12, 4], [10, 6]],
+          LCons([[10, 6], [12, 7]],
+            LCons([[12, 7], [12, 4]],
+              segments25)))))
+  let segments15 =
+    LCons([[7, 8], [7, 13]],
+      LCons([[7, 13], [8, 16]],
+        LCons([[12, 16], [13, 13]],
+          LCons([[13, 13], [14, 11]],
+            LCons([[14, 11], [15, 9]],
+              segments20)))))
+  let segments10 =
+    LCons([[14, 11], [16, 12]],
+      LCons([[15, 9], [16, 10]],
+        LCons([[16, 0], [10, 4]],
+          LCons([[10, 4], [8, 6]],
+            LCons([[8, 6], [7, 8]],
+              segments15)))))
+  let segments5 =
+    LCons([[0, 8], [8, 6]],
+      LCons([[0, 10], [7, 8]],
+        LCons([[0, 12], [7, 10]],
+          LCons([[0, 14], [7, 13]],
+            LCons([[13, 13], [16, 14]],
+              segments10)))))
+  LCons([[0, 0], [4, 2]],
+    LCons([[4, 2], [8, 2]],
+      LCons([[8, 2], [16, 0]],
+        LCons([[0, 4], [2, 1]],
+          LCons([[0, 6], [7, 4]],
+            segments5)))))
+//│ @ctml-search calls=9039 cuts=0
+//│ s_tile: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: LNil}}}}}}}}}}}}}}}}}}}}}}}}}}}}
+
+/** The empty picture. */
+fun nil(a, b, c) = LNil()
+//│ @ctml-search calls=5 cuts=0
+//│ nil: ⊤ → ⊤ → ⊤ → LNil
+
+/** Make a segment from its two endpoints. */
+fun tup2(a_b, c_d) = if a_b is [a, b] and c_d is [c, d] then [[a, b], [c, d]]
+//│ @ctml-search calls=177 cuts=0
+//│ tup2: ∀α, β, γ, δ. ⟨α, β⟩ → ⟨γ, δ⟩ → ⟨⟨α, β⟩, ⟨γ, δ⟩⟩
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Place tile segments relative to the origin a and axes b and c. */
+fun grid(m, n, segments, a, b, c) =
+  /** Transform the endpoints of every segment. */
+  let lscomp = fix[
+    ([X restricts (LNil | (LCons & {head: Segment} & {tail: X}))] -> X) ->
+      ([Y restricts (LNil | (LCons & {head: Segment} & {tail: Y}))] -> Y)
+  ](lscomp => ls => if ls is
+    LNil() then LNil()
+    LCons([[x0, y0], [x1, y1]], tail) then
+      LCons(
+        tup2(
+          vec_add(vec_add(a, scale_vec2(b, x0, m)), scale_vec2(c, y0, n)),
+          vec_add(vec_add(a, scale_vec2(b, x1, m)), scale_vec2(c, y1, n))
+        ),
+        lscomp(tail)
+      ))
+  lscomp(segments)
+//│ @ctml-search calls=5216 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y) ≤ (∀α, β, γ, δ, ε, ζ. {γ ≥ β, δ ≥ ({γ ≤ LNil} ⟹ LNil) ∧ ({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons} ⟹ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}), β ≤ ¬({δ ≥ LNil} ⟹ ¬LNil) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons)), γ ≤ ¬({δ ≥ LNil} ⟹ ¬LNil) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons)), λ ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬Int), κ ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬Int), ι ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬⟨Int, Int⟩), θ ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬⟨Int, Int⟩), η ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬⟨Int, Int⟩), α ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬(ε → ζ))} ⟹ α → β → δ) → μ.
+//│ Typing error tree:
+//│   (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y) ≤ (∀α, β, γ, δ, ε, ζ. {γ ≥ β, δ ≥ ({γ ≤ LNil} ⟹ LNil) ∧ ({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons} ⟹ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}), β ≤ ¬({δ ≥ LNil} ⟹ ¬LNil) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons)), γ ≤ ¬({δ ≥ LNil} ⟹ ¬LNil) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons)), λ ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬Int), κ ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬Int), ι ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬⟨Int, Int⟩), θ ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬⟨Int, Int⟩), η ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬⟨Int, Int⟩), α ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬(ε → ζ))} ⟹ α → β → δ) → μ
+//│     ∀α, β, γ, δ, ε, ζ. {γ ≥ β, δ ≥ ({γ ≤ LNil} ⟹ LNil) ∧ ({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons} ⟹ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}), β ≤ ¬({δ ≥ LNil} ⟹ ¬LNil) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons)), γ ≤ ¬({δ ≥ LNil} ⟹ ¬LNil) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons)), λ ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬Int), κ ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬Int), ι ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬⟨Int, Int⟩), θ ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬⟨Int, Int⟩), η ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, α ≤ ε → ζ, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬⟨Int, Int⟩), α ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, γ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: ζ}} ⟹ ¬(ε → ζ))} ⟹ α → β → δ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)
+//│       {π ≥ ξ, ο ≥ ({π ≤ LNil} ⟹ LNil) ∧ ({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons} ⟹ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}), ξ ≤ ¬({ο ≥ LNil} ⟹ ¬LNil) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons)), π ≤ ¬({ο ≥ LNil} ⟹ ¬LNil) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons)), λ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬Int), κ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬Int), ι ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), θ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), η ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), ν ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))} ⟹ ν → ξ → ο ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)
+//│         {ο ≥ ({π ≤ LNil} ⟹ LNil) ∧ ({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons} ⟹ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}), ξ ≤ ¬({ο ≥ LNil} ⟹ ¬LNil) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons)), π ≤ ¬({ο ≥ LNil} ⟹ ¬LNil) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons)), λ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬Int), κ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬Int), ι ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), θ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), η ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), ν ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))} ⟹ ν → ξ → ο ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)
+//│           {ξ ≤ ¬({ο ≥ LNil} ⟹ ¬LNil) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons)), π ≤ ¬({ο ≥ LNil} ⟹ ¬LNil) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons)), λ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬Int), κ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬Int), ι ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), θ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), η ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), ν ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))} ⟹ ν → ξ → ο ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)
+//│             {π ≤ ¬({ο ≥ LNil} ⟹ ¬LNil) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons)), λ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬Int), κ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬Int), ι ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), θ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), η ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), ν ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))} ⟹ ν → ξ → ο ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)
+//│               {λ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬Int), κ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬Int), ι ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), θ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), η ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), ν ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))} ⟹ ν → ξ → ο ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)
+//│                 {κ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬Int), ι ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), θ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), η ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), ν ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))} ⟹ ν → ξ → ο ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)
+//│                   {ι ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), θ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), η ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), ν ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))} ⟹ ν → ξ → ο ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)
+//│                     {θ ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), η ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), ν ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))} ⟹ ν → ξ → ο ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)
+//│                       {η ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, ν ≤ ρ → σ, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬⟨Int, Int⟩), ν ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))} ⟹ ν → ξ → ο ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)
+//│                         {ν ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))} ⟹ ν → ξ → ο ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y)
+//│                           ν ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))
+//│                             (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥) ∨ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))
+//│                               (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({π ≤ LNil, ο ≥ LNil} ⟹ ⊥)
+//│                                 π ≤ LNil
+//│                                   ξ ≤ LNil
+//│                                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                                       {τ ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: τ})} ⟹ τ ≤ LNil
+//│                                         τ ≤ LNil
+//│                                           LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: τ}) ≤ LNil
+//│                                             (LCons ∧ {head: Segment}) ∧ {tail: τ} ≤ LNil
+//│                                               LCons ∧ {head: Segment} ≤ LNil
+//│                                                 LCons ≤ LNil
+//│                                                 {head: Segment} ≤ LNil
+//│                                                   Segment ≤ ⊥
+//│                                                     ⟨Point, Point⟩ ≤ ⊥
+//│                                               {tail: τ} ≤ LNil
+//│                                                 τ ≤ ⊥
+//│                                                   LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: τ}) ≤ ⊥
+//│                                                     LNil ≤ ⊥
+//│                               (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({λ ≤ Int, κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))
+//│                                 (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({κ ≤ Int, ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))
+//│                                   (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({ι ≤ ⟨Int, Int⟩, θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))
+//│                                     (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({θ ≤ ⟨Int, Int⟩, η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))
+//│                                       (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({η ≤ ⟨Int, Int⟩, π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))
+//│                                         (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons, ο ≥ (LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: σ}} ⟹ ¬(ρ → σ))
+//│                                           π ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons
+//│                                             ξ ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons
+//│                                               ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}) ∧ LCons
+//│                                                 ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X ≤ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ρ}
+//│                                                   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X ≤ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}
+//│                                                     {υ ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: υ})} ⟹ υ ≤ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}
+//│                                                       υ ≤ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}
+//│                                                         LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: υ}) ≤ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}
+//│                                                           LNil ≤ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}
+
+/** Rotate a picture by transforming its origin and axes. */
+fun rot(p, a, b, c) = p(vec_add(a, b), c, vec_sub([0, 0], b))
+//│ @ctml-search calls=149 cuts=0
+//│ rot: ∀α, β. (⟨Int, Int⟩ → α → ⟨Int, Int⟩ → β) → ⟨Int, Int⟩ → ⟨Int, Int⟩ → α → β
+
+/** Place two pictures side by side with the given width proportions. */
+fun beside(m, n, p, q, a, b, c) = append(
+  p(a, scale_vec2(b, m, m + n), c),
+  q(vec_add(a, scale_vec2(b, m, m + n)), scale_vec2(b, n, n + m), c)
+)
+//│ @ctml-search calls=1936 cuts=0
+//│ beside: ∀α, β, γ, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z})} ⟹ Int → Int → (α → ⟨Int, Int⟩ → β → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X)) → (⟨Int, Int⟩ → ⟨Int, Int⟩ → β → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y)) → α → ⟨Int, Int⟩ → ({α ≤ ⟨Int, Int⟩} ⟹ β → Z)
+
+/** Stack two pictures with the given height proportions. */
+fun above(m, n, p, q, a, b, c) = append(
+  p(vec_add(a, scale_vec2(c, n, m + n)), b, scale_vec2(c, m, n + m)),
+  q(a, b, scale_vec2(c, n, m + n))
+)
+//│ @ctml-search calls=1943 cuts=0
+//│ above: ∀α, β, γ, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z})} ⟹ Int → Int → (⟨Int, Int⟩ → β → ⟨Int, Int⟩ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X)) → (α → β → ⟨Int, Int⟩ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y)) → α → β → ({α ≤ ⟨Int, Int⟩} ⟹ ⟨Int, Int⟩ → Z)
+
+:fixme // FIXME: grid has no inferred type.
+/** Place segments whose tile coordinates use a 16 by 16 grid. */
+fun tile_to_grid(arg, arg2, arg3, arg4) = grid(16, 16, arg, arg2, arg3, arg4)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'grid' has no type.
+
+:fixme // FIXME: tile_to_grid has no inferred type.
+/** Draw the first fish tile. */
+fun p(a, b, c) = tile_to_grid(p_tile, a, b, c)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'tile_to_grid' has no type.
+
+:fixme // FIXME: tile_to_grid has no inferred type.
+/** Draw the second fish tile. */
+fun q(a, b, c) = tile_to_grid(q_tile, a, b, c)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'tile_to_grid' has no type.
+
+:fixme // FIXME: tile_to_grid has no inferred type.
+/** Draw the third fish tile. */
+fun r(a, b, c) = tile_to_grid(r_tile, a, b, c)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'tile_to_grid' has no type.
+
+:fixme // FIXME: tile_to_grid has no inferred type.
+/** Draw the fourth fish tile. */
+fun s(a, b, c) = tile_to_grid(s_tile, a, b, c)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'tile_to_grid' has no type.
+
+/** Combine four pictures in a two-by-two grid. */
+fun quartet(a, b, c, d, origin, xAxis, yAxis) =
+  above(
+    1,
+    1,
+    beside(1, 1, a, b),
+    beside(1, 1, c, d),
+    origin,
+    xAxis,
+    yAxis
+  )
+//│ @ctml-search calls=3214 cuts=0
+//│ quartet: ∀α, β, γ, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ ∨ β}) ∧ {tail: Z}), α ≤ ⟨Int, Int⟩} ⟹ (⟨Int, Int⟩ → ⟨Int, Int⟩ → ⟨Int, Int⟩ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X)) → (⟨Int, Int⟩ → ⟨Int, Int⟩ → ⟨Int, Int⟩ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y)) → (α → ⟨Int, Int⟩ → ⟨Int, Int⟩ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: X})} ⟹ X)) → (⟨Int, Int⟩ → ⟨Int, Int⟩ → ⟨Int, Int⟩ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y)) → α → ⟨Int, Int⟩ → ⟨Int, Int⟩ → Z
+
+:fixme // FIXME: p has no inferred type.
+/** Combine the four source tiles. */
+fun t(a, b, c) = quartet(p, q, r, s, a, b, c)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'p' has no type.
+
+/** Arrange a picture and its three successive rotations. */
+fun cycle_(p1, origin, xAxis, yAxis) =
+  quartet(p1, rot(rot(rot(p1))), rot(p1), rot(rot(p1)), origin, xAxis, yAxis)
+//│ @ctml-search calls=5039 cuts=0
+//│ cycle_: ∀α, β, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β ∨ α}) ∧ {tail: Z})} ⟹ (⟨Int, Int⟩ → ⟨Int, Int⟩ → ⟨Int, Int⟩ → ((∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Y})} ⟹ Y) ∧ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X))) → ⟨Int, Int⟩ → ⟨Int, Int⟩ → ⟨Int, Int⟩ → Z
+
+:fixme // FIXME: q has no inferred type.
+/** Cycle a rotated copy of the second tile. */
+fun u(a, b, c) = cycle_((a, b, c) => rot(q, a, b, c), a, b, c)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'q' has no type.
+
+:fixme // FIXME: t has no inferred type.
+/** The first side pattern. */
+fun side1(a, b, c) = quartet(nil, nil, (a, b, c) => rot(t, a, b, c), t, a, b, c)
+//│ @ctml-search calls=36 cuts=0
+//│ ═══[TYPE ERROR] Variable 't' has no type.
+
+:fixme // FIXME: side1 has no inferred type.
+/** The second side pattern. */
+fun side2(a, b, c) = quartet(side1, side1, (a, b, c) => rot(t, a, b, c), t, a, b, c)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'side1' has no type.
+
+:fixme // FIXME: u has no inferred type.
+/** The first corner pattern. */
+fun corner1(a, b, c) = quartet(nil, nil, nil, u, a, b, c)
+//│ @ctml-search calls=52 cuts=0
+//│ ═══[TYPE ERROR] Variable 'u' has no type.
+
+:fixme // FIXME: corner1 has no inferred type.
+/** The second corner pattern. */
+fun corner2(a, b, c) = quartet(corner1, side1, (a, b, c) => rot(side1, a, b, c), u, a, b, c)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'corner1' has no type.
+
+:fixme // FIXME: corner2 has no inferred type.
+/** The corner used by the pseudolimit. */
+fun pseudocorner(a, b, c) =
+  quartet(corner2, side2, (a, b, c) => rot(side2, a, b, c), (a, b, c) => rot(t, a, b, c), a, b, c)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'corner2' has no type.
+
+:fixme // FIXME: pseudocorner has no inferred type.
+/** Assemble the complete pattern from rotations of a corner. */
+fun pseudolimit(a, b, c) = cycle_(pseudocorner, a, b, c)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'pseudocorner' has no type.
+
+/** Format a segment in the source flat-coordinate format. */
+fun showFourTupleofInt(segment) = if segment is [[a, b], [c, d]] then
+  append(nofibStringToList("("),
+    append(nofibStringToList(stringOfInt(a)),
+      append(nofibStringToList(","),
+        append(nofibStringToList(stringOfInt(b)),
+          append(nofibStringToList(","),
+            append(nofibStringToList(stringOfInt(c)),
+              append(nofibStringToList(","),
+                nofibStringToList(stringOfInt(d)))))))))
+//│ @ctml-search calls=9884 cuts=0
+//│ showFourTupleofInt: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩ → Z
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Format a list of segments with the source separators and suffix. */
+fun fmt(ls) = if ls is
+  LNil() then nofibStringToList("[]")
+  LCons(x, xs) then
+    /** Render the remaining segments, ending with the source string tail. */
+    let showl = fix[
+      ([X restricts (LNil | (LCons & {head: Segment} & {tail: X}))] -> X) ->
+        ([Y restricts (LNil | (LCons & {head: Str} & {tail: Y}))] -> Y) ->
+          ([Z restricts (LNil | (LCons & {head: Str} & {tail: Z}))] -> Z)
+    ](showl => (ls, s) => if ls is
+      LNil() then LCons("]", s)
+      LCons(x, xs) then
+        append(nofibStringToList(",|"), append(showFourTupleofInt(x), showl(xs, s))))
+    append(nofibStringToList("[|"), append(showFourTupleofInt(x), showl(xs, "")))
+//│ @ctml-search calls=8649 cuts=1
+//│ ═══[TYPE ERROR] Cannot solve judgment (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z) ≤ (∀α, β, γ, δ, ε, ζ. {α ≤ ¬({β ≤ LNil, δ ≥ (LCons ∧ {head: Str}) ∧ {tail: γ}} ⟹ ⊥) ∨ ¬({β ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z, ζ ≥ Str} ⟹ ¬(ε → γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y))), β ≤ ¬({δ ≥ (LCons ∧ {head: Str}) ∧ {tail: γ}} ⟹ ¬LNil) ∨ ¬({α ≤ ε → γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y), δ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z, ζ ≥ Str} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons)), ζ ≥ ({β ≤ LNil, δ ≥ (LCons ∧ {head: Str}) ∧ {tail: γ}} ⟹ ⊥) ∧ ({α ≤ ε → γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y), β ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z} ⟹ Str), δ ≥ ({β ≤ LNil} ⟹ (LCons ∧ {head: Str}) ∧ {tail: γ}) ∧ (∀Z. {α ≤ ε → γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y), β ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, ζ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z)} ⟹ α → β → γ → δ) → η.
+//│ Typing error tree:
+//│   (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z) ≤ (∀α, β, γ, δ, ε, ζ. {α ≤ ¬({β ≤ LNil, δ ≥ (LCons ∧ {head: Str}) ∧ {tail: γ}} ⟹ ⊥) ∨ ¬({β ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z, ζ ≥ Str} ⟹ ¬(ε → γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y))), β ≤ ¬({δ ≥ (LCons ∧ {head: Str}) ∧ {tail: γ}} ⟹ ¬LNil) ∨ ¬({α ≤ ε → γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y), δ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z, ζ ≥ Str} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons)), ζ ≥ ({β ≤ LNil, δ ≥ (LCons ∧ {head: Str}) ∧ {tail: γ}} ⟹ ⊥) ∧ ({α ≤ ε → γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y), β ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z} ⟹ Str), δ ≥ ({β ≤ LNil} ⟹ (LCons ∧ {head: Str}) ∧ {tail: γ}) ∧ (∀Z. {α ≤ ε → γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y), β ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, ζ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z)} ⟹ α → β → γ → δ) → η
+//│     ∀α, β, γ, δ, ε, ζ. {α ≤ ¬({β ≤ LNil, δ ≥ (LCons ∧ {head: Str}) ∧ {tail: γ}} ⟹ ⊥) ∨ ¬({β ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z, ζ ≥ Str} ⟹ ¬(ε → γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y))), β ≤ ¬({δ ≥ (LCons ∧ {head: Str}) ∧ {tail: γ}} ⟹ ¬LNil) ∨ ¬({α ≤ ε → γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y), δ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z, ζ ≥ Str} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons)), ζ ≥ ({β ≤ LNil, δ ≥ (LCons ∧ {head: Str}) ∧ {tail: γ}} ⟹ ⊥) ∧ ({α ≤ ε → γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y), β ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, δ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z} ⟹ Str), δ ≥ ({β ≤ LNil} ⟹ (LCons ∧ {head: Str}) ∧ {tail: γ}) ∧ (∀Z. {α ≤ ε → γ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Y})} ⟹ Y), β ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ε}) ∧ LCons, ζ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: Z})} ⟹ Z)} ⟹ α → β → γ → δ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)
+//│       {θ ≤ ¬({ι ≤ LNil, λ ≥ (LCons ∧ {head: Str}) ∧ {tail: κ}} ⟹ ⊥) ∨ ¬({ι ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons, λ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z, μ ≥ Str} ⟹ ¬(ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y))), ι ≤ ¬({λ ≥ (LCons ∧ {head: Str}) ∧ {tail: κ}} ⟹ ¬LNil) ∨ ¬({θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), λ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z, μ ≥ Str} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons)), μ ≥ ({ι ≤ LNil, λ ≥ (LCons ∧ {head: Str}) ∧ {tail: κ}} ⟹ ⊥) ∧ ({θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), ι ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons, λ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z} ⟹ Str), λ ≥ ({ι ≤ LNil} ⟹ (LCons ∧ {head: Str}) ∧ {tail: κ}) ∧ (∀Z. {θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), ι ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons, μ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z)} ⟹ θ → ι → κ → λ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)
+//│         {ι ≤ ¬({λ ≥ (LCons ∧ {head: Str}) ∧ {tail: κ}} ⟹ ¬LNil) ∨ ¬({θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), λ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z, μ ≥ Str} ⟹ ¬(({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons)), μ ≥ ({ι ≤ LNil, λ ≥ (LCons ∧ {head: Str}) ∧ {tail: κ}} ⟹ ⊥) ∧ ({θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), ι ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons, λ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z} ⟹ Str), λ ≥ ({ι ≤ LNil} ⟹ (LCons ∧ {head: Str}) ∧ {tail: κ}) ∧ (∀Z. {θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), ι ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons, μ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z)} ⟹ θ → ι → κ → λ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)
+//│           {μ ≥ ({ι ≤ LNil, λ ≥ (LCons ∧ {head: Str}) ∧ {tail: κ}} ⟹ ⊥) ∧ ({θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), ι ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons, λ ≥ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z} ⟹ Str), λ ≥ ({ι ≤ LNil} ⟹ (LCons ∧ {head: Str}) ∧ {tail: κ}) ∧ (∀Z. {θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), ι ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons, μ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z)} ⟹ θ → ι → κ → λ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)
+//│             {λ ≥ ({ι ≤ LNil} ⟹ (LCons ∧ {head: Str}) ∧ {tail: κ}) ∧ (∀Z. {θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), ι ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons, μ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z)} ⟹ θ → ι → κ → λ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z)
+//│               ({ι ≤ LNil} ⟹ (LCons ∧ {head: Str}) ∧ {tail: κ}) ∧ (∀Z. {θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), ι ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons, μ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) ≤ λ
+//│                 ({ι ≤ LNil} ⟹ (LCons ∧ {head: Str}) ∧ {tail: κ}) ∧ (∀Z. {θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), ι ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons, μ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) ≤ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z
+//│                   ({ι ≤ LNil} ⟹ (LCons ∧ {head: Str}) ∧ {tail: κ}) ∧ (∀Z. {θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), ι ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons, μ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) ≤ {ξ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ξ})} ⟹ ξ
+//│                     ({ι ≤ LNil} ⟹ (LCons ∧ {head: Str}) ∧ {tail: κ}) ∧ (∀Z. {θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), ι ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons, μ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z) ≤ ξ
+//│                       ι ≤ LNil
+//│                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                           {ο ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: ο})} ⟹ ο ≤ LNil
+//│                             ο ≤ LNil
+//│                               LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: ο}) ≤ LNil
+//│                                 (LCons ∧ {head: Segment}) ∧ {tail: ο} ≤ LNil
+//│                                   LCons ∧ {head: Segment} ≤ LNil
+//│                                     LCons ≤ LNil
+//│                                     {head: Segment} ≤ LNil
+//│                                       Segment ≤ ⊥
+//│                                         ⟨Point, Point⟩ ≤ ⊥
+//│                                   {tail: ο} ≤ LNil
+//│                                     ο ≤ ⊥
+//│                                       LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: ο}) ≤ ⊥
+//│                                         LNil ≤ ⊥
+//│                       ∀Z. {θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), ι ≤ ({head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩} ∧ {tail: ν}) ∧ LCons, μ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z ≤ ξ
+//│                         {θ ≤ ν → κ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Y})} ⟹ Y), ι ≤ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}, ι ≤ {tail: ν}, ι ≤ LCons, Str ≤ μ} ⟹ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z ≤ ξ
+//│                           {ι ≤ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}, ι ≤ {tail: ν}, ι ≤ LCons, Str ≤ μ} ⟹ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z ≤ ξ
+//│                             {ι ≤ {tail: ν}, ι ≤ LCons, Str ≤ μ} ⟹ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z ≤ ξ
+//│                               {ι ≤ LCons, Str ≤ μ} ⟹ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: μ}) ∧ {tail: Z})} ⟹ Z ≤ ξ
+//│                                 ι ≤ LCons
+//│                                   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: X})} ⟹ X ≤ LCons
+//│                                     {π ≥ LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: π})} ⟹ π ≤ LCons
+//│                                       π ≤ LCons
+//│                                         LNil ∨ ((LCons ∧ {head: Segment}) ∧ {tail: π}) ≤ LCons
+//│                                           LNil ≤ LCons
+//│                                 ⊤ ≤ ξ
+//│                                   ⊤ ≤ LNil
+//│                                   ⊤ ≤ (LCons ∧ {head: Str}) ∧ {tail: ξ}
+//│                                     ⊤ ≤ LCons ∧ {head: Str}
+//│                                       ⊤ ≤ LCons
+
+:fixme // FIXME: pseudolimit has no inferred type.
+/** Draw the source sequence of pictures for indices zero through n, inclusive. */
+fun testFish_nofib(n) =
+  map(
+    i => let n = if i < 0 then i else 0 in pseudolimit([0, 0], [640 + n, 0], [0, 640 + n]),
+    enumFromTo(0, n)
+  )
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'pseudolimit' has no type.
+
+:fixme // FIXME: testFish_nofib has no inferred type.
+/** Render the source workload with input 1. */
+fun main() = testFish_nofib(1)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testFish_nofib' has no type.
+
+vec_add([2, 3], [4, 1]) as Point
+scale_vec2([7, 9], 2, 3) as Point
+tup2([0, 3], [3, 4]) as Segment
+//│ @ctml-search calls=16 cuts=0
+//│ Point
+//│ @ctml-search calls=23 cuts=0
+//│ Point
+//│ @ctml-search calls=46 cuts=0
+//│ Segment
+
+rot((origin, xAxis, yAxis) => origin, [2, 3], [4, 1], [0, 2]) as Point
+cycle_(nil, [0, 0], [16, 0], [0, 16]) as LNil
+//│ @ctml-search calls=54 cuts=0
+//│ Point
+//│ @ctml-search calls=80 cuts=0
+//│ LNil
+
+/** A picture consisting of a single concrete segment, independent of grid traversal. */
+fun oneSegment(a, b, c) = LCons([[0, 3], [3, 4]], LNil())
+//│ @ctml-search calls=110 cuts=0
+//│ oneSegment: ⊤ → ⊤ → ⊤ → ((LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: LNil})
+
+cycle_(oneSegment, [0, 0], [16, 0], [0, 16])
+//│ @ctml-search calls=189 cuts=0
+//│ ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩}) ∧ {tail: Z})} ⟹ Z
+
+// Compare the fully applied row and rotation functions with the partial applications above.
+
+:fixme // FIXME: Inference exceeds the search budget for the expanded rows.
+fun quartetExpanded(a, b, c, d, origin, xAxis, yAxis) =
+  above(
+    1,
+    1,
+    (o, x, y) => beside(1, 1, a, b, o, x, y),
+    (o, x, y) => beside(1, 1, c, d, o, x, y),
+    origin,
+    xAxis,
+    yAxis
+  )
+//│ @ctml-search calls=20001 cuts=110
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exceeds the search budget for the expanded rotations.
+fun cycleExpanded(p1, origin, xAxis, yAxis) =
+  quartet(
+    p1,
+    (a, b, c) => rot((a, b, c) => rot((a, b, c) => rot(p1, a, b, c), a, b, c), a, b, c),
+    (a, b, c) => rot(p1, a, b, c),
+    (a, b, c) => rot((a, b, c) => rot(p1, a, b, c), a, b, c),
+    origin,
+    xAxis,
+    yAxis
+  )
+//│ @ctml-search calls=20001 cuts=128
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+// The first segment retains its point coordinates through the inferred list type.
+head(q_tile) as Segment
+//│ @ctml-search calls=22 cuts=0
+//│ Segment
+
+:te
+head(q_tile) as Str
+//│ @ctml-search calls=478 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
+//│ Typing error tree:
+//│   α ≤ Str
+//│     ⟨⟨Int, Int⟩, ⟨Int, Int⟩⟩ ≤ Str

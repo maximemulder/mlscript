@@ -1,0 +1,429 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 108 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/ansi.mls.
+// The display and input use strict lists of source string code units. The input loop builds
+// a continuation and the deletion step runs it, so the dispatcher keeps those results distinct.
+
+/** The source clear-screen code. */
+val cls = nofibStringToList("L")
+//│ @ctml-search calls=81 cuts=0
+//│ cls: LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X})
+
+/** Build the position code, printing the row before the column. */
+fun goto(x, y) = LCons("E", LCons("[",
+  append(nofibStringToList(stringOfFloat(y)),
+    LCons(";", append(nofibStringToList(stringOfFloat(x)), LCons("H", LNil()))))))
+//│ @ctml-search calls=2229 cuts=0
+//│ goto: Num → Num → ((LCons ∧ {head: Str}) ∧ {tail: (LCons ∧ {head: Str}) ∧ {tail: ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Z})} ⟹ Z}})
+
+/** Prefix text with a cursor position. */
+fun at(pos, s) = if pos is [x, y] then append(goto(x, y), s)
+//│ @ctml-search calls=881 cuts=0
+//│ at: ∀α, Z. {α ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z})} ⟹ ⟨Num, Num⟩ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Y})} ⟹ Y) → Z
+
+/** Enclose text in the source highlight controls. */
+fun highlight(s) = append(nofibStringToList("ESC[7m"), append(s, nofibStringToList("ESC[0m")))
+//│ @ctml-search calls=897 cuts=0
+//│ highlight: ∀α, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: Z}), α ≥ Str} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X) → Z
+
+/** End the program with an empty display suffix. */
+fun endInput(_) = nofibStringToList("")
+//│ @ctml-search calls=185 cuts=0
+//│ endInput: ⊤ → (LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X}))
+
+/** Consume one character or call the end-of-input continuation. */
+fun readChar(eof, consume, cs) = if cs is
+  LNil() then eof(LNil())
+  LCons(c, rest) then consume(c, rest)
+//│ @ctml-search calls=3299 cuts=12
+//│ readChar: ∀α, β, γ, δ, ε, ζ. {α ≤ ¬({γ ≤ LNil} ⟹ ¬(LNil → δ)) ∨ ¬({β ≤ ε → ζ → δ, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ⊥), γ ≤ ¬({α ≤ LNil → δ} ⟹ ¬LNil) ∨ ¬({β ≤ ε → ζ → δ} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LCons)), β ≤ ¬({α ≤ LNil → δ, γ ≤ LNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ¬(ε → ζ → δ))} ⟹ α → β → γ → δ
+
+/** Read one character without consuming it. */
+fun peekChar(eof, consume, cs) = if cs is
+  LNil() then eof(LNil())
+  LCons(c, rest) then consume(c, LCons(c, rest))
+//│ @ctml-search calls=3637 cuts=13
+//│ peekChar: ∀α, β, γ, δ, ε, ζ. {α ≤ ¬({γ ≤ LNil} ⟹ ¬(LNil → δ)) ∨ ¬({β ≤ ε → ((LCons ∧ {head: ε}) ∧ {tail: ζ}) → δ, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ⊥), γ ≤ ¬({α ≤ LNil → δ} ⟹ ¬LNil) ∨ ¬({β ≤ ε → ((LCons ∧ {head: ε}) ∧ {tail: ζ}) → δ} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LCons)), β ≤ ¬({α ≤ LNil → δ, γ ≤ LNil} ⟹ ⊥) ∨ ¬({γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ¬(ε → ((LCons ∧ {head: ε}) ∧ {tail: ζ}) → δ))} ⟹ α → β → γ → δ
+
+readChar(_ => "EOF", (c, _) => c, LNil()) as Str
+//│ @ctml-search calls=14932 cuts=21
+//│ Str
+
+:te
+readChar(_ => "EOF", (c, _) => c, LNil()) as Int
+//│ @ctml-search calls=8276 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
+//│ Typing error tree:
+//│   α ≤ Int
+//│     ((({γ ≤ LNil → δ, β ≤ LNil} ⟹ Str) ∧ ({β ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ε)) ∨ (({β ≤ LNil} ⟹ Str) ∧ ({β ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ε)) ∨ (({β ≤ LNil} ⟹ Str) ∧ ({η ≤ ε → ζ → δ, β ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ⊥))) ∨ Str ≤ Int
+//│       (({γ ≤ LNil → δ, β ≤ LNil} ⟹ Str) ∧ ({β ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ε)) ∨ (({β ≤ LNil} ⟹ Str) ∧ ({β ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ε)) ∨ (({β ≤ LNil} ⟹ Str) ∧ ({η ≤ ε → ζ → δ, β ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ⊥)) ≤ Int
+//│         ({γ ≤ LNil → δ, β ≤ LNil} ⟹ Str) ∧ ({β ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ε) ≤ Int
+//│           ({β ≤ LNil} ⟹ Str) ∧ ({β ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ε) ≤ Int
+//│             Str ∧ ({β ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ ε) ≤ Int
+//│               β ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons
+//│                 θ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons
+//│                   LNil ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons
+//│                     LNil ≤ {head: ε} ∧ {tail: ζ}
+//│                       LNil ≤ {head: ε}
+//│               Str ≤ Int
+
+:fixme // FIXME: Applying the inferred reader to a nonempty input exceeds the solver budget.
+readChar(_ => "EOF", (c, _) => c, LCons("x", LNil())) as Str
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Applying the inferred peek operation exceeds the solver budget.
+peekChar(_ => "EOF", (_, input) => head(input), LCons("x", LNil())) as Str
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Advance past one character when there is any input. */
+fun pressAnyKey(prog, input) = readChar(prog, (_, rest) => prog(rest), input)
+//│ @ctml-search calls=20001 cuts=43
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Prepend a character before calling the input continuation. */
+fun unreadChar(c, prog, cs) = prog(LCons(c, cs))
+//│ @ctml-search calls=171 cuts=0
+//│ unreadChar: ∀α, β, γ. α → (((LCons ∧ {head: α}) ∧ {tail: β}) → γ) → β → γ
+
+unreadChar("x", head, LNil()) as Str
+//│ @ctml-search calls=320 cuts=0
+//│ Str
+
+/** Emit a character before the continuation's display suffix. */
+fun writeChar(c, prog, cs) = LCons(c, prog(cs))
+//│ @ctml-search calls=172 cuts=0
+//│ writeChar: ∀α, β, γ. α → (β → γ) → β → ((LCons ∧ {head: α}) ∧ {tail: γ})
+
+/** Emit a string before the continuation's display suffix. */
+fun writeString(s, prog, cs) = append(s, prog(cs))
+//│ @ctml-search calls=720 cuts=0
+//│ writeString: ∀α, β, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X) → (α → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y)) → α → Z
+
+writeString(LNil(), _ => LNil(), LNil()) as LNil
+//│ @ctml-search calls=84 cuts=0
+//│ LNil
+
+type StrList = [X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X
+//│ StrList = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
+
+writeString(LCons("x", LNil()), _ => LNil(), LNil()) as StrList
+writeString(LNil(), x => LCons(x, LNil()), "y") as StrList
+//│ @ctml-search calls=299 cuts=0
+//│ StrList
+//│ @ctml-search calls=375 cuts=0
+//│ StrList
+
+// The declared append result includes the empty list for every input.
+:te
+writeString(LCons("x", LNil()), _ => LNil(), LNil()) as LCons
+//│ @ctml-search calls=129 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ LCons.
+//│ Typing error tree:
+//│   α ≤ LCons
+//│     ∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z})} ⟹ Z ≤ LCons
+//│       {γ ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: γ})} ⟹ γ ≤ LCons
+//│         γ ≤ LCons
+//│           LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: γ}) ≤ LCons
+//│             LNil ≤ LCons
+
+/** Concatenate display fragments and then emit the continuation's suffix. */
+fun writes(ss, a, b) = writeString(concat(ss), a, b)
+//│ @ctml-search calls=1216 cuts=0
+//│ writes: ∀α, β, γ, Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z}), γ ≥ β} ⟹ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ∀R. {R ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: R})} ⟹ R}) ∧ {tail: X})} ⟹ X) → (α → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y)) → α → Z
+
+/** Emit the source bell code. */
+fun ringBell(prog, cs) = writeChar("B", prog, cs)
+//│ @ctml-search calls=127 cuts=0
+//│ ringBell: ∀α, β. (α → β) → α → ((LCons ∧ {head: Str}) ∧ {tail: β})
+
+/** Emit the clear-screen code. */
+fun clearScreen(a, b) = writeString(cls, a, b)
+//│ @ctml-search calls=3297 cuts=0
+//│ clearScreen: ∀α, β, γ, Z, δ. {γ ≥ Str, Z ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Z}), δ ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: δ})} ⟹ (α → ((∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: Y})} ⟹ Y) ∧ (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y))) → α → (Z ∨ δ)
+
+/** Build a continuation that emits text at a position. */
+fun writeAt(pos, s, a) = if pos is [x, y] then p => writeString(append(goto(x, y), s), a, p)
+//│ @ctml-search calls=1802 cuts=0
+//│ writeAt: ∀α, β, γ, δ. {γ ≥ Str, δ ≥ γ} ⟹ ⟨α, Num⟩ → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y) → (β → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Y})} ⟹ Y)) → ({α ≤ Num} ⟹ β → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: δ}) ∧ {tail: Z})} ⟹ Z))
+
+/** Build a continuation that moves the cursor. */
+fun moveTo(pos, a) = if pos is [x, y] then p => writeString(goto(x, y), a, p)
+//│ @ctml-search calls=1121 cuts=0
+//│ moveTo: ∀α, β, γ. {γ ≥ Str} ⟹ ⟨α, Num⟩ → (β → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Y})} ⟹ Y)) → ({α ≤ Num} ⟹ β → (∀Z. {Z ≥ LNil ∨ ((LCons ∧ {head: γ}) ∧ {tail: Z})} ⟹ Z))
+
+ringBell(_ => LNil(), LNil()) as (LCons & {head: Str} & {tail: LNil})
+//│ @ctml-search calls=71 cuts=0
+//│ (LCons ∧ {head: Str}) ∧ {tail: LNil}
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Reverse the accumulated characters, stopping at the first non-Cons, including "". */
+val reverseInput = fix[(StrList | Str) -> StrList -> StrList](reverseInput => (s, acc) =>
+  if s is LCons(c, rest) then reverseInput(rest, LCons(c, acc)) else acc)
+//│ @ctml-search calls=4467 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (((StrList ∨ Str) → StrList → StrList) → (StrList ∨ Str) → StrList → StrList) → (StrList ∨ Str) → StrList → StrList ≤ (∀α, β, γ, δ, ε, ζ. {β ≤ ¬({α ≤ ε → ((LCons ∧ {head: ζ}) ∧ {tail: γ}) → δ} ⟹ ¬(({head: ζ} ∧ {tail: ε}) ∧ LCons)) ∨ ¬({δ ≥ γ} ⟹ (LCons ∧ {head: ⊤}) ∧ {tail: ⊤}), α ≤ ¬({β ≤ ({head: ζ} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(ε → ((LCons ∧ {head: ζ}) ∧ {tail: γ}) → δ)) ∨ ¬({β ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}), δ ≥ γ} ⟹ ⊥), δ ≥ ({α ≤ ε → ((LCons ∧ {head: ζ}) ∧ {tail: γ}) → δ, β ≤ ({head: ζ} ∧ {tail: ε}) ∧ LCons} ⟹ ⊥) ∧ ({β ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ γ)} ⟹ α → β → γ → δ) → η.
+//│ Typing error tree:
+//│   (((StrList ∨ Str) → StrList → StrList) → (StrList ∨ Str) → StrList → StrList) → (StrList ∨ Str) → StrList → StrList ≤ (∀α, β, γ, δ, ε, ζ. {β ≤ ¬({α ≤ ε → ((LCons ∧ {head: ζ}) ∧ {tail: γ}) → δ} ⟹ ¬(({head: ζ} ∧ {tail: ε}) ∧ LCons)) ∨ ¬({δ ≥ γ} ⟹ (LCons ∧ {head: ⊤}) ∧ {tail: ⊤}), α ≤ ¬({β ≤ ({head: ζ} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(ε → ((LCons ∧ {head: ζ}) ∧ {tail: γ}) → δ)) ∨ ¬({β ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}), δ ≥ γ} ⟹ ⊥), δ ≥ ({α ≤ ε → ((LCons ∧ {head: ζ}) ∧ {tail: γ}) → δ, β ≤ ({head: ζ} ∧ {tail: ε}) ∧ LCons} ⟹ ⊥) ∧ ({β ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ γ)} ⟹ α → β → γ → δ) → η
+//│     ∀α, β, γ, δ, ε, ζ. {β ≤ ¬({α ≤ ε → ((LCons ∧ {head: ζ}) ∧ {tail: γ}) → δ} ⟹ ¬(({head: ζ} ∧ {tail: ε}) ∧ LCons)) ∨ ¬({δ ≥ γ} ⟹ (LCons ∧ {head: ⊤}) ∧ {tail: ⊤}), α ≤ ¬({β ≤ ({head: ζ} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(ε → ((LCons ∧ {head: ζ}) ∧ {tail: γ}) → δ)) ∨ ¬({β ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}), δ ≥ γ} ⟹ ⊥), δ ≥ ({α ≤ ε → ((LCons ∧ {head: ζ}) ∧ {tail: γ}) → δ, β ≤ ({head: ζ} ∧ {tail: ε}) ∧ LCons} ⟹ ⊥) ∧ ({β ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ γ)} ⟹ α → β → γ → δ ≤ ((StrList ∨ Str) → StrList → StrList) → (StrList ∨ Str) → StrList → StrList
+//│       ∀α, β, γ, δ, ε, ζ. {β ≤ ¬({α ≤ ε → ((LCons ∧ {head: ζ}) ∧ {tail: γ}) → δ} ⟹ ¬(({head: ζ} ∧ {tail: ε}) ∧ LCons)) ∨ ¬({δ ≥ γ} ⟹ (LCons ∧ {head: ⊤}) ∧ {tail: ⊤}), α ≤ ¬({β ≤ ({head: ζ} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(ε → ((LCons ∧ {head: ζ}) ∧ {tail: γ}) → δ)) ∨ ¬({β ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}), δ ≥ γ} ⟹ ⊥), δ ≥ ({α ≤ ε → ((LCons ∧ {head: ζ}) ∧ {tail: γ}) → δ, β ≤ ({head: ζ} ∧ {tail: ε}) ∧ LCons} ⟹ ⊥) ∧ ({β ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ γ)} ⟹ α → β → γ → δ ≤ ((StrList ∨ Str) → StrList → StrList) → StrList → StrList → StrList
+//│         {ι ≤ ¬({θ ≤ ν → ((LCons ∧ {head: μ}) ∧ {tail: κ}) → λ} ⟹ ¬(({head: μ} ∧ {tail: ν}) ∧ LCons)) ∨ ¬({λ ≥ κ} ⟹ (LCons ∧ {head: ⊤}) ∧ {tail: ⊤}), θ ≤ ¬({ι ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons} ⟹ ¬(ν → ((LCons ∧ {head: μ}) ∧ {tail: κ}) → λ)) ∨ ¬({ι ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}), λ ≥ κ} ⟹ ⊥), λ ≥ ({θ ≤ ν → ((LCons ∧ {head: μ}) ∧ {tail: κ}) → λ, ι ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥) ∧ ({ι ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ κ)} ⟹ θ → ι → κ → λ ≤ ((StrList ∨ Str) → StrList → StrList) → StrList → StrList → StrList
+//│           {θ ≤ ¬({ι ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons} ⟹ ¬(ν → ((LCons ∧ {head: μ}) ∧ {tail: κ}) → λ)) ∨ ¬({ι ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤}), λ ≥ κ} ⟹ ⊥), λ ≥ ({θ ≤ ν → ((LCons ∧ {head: μ}) ∧ {tail: κ}) → λ, ι ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥) ∧ ({ι ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ κ)} ⟹ θ → ι → κ → λ ≤ ((StrList ∨ Str) → StrList → StrList) → StrList → StrList → StrList
+//│             {λ ≥ ({θ ≤ ν → ((LCons ∧ {head: μ}) ∧ {tail: κ}) → λ, ι ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥) ∧ ({ι ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ κ)} ⟹ θ → ι → κ → λ ≤ ((StrList ∨ Str) → StrList → StrList) → StrList → StrList → StrList
+//│               ({θ ≤ ν → ((LCons ∧ {head: μ}) ∧ {tail: κ}) → λ, ι ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥) ∧ ({ι ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ κ) ≤ λ
+//│                 ({θ ≤ ν → ((LCons ∧ {head: μ}) ∧ {tail: κ}) → λ, ι ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥) ∧ ({ι ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ κ) ≤ StrList
+//│                   ({θ ≤ ν → ((LCons ∧ {head: μ}) ∧ {tail: κ}) → λ, ι ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥) ∧ ({ι ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ κ) ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X
+//│                     ({θ ≤ ν → ((LCons ∧ {head: μ}) ∧ {tail: κ}) → λ, ι ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥) ∧ ({ι ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ κ) ≤ {ξ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ξ})} ⟹ ξ
+//│                       ({θ ≤ ν → ((LCons ∧ {head: μ}) ∧ {tail: κ}) → λ, ι ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥) ∧ ({ι ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ κ) ≤ ξ
+//│                         ({ι ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons} ⟹ ⊥) ∧ ({ι ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ κ) ≤ ξ
+//│                           ι ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons
+//│                             StrList ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons
+//│                               ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ({head: μ} ∧ {tail: ν}) ∧ LCons
+//│                                 ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ {head: μ} ∧ {tail: ν}
+//│                                   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ {head: μ}
+//│                                     {ο ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ο})} ⟹ ο ≤ {head: μ}
+//│                                       ο ≤ {head: μ}
+//│                                         LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ο}) ≤ {head: μ}
+//│                                           LNil ≤ {head: μ}
+//│                           {ι ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})} ⟹ κ ≤ ξ
+//│                             ι ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})
+//│                               StrList ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})
+//│                                 ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})
+//│                                   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ¬(LCons ∧ {head: ⊤})
+//│                                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ¬LCons
+//│                                       {π ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: π})} ⟹ π ≤ ¬LCons
+//│                                         π ≤ ¬LCons
+//│                                           LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: π}) ≤ ¬LCons
+//│                                             (LCons ∧ {head: Str}) ∧ {tail: π} ≤ ¬LCons
+//│                                               LCons ∧ {head: Str} ≤ ¬LCons
+//│                                                 LCons ≤ ¬LCons
+//│                                                 {head: Str} ≤ ¬LCons
+//│                                                   Str ≤ ⊥
+//│                                               {tail: π} ≤ ¬LCons
+//│                                                 π ≤ ⊥
+//│                                                   LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: π}) ≤ ⊥
+//│                                                     LNil ≤ ⊥
+//│                                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ¬{head: ⊤}
+//│                                       {ρ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ρ})} ⟹ ρ ≤ ¬{head: ⊤}
+//│                                         ρ ≤ ¬{head: ⊤}
+//│                                           LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ρ}) ≤ ¬{head: ⊤}
+//│                                             LNil ≤ ¬{head: ⊤}
+//│                                     (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) ∧ LCons ≤ ¬(LCons ∧ {head: ⊤})
+//│                                       (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) ∧ LCons ≤ ¬LCons
+//│                                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ¬LCons
+//│                                           {σ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: σ})} ⟹ σ ≤ ¬LCons
+//│                                             σ ≤ ¬LCons
+//│                                               LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: σ}) ≤ ¬LCons
+//│                                                 (LCons ∧ {head: Str}) ∧ {tail: σ} ≤ ¬LCons
+//│                                                   LCons ∧ {head: Str} ≤ ¬LCons
+//│                                                     LCons ≤ ¬LCons
+//│                                                     {head: Str} ≤ ¬LCons
+//│                                                       Str ≤ ⊥
+//│                                                   {tail: σ} ≤ ¬LCons
+//│                                                     σ ≤ ⊥
+//│                                                       LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: σ}) ≤ ⊥
+//│                                                         LNil ≤ ⊥
+//│                                         LCons ≤ ¬LCons
+//│                                       (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) ∧ LCons ≤ ¬{head: ⊤}
+//│                                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ¬{head: ⊤}
+//│                                           {τ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: τ})} ⟹ τ ≤ ¬{head: ⊤}
+//│                                             τ ≤ ¬{head: ⊤}
+//│                                               LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: τ}) ≤ ¬{head: ⊤}
+//│                                                 LNil ≤ ¬{head: ⊤}
+//│                                         LCons ≤ ¬{head: ⊤}
+//│                                   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ¬{tail: ⊤}
+//│                                     {υ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: υ})} ⟹ υ ≤ ¬{tail: ⊤}
+//│                                       υ ≤ ¬{tail: ⊤}
+//│                                         LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: υ}) ≤ ¬{tail: ⊤}
+//│                                           LNil ≤ ¬{tail: ⊤}
+//│                                   (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) ∧ LCons ≤ ¬((LCons ∧ {head: ⊤}) ∧ {tail: ⊤})
+//│                                     (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) ∧ LCons ≤ ¬(LCons ∧ {head: ⊤})
+//│                                       (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) ∧ LCons ≤ ¬LCons
+//│                                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ¬LCons
+//│                                           {φ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: φ})} ⟹ φ ≤ ¬LCons
+//│                                             φ ≤ ¬LCons
+//│                                               LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: φ}) ≤ ¬LCons
+//│                                                 (LCons ∧ {head: Str}) ∧ {tail: φ} ≤ ¬LCons
+//│                                                   LCons ∧ {head: Str} ≤ ¬LCons
+//│                                                     LCons ≤ ¬LCons
+//│                                                     {head: Str} ≤ ¬LCons
+//│                                                       Str ≤ ⊥
+//│                                                   {tail: φ} ≤ ¬LCons
+//│                                                     φ ≤ ⊥
+//│                                                       LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: φ}) ≤ ⊥
+//│                                                         LNil ≤ ⊥
+//│                                         LCons ≤ ¬LCons
+//│                                       (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) ∧ LCons ≤ ¬{head: ⊤}
+//│                                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ¬{head: ⊤}
+//│                                           {χ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: χ})} ⟹ χ ≤ ¬{head: ⊤}
+//│                                             χ ≤ ¬{head: ⊤}
+//│                                               LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: χ}) ≤ ¬{head: ⊤}
+//│                                                 LNil ≤ ¬{head: ⊤}
+//│                                         LCons ≤ ¬{head: ⊤}
+//│                                     (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) ∧ LCons ≤ ¬{tail: ⊤}
+//│                                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ¬{tail: ⊤}
+//│                                         {ψ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ψ})} ⟹ ψ ≤ ¬{tail: ⊤}
+//│                                           ψ ≤ ¬{tail: ⊤}
+//│                                             LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ψ}) ≤ ¬{tail: ⊤}
+//│                                               LNil ≤ ¬{tail: ⊤}
+//│                                       LCons ≤ ¬{tail: ⊤}
+//│                             ⊤ ≤ ξ
+//│                               ⊤ ≤ LNil
+//│                               ⊤ ≤ (LCons ∧ {head: Str}) ∧ {tail: ξ}
+//│                                 ⊤ ≤ LCons ∧ {head: Str}
+//│                                   ⊤ ≤ LCons
+
+:fixme // FIXME: reverseInput has no inferred type.
+/** Supply the typed input in the order the user entered it. */
+fun returnn(s, consume) = consume(reverseInput(s, LNil()))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'reverseInput' has no type.
+
+/** Build the continuation for the next editing step. */
+data class ReadInput(n, reversed, limit, consume)
+/** Delete a character and run the continuation on the remaining input. */
+data class DeleteInput(n, reversed, limit, consume, input)
+/** Continue with the typed characters and remaining input. */
+type InputConsumer = StrList -> StrList -> StrList
+//│ @ctml-search calls=442 cuts=0
+//│ ReadInput: ∀α, β, γ, δ. α → β → γ → δ → ((((ReadInput ∧ {n: α}) ∧ {reversed: β}) ∧ {limit: γ}) ∧ {consume: δ})
+//│ @ctml-search calls=810 cuts=0
+//│ DeleteInput: ∀ε, ζ, η, θ, ι. ε → ζ → η → θ → ι → (((((DeleteInput ∧ {n: ε}) ∧ {reversed: ζ}) ∧ {limit: η}) ∧ {consume: θ}) ∧ {input: ι})
+//│ InputConsumer = StrList → StrList → StrList
+
+/** The continuation before consuming the next input key. */
+type InputRead =
+  ReadInput & {n: Int} & {reversed: (StrList | Str)} & {limit: Int} & {consume: InputConsumer}
+//│ InputRead = (((ReadInput ∧ {n: Int}) ∧ {reversed: StrList ∨ Str}) ∧ {limit: Int}) ∧ {consume: InputConsumer}
+
+/** The deletion case, with the input after consuming the delete key. */
+type InputDelete =
+  DeleteInput & {n: Int} & {reversed: (StrList | Str)} & {limit: Int} &
+    {consume: InputConsumer} & {input: StrList}
+//│ InputDelete = (((DeleteInput ∧ {n: Int}) ∧ {reversed: StrList ∨ Str}) ∧ {limit: Int}) ∧ {consume: InputConsumer} ∧ {input: StrList}
+
+:fixme // FIXME: returnn has no inferred type.
+/** Implement the source input loop and its two deletion branches. */
+val edit = fix[(InputRead -> StrList -> StrList) & (InputDelete -> StrList)](edit => task => if task is
+  DeleteInput(n, s, limit, consume, input) then
+    if 0 < n then
+      writeString(nofibStringToList("BS_BS"),
+        edit(ReadInput(n - 1, tail(s), limit, consume)), input)
+    else ringBell(edit(ReadInput(0, nofibStringToList(""), limit, consume)), input)
+  ReadInput(n, s, limit, consume) then input =>
+    let eof = returnn(s, consume)
+    /** Handle the next key and run the resulting display continuation. */
+    fun consumeChar(c, rest) =
+      if c == "B" then edit(DeleteInput(n, s, limit, consume, rest))
+      else if c == "D" then edit(DeleteInput(n, s, limit, consume, rest))
+      else if c == "`" then returnn(s, consume)(rest)
+      else if n < limit then
+        writeChar(c, edit(ReadInput(n + 1, LCons(c, s), limit, consume)), rest)
+      else ringBell(edit(ReadInput(n, s, limit, consume)), rest)
+    readChar(eof, consumeChar, input))
+//│ @ctml-search calls=4090 cuts=0
+//│ ═══[TYPE ERROR] Variable 'returnn' has no type.
+
+:fixme // FIXME: edit has no inferred type.
+/** Reserve input columns and read, retaining the source's empty-string initial accumulator. */
+fun readAt(pos, width, consume) =
+  writeAt(pos, replicate(width, "_"), moveTo(pos, edit(ReadInput(0, "", width, consume))))
+//│ @ctml-search calls=139 cuts=0
+//│ ═══[TYPE ERROR] Variable 'edit' has no type.
+
+:fixme // FIXME: readAt has no inferred type.
+/** Write the prompt and start reading immediately after it. */
+fun promptReadAt(pos, width, prompt, consume) = if pos is [x, y] then
+  writeAt(pos, prompt, readAt([numAdd(x, numFromInt(listLen(prompt))), y], width, consume))
+//│ @ctml-search calls=35 cuts=0
+//│ ═══[TYPE ERROR] Variable 'readAt' has no type.
+
+/** Center the reply with the source's fractional division of the character count. */
+fun replyColumn(reply) = numSub(40.0, divideToNum(listLen(reply), 2))
+//│ @ctml-search calls=111 cuts=0
+//│ replyColumn: (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Num
+
+replyColumn(LCons("x", LNil())) as Num
+//│ @ctml-search calls=118 cuts=0
+//│ Num
+
+:te
+replyColumn(LCons("x", "malformed tail"))
+//│ @ctml-search calls=52 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Num ≤ α → β.
+//│ Typing error tree:
+//│   (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Num ≤ α → β
+//│     α ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X
+//│       (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X
+//│         (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ {ε ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: ε})} ⟹ ε
+//│           (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ ε
+//│             (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ LNil
+//│               LCons ∧ {head: γ} ≤ LNil
+//│                 LCons ≤ LNil
+//│                 {head: γ} ≤ LNil
+//│                   γ ≤ ⊥
+//│                     Str ≤ ⊥
+//│               {tail: δ} ≤ LNil
+//│                 δ ≤ ⊥
+//│                   Str ≤ ⊥
+//│             (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ (LCons ∧ {head: ⊤}) ∧ {tail: ε}
+//│               (LCons ∧ {head: γ}) ∧ {tail: δ} ≤ {tail: ε}
+//│                 LCons ∧ {head: γ} ≤ {tail: ε}
+//│                   LCons ≤ {tail: ε}
+//│                   {head: γ} ≤ {tail: ε}
+//│                     γ ≤ ⊥
+//│                       Str ≤ ⊥
+//│                 {tail: δ} ≤ {tail: ε}
+//│                   δ ≤ ε
+//│                     Str ≤ ε
+//│                       Str ≤ LNil
+//│                       Str ≤ (LCons ∧ {head: ⊤}) ∧ {tail: ε}
+//│                         Str ≤ LCons ∧ {head: ⊤}
+//│                           Str ≤ LCons
+
+/** The source list notation used to lay out the opening screen in order. */
+fun (::)(head, tail) = LCons(head, tail)
+//│ @ctml-search calls=122 cuts=0
+//│ ::: ∀α, β. α → β → ((LCons ∧ {head: α}) ∧ {tail: β})
+
+:fixme // FIXME: pressAnyKey has no inferred type.
+/** Display the introduction, read a name, and wait for another key after the reply. */
+fun program(input) = writes(
+  cls ::
+  at([17.0, 5.0], highlight(nofibStringToList("Demonstration program"))) ::
+  at([48.0, 5.0], nofibStringToList("Version 1.0")) ::
+  at([17.0, 7.0], nofibStringToList("This program illustrates a simple approach")) ::
+  at([17.0, 8.0], nofibStringToList("to screen-based interactive programs using")) ::
+  at([17.0, 9.0], nofibStringToList("the Hugs functional programming system.")) ::
+  at([17.0, 11.0], nofibStringToList("Please press any key to continue ...")) ::
+  LNil(),
+  x => pressAnyKey(promptReadAt(
+    [17.0, 15.0],
+    18,
+    nofibStringToList("Please enter your name: "),
+    name =>
+      let reply = append(nofibStringToList("Hello "), append(name, nofibStringToList("!")))
+      writeAt([replyColumn(reply), 18.0], reply,
+        moveTo([1.0, 23.0],
+          y => writeString(nofibStringToList("I'm waiting..."), x => pressAnyKey(endInput, x), y)))
+  ), x),
+  input
+)
+//│ @ctml-search calls=4130 cuts=0
+//│ ═══[TYPE ERROR] Variable 'pressAnyKey' has no type.
+
+:fixme // FIXME: program has no inferred type.
+/** Pipe the fixed input through the requested number of copies of the program. */
+fun testAnsi_nofib(n) =
+  foldr(compose, x => x, replicate(n, program))(nofibStringToList("testtesttest"))
+//│ @ctml-search calls=85 cuts=0
+//│ ═══[TYPE ERROR] Variable 'program' has no type.
+
+:fixme // FIXME: testAnsi_nofib has no inferred type.
+/** Join the display output for one run on the source input. */
+fun main() = nofibListToString(testAnsi_nofib(1))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testAnsi_nofib' has no type.

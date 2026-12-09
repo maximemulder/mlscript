@@ -1,0 +1,662 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 108 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/clausify.mls.
+// Formula and parser stack tags carry recursive children through structural fields.
+// Both uses of insertion compare string keys. For two lists the key is the source's
+// comma-separated string coercion of a pair, including literal quoting inside each list.
+
+/** A formula variable, represented by a source string code unit. */
+data class Sym(a: Str)
+/** Negate one formula. */
+data class Not(a)
+/** Disjoin two formulas. */
+data class Dis(a, b)
+/** Conjoin two formulas. */
+data class Con(a, b)
+/** Express implication. */
+data class Imp(a, b)
+/** Express equivalence. */
+data class Eqv(a, b)
+/** A propositional formula, including implication and equivalence. */
+type Formula = [X restricts (Sym | (Not & {a: X}) | ((Dis | Con | Imp | Eqv) & {a: X} & {b: X}))] -> X
+//│ @ctml-search calls=35 cuts=0
+//│ Sym: ∀α. {α ≤ Str} ⟹ α → (Sym ∧ {a: α})
+//│ @ctml-search calls=16 cuts=0
+//│ Not: ∀β. β → (Not ∧ {a: β})
+//│ @ctml-search calls=75 cuts=0
+//│ Dis: ∀γ, δ. γ → δ → ((Dis ∧ {a: γ}) ∧ {b: δ})
+//│ @ctml-search calls=75 cuts=0
+//│ Con: ∀ε, ζ. ε → ζ → ((Con ∧ {a: ε}) ∧ {b: ζ})
+//│ @ctml-search calls=75 cuts=0
+//│ Imp: ∀η, θ. η → θ → ((Imp ∧ {a: η}) ∧ {b: θ})
+//│ @ctml-search calls=75 cuts=0
+//│ Eqv: ∀ι, κ. ι → κ → ((Eqv ∧ {a: ι}) ∧ {b: κ})
+//│ Formula = ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((((Dis ∨ Con) ∨ Imp) ∨ Eqv) ∧ {a: X}) ∧ {b: X})} ⟹ X
+
+/** A propositional formula with conjunction, disjunction, and negation. */
+type CoreFormula = [X restricts (Sym | (Not & {a: X}) | ((Dis | Con) & {a: X} & {b: X}))] -> X
+//│ CoreFormula = ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X
+
+/** A formula on the parser stack. */
+data class Ast(f)
+/** An operator or parenthesis on the parser stack. */
+data class Lex(s: Str)
+/** The parser stack of symbol tokens and parsed subformulas. */
+type ParseStack =
+  ([X restricts (LNil | (LCons & {head: Lex | (Ast & {f: Formula})} & {tail: X}))] -> X)
+//│ @ctml-search calls=16 cuts=0
+//│ Ast: ∀α. α → (Ast ∧ {f: α})
+//│ @ctml-search calls=35 cuts=0
+//│ Lex: ∀β. {β ≤ Str} ⟹ β → (Lex ∧ {s: β})
+//│ ParseStack = ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Lex ∨ (Ast ∧ {f: Formula})}) ∧ {tail: X})} ⟹ X
+
+/** Compare code units or the string keys of a pair of clauses. */
+fun charLt(a, b) = strLt(a, b)
+//│ @ctml-search calls=24 cuts=0
+//│ charLt: Str → Str → Bool
+
+/** Compare code units in nondecreasing order. */
+fun charLeq(a, b) = if strLt(b, a) then false else true
+//│ @ctml-search calls=55 cuts=0
+//│ charLeq: Str → Str → Bool
+
+/** Compare code units or clause keys in descending order. */
+fun charGt(a, b) = strLt(b, a)
+//│ @ctml-search calls=19 cuts=0
+//│ charGt: Str → Str → Bool
+
+/** Compare code units in nonincreasing order. */
+fun charGeq(a, b) = charLeq(b, a)
+//│ @ctml-search calls=19 cuts=0
+//│ charGeq: Str → Str → Bool
+
+/** Render a pair as its two source list renderings separated by a comma. */
+fun clauseKey(pair) = if pair is [left, right] then
+  renderStringList(left) ++ "," ++ renderStringList(right)
+//│ @ctml-search calls=568 cuts=0
+//│ clauseKey: ∀α, β. {β ≤ Str, α ≤ Str} ⟹ ⟨∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X, ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X⟩ → Str
+
+clauseKey([LNil(), LNil()]) as Str
+charLt(clauseKey([LCons("b", LNil()), LNil()]), clauseKey([LNil(), LCons("\n", LNil())])) as Bool
+//│ @ctml-search calls=38 cuts=0
+//│ Str
+//│ @ctml-search calls=375 cuts=0
+//│ Bool
+
+:te
+clauseKey([LCons(1, LNil()), LNil()])
+//│ @ctml-search calls=67 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {β ≤ Str, α ≤ Str} ⟹ ⟨∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X, ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X⟩ → Str ≤ ⟨γ, δ⟩ → ε.
+//│ Typing error tree:
+//│   ∀α, β. {β ≤ Str, α ≤ Str} ⟹ ⟨∀X. {X ≥ LNil ∨ ((LCons ∧ {head: α}) ∧ {tail: X})} ⟹ X, ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: β}) ∧ {tail: X})} ⟹ X⟩ → Str ≤ ⟨γ, δ⟩ → ε
+//│     {η ≤ Str, ζ ≤ Str} ⟹ ⟨∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X, ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: η}) ∧ {tail: X})} ⟹ X⟩ → Str ≤ ⟨γ, δ⟩ → ε
+//│       {ζ ≤ Str} ⟹ ⟨∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X, ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: η}) ∧ {tail: X})} ⟹ X⟩ → Str ≤ ⟨γ, δ⟩ → ε
+//│         ⟨∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X, ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: η}) ∧ {tail: X})} ⟹ X⟩ → Str ≤ ⟨γ, δ⟩ → ε
+//│           ⟨γ, δ⟩ ≤ ⟨∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X, ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: η}) ∧ {tail: X})} ⟹ X⟩
+//│             γ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X
+//│               (LCons ∧ {head: θ}) ∧ {tail: ι} ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: X})} ⟹ X
+//│                 (LCons ∧ {head: θ}) ∧ {tail: ι} ≤ {κ ≥ LNil ∨ ((LCons ∧ {head: ζ}) ∧ {tail: κ})} ⟹ κ
+//│                   (LCons ∧ {head: θ}) ∧ {tail: ι} ≤ κ
+//│                     (LCons ∧ {head: θ}) ∧ {tail: ι} ≤ LNil
+//│                       LCons ∧ {head: θ} ≤ LNil
+//│                         LCons ≤ LNil
+//│                         {head: θ} ≤ LNil
+//│                           θ ≤ ⊥
+//│                             Int ≤ ⊥
+//│                       {tail: ι} ≤ LNil
+//│                         ι ≤ ⊥
+//│                           λ ≤ ⊥
+//│                             LNil ≤ ⊥
+//│                     (LCons ∧ {head: θ}) ∧ {tail: ι} ≤ (LCons ∧ {head: ζ}) ∧ {tail: κ}
+//│                       (LCons ∧ {head: θ}) ∧ {tail: ι} ≤ LCons ∧ {head: ζ}
+//│                         (LCons ∧ {head: θ}) ∧ {tail: ι} ≤ {head: ζ}
+//│                           LCons ∧ {head: θ} ≤ {head: ζ}
+//│                             LCons ≤ {head: ζ}
+//│                             {head: θ} ≤ {head: ζ}
+//│                               θ ≤ ζ
+//│                                 θ ≤ Str
+//│                                   Int ≤ Str
+//│                           {tail: ι} ≤ {head: ζ}
+//│                             ι ≤ ⊥
+//│                               λ ≤ ⊥
+//│                                 LNil ≤ ⊥
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Insert by the source order, keeping the existing element for an equal key. */
+val insert = fix[
+  [A] -> (A -> Str) -> A -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y)
+](insert => (key, x, ys) => if ys is
+  LNil() then LCons(x, LNil())
+  LCons(y, rest) then
+    if charLt(key(x), key(y)) then LCons(x, ys)
+    else if charGt(key(x), key(y)) then LCons(y, insert(key, x, rest))
+    else ys)
+//│ @ctml-search calls=11250 cuts=1
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: insert has no inferred type.
+/** Accumulate the positive and negative symbols of one disjunction. */
+val clauseHelper = fix[
+  CoreFormula ->
+    (
+      [
+        (
+          [X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X
+        ), ([Y restricts (LNil | (LCons & {head: Str} & {tail: Y}))] -> Y)
+      ]
+    ) ->
+      [
+        (
+          [Z restricts (LNil | (LCons & {head: Str} & {tail: Z}))] -> Z
+        ), ([R restricts (LNil | (LCons & {head: Str} & {tail: R}))] -> R)
+      ]
+](clauseHelper => (p, x) => if p is
+  Dis(p, q) then clauseHelper(p, clauseHelper(q, x))
+  Sym(s) and x is [c, a] then [insert(s => s, s, c), a]
+  Not(Sym(s)) and x is [c, a] then [c, insert(s => s, s, a)])
+//│ @ctml-search calls=243 cuts=0
+//│ ═══[TYPE ERROR] Variable 'insert' has no type.
+
+:fixme // FIXME: clauseHelper has no inferred type.
+/** Build one clause from a disjunction of literals. */
+fun clause(p) = clauseHelper(p, [LNil(), LNil()])
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'clauseHelper' has no type.
+
+/** Test whether the outer formula constructor is conjunction. */
+fun conjunct(p) = if p is Con(_, _) then true else false
+//│ @ctml-search calls=305 cuts=0
+//│ conjunct: ⊤ → Bool
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Distribute disjunction over conjunction until the formula is in conjunctive normal form. */
+val disin = fix[CoreFormula -> CoreFormula](disin => p => if p is
+  Dis(p, Con(q, r)) then Con(disin(Dis(p, q)), disin(Dis(p, r)))
+  Dis(Con(p, q), r) then Con(disin(Dis(p, r)), disin(Dis(q, r)))
+  Dis(p, q) then
+    let dp = disin(p)
+    let dq = disin(q)
+    if conjunct(dp) || conjunct(dq) then disin(Dis(dp, dq)) else Dis(dp, dq)
+  Con(p, q) then Con(disin(p), disin(q))
+  else p)
+//│ @ctml-search calls=20001 cuts=35
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Replace implication and equivalence with negation, disjunction, and conjunction. */
+val elim = fix[Formula -> CoreFormula](elim => p => if p is
+  Sym(s) then Sym(s)
+  Not(p) then Not(elim(p))
+  Dis(p, q) then Dis(elim(p), elim(q))
+  Con(p, q) then Con(elim(p), elim(q))
+  Imp(p, q) then Dis(Not(elim(p)), elim(q))
+  Eqv(f, f_) then Con(elim(Imp(f, f_)), elim(Imp(f_, f))))
+//│ @ctml-search calls=20001 cuts=241
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Alternate elements by exchanging the two lists at each step. */
+val interleave = fix[
+  [A] -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y) ->
+      ([Z restricts (LNil | (LCons & {head: A} & {tail: Z}))] -> Z)
+](interleave => (xs, ys) => if xs is
+  LCons(x, rest) then LCons(x, interleave(ys, rest))
+  LNil() then LNil())
+//│ @ctml-search calls=3179 cuts=1
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Move negations inwards to symbols using the source's rewrite order. */
+val negin = fix[CoreFormula -> CoreFormula](negin => p => if p is
+  Not(Not(p)) then negin(p)
+  Not(Con(p, q)) then Dis(negin(Not(p)), negin(Not(q)))
+  Not(Dis(p, q)) then Con(negin(Not(p)), negin(Not(q)))
+  Dis(p, q) then Dis(negin(p), negin(q))
+  Con(p, q) then Con(negin(p), negin(q))
+  else p)
+//│ @ctml-search calls=20001 cuts=36
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Read an operator's precedence or throw with the invalid operator as the message. */
+fun opri(c) = if
+  c === "(" then 0
+  c === "=" then 1
+  c === ">" then 2
+  c === "|" then 3
+  c === "&" then 4
+  c === "~" then 5
+  else raiseError(c)
+//│ @ctml-search calls=353 cuts=0
+//│ opri: Str → Int
+
+opri("&") as Int
+raiseError("?") as Bot
+//│ @ctml-search calls=8 cuts=0
+//│ Int
+//│ @ctml-search calls=6 cuts=0
+//│ ⊥
+
+:te
+opri(1)
+//│ @ctml-search calls=2 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Str → Int ≤ Int → α.
+//│ Typing error tree:
+//│   Str → Int ≤ Int → α
+//│     Int ≤ Str
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Reduce one expression from the parser stack. */
+fun red(s) = if s is
+  LCons(Ast(p), LCons(Lex(op), LCons(Ast(q), s))) and op === "=" then LCons(Ast(Eqv(q, p)), s)
+  LCons(Ast(p), LCons(Lex(op), LCons(Ast(q), s))) and op === ">" then LCons(Ast(Imp(q, p)), s)
+  LCons(Ast(p), LCons(Lex(op), LCons(Ast(q), s))) and op === "|" then LCons(Ast(Dis(q, p)), s)
+  LCons(Ast(p), LCons(Lex(op), LCons(Ast(q), s))) and op === "&" then LCons(Ast(Con(q, p)), s)
+  LCons(Ast(p), LCons(Lex(op), s)) and op === "~" then LCons(Ast(Not(p)), s)
+  else raiseError("match error")
+//│ @ctml-search calls=20001 cuts=165
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Read the precedence of the operator behind the expression on top of the stack. */
+fun spri(s) = if s is
+  LCons(Ast(_), LCons(Lex(c), _)) then opri(c)
+  else 0
+//│ @ctml-search calls=4002 cuts=0
+//│ spri: ((({tail: ({head: {s: Str} ∧ Lex} ∧ LCons) ∧ {tail: ⊤}} ∧ LCons) ∧ {head: Ast ∧ {f: ⊤}}) ∨ ¬((LCons ∧ {head: Ast ∧ {f: ⊤}}) ∧ {tail: (LCons ∧ {head: Lex ∧ {s: ⊤}}) ∧ {tail: ⊤}})) → Int
+
+/** Apply a state transition as long as its predicate holds. */
+val while_ = fix[[A] -> (A -> Bool) -> (A -> A) -> A -> A](while_ => (p, f, x) => if p(x) then while_(p, f, f(x)) else x)
+//│ @ctml-search calls=505 cuts=0
+//│ while_: ∀A. (A → Bool) → (A → A) → A → A
+
+:fixme // FIXME: red has no inferred type.
+/** Reduce until no pending operator remains. */
+fun redstar(s) = while_(x => if spri(x) === 0 then false else true, red, s)
+//│ @ctml-search calls=409 cuts=0
+//│ ═══[TYPE ERROR] Variable 'red' has no type.
+
+/** Build a list of display spaces. */
+fun spaces(n) = replicate(n, " ")
+//│ @ctml-search calls=150 cuts=0
+//│ spaces: ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ Int → X
+
+:fixme // FIXME: redstar has no inferred type.
+/** Parse the input using the source stack and precedence rules. */
+val parseHelper = fix[
+  ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X) -> ParseStack -> ParseStack
+](parseHelper => (t, s) => if t is
+  LNil() then redstar(s)
+  LCons(c, t) and c === " " then parseHelper(t, s)
+  LCons(c, t) and c === "(" then parseHelper(t, LCons(Lex("("), s))
+  LCons(c, t) and c === ")" and redstar(s) is LCons(x, LCons(Lex(paren), ss)) and paren === "(" then
+    parseHelper(t, LCons(x, ss))
+  LCons(c, t) then
+    if charLeq("a", c) && charLeq(c, "z") then parseHelper(t, LCons(Ast(Sym(c)), s))
+    else
+      let pending = spri(s)
+      let incoming = opri(c)
+      if incoming < pending then parseHelper(LCons(c, t), red(s))
+      else parseHelper(t, LCons(Lex(c), s)))
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'redstar' has no type.
+
+:fixme // FIXME: parseHelper has no inferred type.
+/** Extract the complete formula from the final parser stack. */
+fun parse(t) = if parseHelper(t, LNil()) is LCons(Ast(f), LNil()) then f
+//│ @ctml-search calls=142 cuts=0
+//│ ═══[TYPE ERROR] Variable 'parseHelper' has no type.
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Prepend the non-conjunction formulas from left to right. */
+val splitHelper = fix[
+  CoreFormula -> ([X restricts (LNil | (LCons & {head: CoreFormula} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: CoreFormula} & {tail: Y}))] -> Y)
+](splitHelper => (p, a) => if p is
+  Con(p, q) then splitHelper(p, splitHelper(q, a))
+  else LCons(p, a))
+//│ @ctml-search calls=7286 cuts=16
+//│ ═══[TYPE ERROR] Cannot solve judgment ((CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y)) → CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y)) → CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y) ≤ (∀α, β, γ, δ, ε, ζ, η. {β ≤ ¬({α ≤ (ε → η → δ) ∧ (ζ → γ → η)} ⟹ ¬(({a: ε} ∧ {b: ζ}) ∧ Con)) ∨ ¬({δ ≥ (LCons ∧ {head: β}) ∧ {tail: γ}} ⟹ (Con ∧ {a: ⊤}) ∧ {b: ⊤}), α ≤ ¬({β ≤ ({a: ε} ∧ {b: ζ}) ∧ Con} ⟹ ¬((ε → η → δ) ∧ (ζ → γ → η))) ∨ ¬({β ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤}), δ ≥ (LCons ∧ {head: β}) ∧ {tail: γ}} ⟹ ⊥), δ ≥ ({α ≤ (ε → η → δ) ∧ (ζ → γ → η), β ≤ ({a: ε} ∧ {b: ζ}) ∧ Con} ⟹ ⊥) ∧ ({β ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: β}) ∧ {tail: γ})} ⟹ α → β → γ → δ) → θ.
+//│ Typing error tree:
+//│   ((CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y)) → CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y)) → CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y) ≤ (∀α, β, γ, δ, ε, ζ, η. {β ≤ ¬({α ≤ (ε → η → δ) ∧ (ζ → γ → η)} ⟹ ¬(({a: ε} ∧ {b: ζ}) ∧ Con)) ∨ ¬({δ ≥ (LCons ∧ {head: β}) ∧ {tail: γ}} ⟹ (Con ∧ {a: ⊤}) ∧ {b: ⊤}), α ≤ ¬({β ≤ ({a: ε} ∧ {b: ζ}) ∧ Con} ⟹ ¬((ε → η → δ) ∧ (ζ → γ → η))) ∨ ¬({β ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤}), δ ≥ (LCons ∧ {head: β}) ∧ {tail: γ}} ⟹ ⊥), δ ≥ ({α ≤ (ε → η → δ) ∧ (ζ → γ → η), β ≤ ({a: ε} ∧ {b: ζ}) ∧ Con} ⟹ ⊥) ∧ ({β ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: β}) ∧ {tail: γ})} ⟹ α → β → γ → δ) → θ
+//│     ∀α, β, γ, δ, ε, ζ, η. {β ≤ ¬({α ≤ (ε → η → δ) ∧ (ζ → γ → η)} ⟹ ¬(({a: ε} ∧ {b: ζ}) ∧ Con)) ∨ ¬({δ ≥ (LCons ∧ {head: β}) ∧ {tail: γ}} ⟹ (Con ∧ {a: ⊤}) ∧ {b: ⊤}), α ≤ ¬({β ≤ ({a: ε} ∧ {b: ζ}) ∧ Con} ⟹ ¬((ε → η → δ) ∧ (ζ → γ → η))) ∨ ¬({β ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤}), δ ≥ (LCons ∧ {head: β}) ∧ {tail: γ}} ⟹ ⊥), δ ≥ ({α ≤ (ε → η → δ) ∧ (ζ → γ → η), β ≤ ({a: ε} ∧ {b: ζ}) ∧ Con} ⟹ ⊥) ∧ ({β ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: β}) ∧ {tail: γ})} ⟹ α → β → γ → δ ≤ (CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y)) → CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y)
+//│       {κ ≤ ¬({ι ≤ (ν → ο → μ) ∧ (ξ → λ → ο)} ⟹ ¬(({a: ν} ∧ {b: ξ}) ∧ Con)) ∨ ¬({μ ≥ (LCons ∧ {head: κ}) ∧ {tail: λ}} ⟹ (Con ∧ {a: ⊤}) ∧ {b: ⊤}), ι ≤ ¬({κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ¬((ν → ο → μ) ∧ (ξ → λ → ο))) ∨ ¬({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤}), μ ≥ (LCons ∧ {head: κ}) ∧ {tail: λ}} ⟹ ⊥), μ ≥ ({ι ≤ (ν → ο → μ) ∧ (ξ → λ → ο), κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ⊥) ∧ ({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ})} ⟹ ι → κ → λ → μ ≤ (CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y)) → CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y)
+//│         {ι ≤ ¬({κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ¬((ν → ο → μ) ∧ (ξ → λ → ο))) ∨ ¬({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤}), μ ≥ (LCons ∧ {head: κ}) ∧ {tail: λ}} ⟹ ⊥), μ ≥ ({ι ≤ (ν → ο → μ) ∧ (ξ → λ → ο), κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ⊥) ∧ ({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ})} ⟹ ι → κ → λ → μ ≤ (CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y)) → CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y)
+//│           {μ ≥ ({ι ≤ (ν → ο → μ) ∧ (ξ → λ → ο), κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ⊥) ∧ ({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ})} ⟹ ι → κ → λ → μ ≤ (CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y)) → CoreFormula → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y)
+//│             ({ι ≤ (ν → ο → μ) ∧ (ξ → λ → ο), κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ⊥) ∧ ({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ}) ≤ μ
+//│               ({ι ≤ (ν → ο → μ) ∧ (ξ → λ → ο), κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ⊥) ∧ ({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ}) ≤ ∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: Y})} ⟹ Y
+//│                 ({ι ≤ (ν → ο → μ) ∧ (ξ → λ → ο), κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ⊥) ∧ ({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ}) ≤ {π ≥ LNil ∨ ((LCons ∧ {head: CoreFormula}) ∧ {tail: π})} ⟹ π
+//│                   ({ι ≤ (ν → ο → μ) ∧ (ξ → λ → ο), κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ⊥) ∧ ({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ}) ≤ π
+//│                     ({ι ≤ (ν → ο → μ) ∧ (ξ → λ → ο), κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ⊥) ∧ ({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ}) ≤ LNil
+//│                       ({κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ⊥) ∧ ({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ}) ≤ LNil
+//│                         κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con
+//│                           CoreFormula ≤ ({a: ν} ∧ {b: ξ}) ∧ Con
+//│                             ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ({a: ν} ∧ {b: ξ}) ∧ Con
+//│                               ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ {a: ν} ∧ {b: ξ}
+//│                                 ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ {a: ν}
+//│                                   {ρ ≥ (Sym ∨ (Not ∧ {a: ρ})) ∨ (((Dis ∨ Con) ∧ {a: ρ}) ∧ {b: ρ})} ⟹ ρ ≤ {a: ν}
+//│                                     ρ ≤ {a: ν}
+//│                                       (Sym ∨ (Not ∧ {a: ρ})) ∨ (((Dis ∨ Con) ∧ {a: ρ}) ∧ {b: ρ}) ≤ {a: ν}
+//│                                         Sym ∨ (Not ∧ {a: ρ}) ≤ {a: ν}
+//│                                           Sym ≤ {a: ν}
+//│                         {κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ} ≤ LNil
+//│                           κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})
+//│                             CoreFormula ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})
+//│                               ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})
+//│                                 ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬(Con ∧ {a: ⊤})
+//│                                   ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬Con
+//│                                     {σ ≥ (Sym ∨ (Not ∧ {a: σ})) ∨ (((Dis ∨ Con) ∧ {a: σ}) ∧ {b: σ})} ⟹ σ ≤ ¬Con
+//│                                       σ ≤ ¬Con
+//│                                         (Sym ∨ (Not ∧ {a: σ})) ∨ (((Dis ∨ Con) ∧ {a: σ}) ∧ {b: σ}) ≤ ¬Con
+//│                                           ((Dis ∨ Con) ∧ {a: σ}) ∧ {b: σ} ≤ ¬Con
+//│                                             (Con ∧ {a: σ}) ∧ {b: σ} ≤ ¬Con
+//│                                               Con ∧ {a: σ} ≤ ¬Con
+//│                                                 Con ≤ ¬Con
+//│                                                 {a: σ} ≤ ¬Con
+//│                                                   σ ≤ ⊥
+//│                                                     (Sym ∨ (Not ∧ {a: σ})) ∨ (((Dis ∨ Con) ∧ {a: σ}) ∧ {b: σ}) ≤ ⊥
+//│                                                       Sym ∨ (Not ∧ {a: σ}) ≤ ⊥
+//│                                                         Sym ≤ ⊥
+//│                                               {b: σ} ≤ ¬Con
+//│                                                 σ ≤ ⊥
+//│                                                   (Sym ∨ (Not ∧ {a: σ})) ∨ (((Dis ∨ Con) ∧ {a: σ}) ∧ {b: σ}) ≤ ⊥
+//│                                                     Sym ∨ (Not ∧ {a: σ}) ≤ ⊥
+//│                                                       Sym ≤ ⊥
+//│                                   ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬{a: ⊤}
+//│                                     {τ ≥ (Sym ∨ (Not ∧ {a: τ})) ∨ (((Dis ∨ Con) ∧ {a: τ}) ∧ {b: τ})} ⟹ τ ≤ ¬{a: ⊤}
+//│                                       τ ≤ ¬{a: ⊤}
+//│                                         (Sym ∨ (Not ∧ {a: τ})) ∨ (((Dis ∨ Con) ∧ {a: τ}) ∧ {b: τ}) ≤ ¬{a: ⊤}
+//│                                           Sym ∨ (Not ∧ {a: τ}) ≤ ¬{a: ⊤}
+//│                                             Sym ≤ ¬{a: ⊤}
+//│                                   (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬(Con ∧ {a: ⊤})
+//│                                     (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬Con
+//│                                       ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬Con
+//│                                         {υ ≥ (Sym ∨ (Not ∧ {a: υ})) ∨ (((Dis ∨ Con) ∧ {a: υ}) ∧ {b: υ})} ⟹ υ ≤ ¬Con
+//│                                           υ ≤ ¬Con
+//│                                             (Sym ∨ (Not ∧ {a: υ})) ∨ (((Dis ∨ Con) ∧ {a: υ}) ∧ {b: υ}) ≤ ¬Con
+//│                                               ((Dis ∨ Con) ∧ {a: υ}) ∧ {b: υ} ≤ ¬Con
+//│                                                 (Con ∧ {a: υ}) ∧ {b: υ} ≤ ¬Con
+//│                                                   Con ∧ {a: υ} ≤ ¬Con
+//│                                                     Con ≤ ¬Con
+//│                                                     {a: υ} ≤ ¬Con
+//│                                                       υ ≤ ⊥
+//│                                                         (Sym ∨ (Not ∧ {a: υ})) ∨ (((Dis ∨ Con) ∧ {a: υ}) ∧ {b: υ}) ≤ ⊥
+//│                                                           Sym ∨ (Not ∧ {a: υ}) ≤ ⊥
+//│                                                             Sym ≤ ⊥
+//│                                                   {b: υ} ≤ ¬Con
+//│                                                     υ ≤ ⊥
+//│                                                       (Sym ∨ (Not ∧ {a: υ})) ∨ (((Dis ∨ Con) ∧ {a: υ}) ∧ {b: υ}) ≤ ⊥
+//│                                                         Sym ∨ (Not ∧ {a: υ}) ≤ ⊥
+//│                                                           Sym ≤ ⊥
+//│                                       Con ≤ ¬Con
+//│                                     (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬{a: ⊤}
+//│                                       ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬{a: ⊤}
+//│                                         {φ ≥ (Sym ∨ (Not ∧ {a: φ})) ∨ (((Dis ∨ Con) ∧ {a: φ}) ∧ {b: φ})} ⟹ φ ≤ ¬{a: ⊤}
+//│                                           φ ≤ ¬{a: ⊤}
+//│                                             (Sym ∨ (Not ∧ {a: φ})) ∨ (((Dis ∨ Con) ∧ {a: φ}) ∧ {b: φ}) ≤ ¬{a: ⊤}
+//│                                               Sym ∨ (Not ∧ {a: φ}) ≤ ¬{a: ⊤}
+//│                                                 Sym ≤ ¬{a: ⊤}
+//│                                       Con ≤ ¬{a: ⊤}
+//│                                 ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬{b: ⊤}
+//│                                   {χ ≥ (Sym ∨ (Not ∧ {a: χ})) ∨ (((Dis ∨ Con) ∧ {a: χ}) ∧ {b: χ})} ⟹ χ ≤ ¬{b: ⊤}
+//│                                     χ ≤ ¬{b: ⊤}
+//│                                       (Sym ∨ (Not ∧ {a: χ})) ∨ (((Dis ∨ Con) ∧ {a: χ}) ∧ {b: χ}) ≤ ¬{b: ⊤}
+//│                                         Sym ∨ (Not ∧ {a: χ}) ≤ ¬{b: ⊤}
+//│                                           Sym ≤ ¬{b: ⊤}
+//│                                 (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})
+//│                                   (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬(Con ∧ {a: ⊤})
+//│                                     (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬Con
+//│                                       ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬Con
+//│                                         {ψ ≥ (Sym ∨ (Not ∧ {a: ψ})) ∨ (((Dis ∨ Con) ∧ {a: ψ}) ∧ {b: ψ})} ⟹ ψ ≤ ¬Con
+//│                                           ψ ≤ ¬Con
+//│                                             (Sym ∨ (Not ∧ {a: ψ})) ∨ (((Dis ∨ Con) ∧ {a: ψ}) ∧ {b: ψ}) ≤ ¬Con
+//│                                               ((Dis ∨ Con) ∧ {a: ψ}) ∧ {b: ψ} ≤ ¬Con
+//│                                                 (Con ∧ {a: ψ}) ∧ {b: ψ} ≤ ¬Con
+//│                                                   Con ∧ {a: ψ} ≤ ¬Con
+//│                                                     Con ≤ ¬Con
+//│                                                     {a: ψ} ≤ ¬Con
+//│                                                       ψ ≤ ⊥
+//│                                                         (Sym ∨ (Not ∧ {a: ψ})) ∨ (((Dis ∨ Con) ∧ {a: ψ}) ∧ {b: ψ}) ≤ ⊥
+//│                                                           Sym ∨ (Not ∧ {a: ψ}) ≤ ⊥
+//│                                                             Sym ≤ ⊥
+//│                                                   {b: ψ} ≤ ¬Con
+//│                                                     ψ ≤ ⊥
+//│                                                       (Sym ∨ (Not ∧ {a: ψ})) ∨ (((Dis ∨ Con) ∧ {a: ψ}) ∧ {b: ψ}) ≤ ⊥
+//│                                                         Sym ∨ (Not ∧ {a: ψ}) ≤ ⊥
+//│                                                           Sym ≤ ⊥
+//│                                       Con ≤ ¬Con
+//│                                     (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬{a: ⊤}
+//│                                       ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬{a: ⊤}
+//│                                         {ω ≥ (Sym ∨ (Not ∧ {a: ω})) ∨ (((Dis ∨ Con) ∧ {a: ω}) ∧ {b: ω})} ⟹ ω ≤ ¬{a: ⊤}
+//│                                           ω ≤ ¬{a: ⊤}
+//│                                             (Sym ∨ (Not ∧ {a: ω})) ∨ (((Dis ∨ Con) ∧ {a: ω}) ∧ {b: ω}) ≤ ¬{a: ⊤}
+//│                                               Sym ∨ (Not ∧ {a: ω}) ≤ ¬{a: ⊤}
+//│                                                 Sym ≤ ¬{a: ⊤}
+//│                                       Con ≤ ¬{a: ⊤}
+//│                                   (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬{b: ⊤}
+//│                                     ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬{b: ⊤}
+//│                                       {1802 ≥ (Sym ∨ (Not ∧ {a: 1802})) ∨ (((Dis ∨ Con) ∧ {a: 1802}) ∧ {b: 1802})} ⟹ 1802 ≤ ¬{b: ⊤}
+//│                                         1802 ≤ ¬{b: ⊤}
+//│                                           (Sym ∨ (Not ∧ {a: 1802})) ∨ (((Dis ∨ Con) ∧ {a: 1802}) ∧ {b: 1802}) ≤ ¬{b: ⊤}
+//│                                             Sym ∨ (Not ∧ {a: 1802}) ≤ ¬{b: ⊤}
+//│                                               Sym ≤ ¬{b: ⊤}
+//│                                     Con ≤ ¬{b: ⊤}
+//│                     ({ι ≤ (ν → ο → μ) ∧ (ξ → λ → ο), κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ⊥) ∧ ({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ}) ≤ (LCons ∧ {head: CoreFormula}) ∧ {tail: π}
+//│                       ({ι ≤ (ν → ο → μ) ∧ (ξ → λ → ο), κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ⊥) ∧ ({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ}) ≤ LCons ∧ {head: CoreFormula}
+//│                         ({ι ≤ (ν → ο → μ) ∧ (ξ → λ → ο), κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ⊥) ∧ ({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ}) ≤ LCons
+//│                           ({κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con} ⟹ ⊥) ∧ ({κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ}) ≤ LCons
+//│                             κ ≤ ({a: ν} ∧ {b: ξ}) ∧ Con
+//│                               CoreFormula ≤ ({a: ν} ∧ {b: ξ}) ∧ Con
+//│                                 ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ({a: ν} ∧ {b: ξ}) ∧ Con
+//│                                   ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ {a: ν} ∧ {b: ξ}
+//│                                     ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ {a: ν}
+//│                                       {1806 ≥ (Sym ∨ (Not ∧ {a: 1806})) ∨ (((Dis ∨ Con) ∧ {a: 1806}) ∧ {b: 1806})} ⟹ 1806 ≤ {a: ν}
+//│                                         1806 ≤ {a: ν}
+//│                                           (Sym ∨ (Not ∧ {a: 1806})) ∨ (((Dis ∨ Con) ∧ {a: 1806}) ∧ {b: 1806}) ≤ {a: ν}
+//│                                             Sym ∨ (Not ∧ {a: 1806}) ≤ {a: ν}
+//│                                               Sym ≤ {a: ν}
+//│                             {κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})} ⟹ (LCons ∧ {head: κ}) ∧ {tail: λ} ≤ LCons
+//│                               κ ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})
+//│                                 CoreFormula ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})
+//│                                   ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})
+//│                                     ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬(Con ∧ {a: ⊤})
+//│                                       ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬Con
+//│                                         {1807 ≥ (Sym ∨ (Not ∧ {a: 1807})) ∨ (((Dis ∨ Con) ∧ {a: 1807}) ∧ {b: 1807})} ⟹ 1807 ≤ ¬Con
+//│                                           1807 ≤ ¬Con
+//│                                             (Sym ∨ (Not ∧ {a: 1807})) ∨ (((Dis ∨ Con) ∧ {a: 1807}) ∧ {b: 1807}) ≤ ¬Con
+//│                                               ((Dis ∨ Con) ∧ {a: 1807}) ∧ {b: 1807} ≤ ¬Con
+//│                                                 (Con ∧ {a: 1807}) ∧ {b: 1807} ≤ ¬Con
+//│                                                   Con ∧ {a: 1807} ≤ ¬Con
+//│                                                     Con ≤ ¬Con
+//│                                                     {a: 1807} ≤ ¬Con
+//│                                                       1807 ≤ ⊥
+//│                                                         (Sym ∨ (Not ∧ {a: 1807})) ∨ (((Dis ∨ Con) ∧ {a: 1807}) ∧ {b: 1807}) ≤ ⊥
+//│                                                           Sym ∨ (Not ∧ {a: 1807}) ≤ ⊥
+//│                                                             Sym ≤ ⊥
+//│                                                   {b: 1807} ≤ ¬Con
+//│                                                     1807 ≤ ⊥
+//│                                                       (Sym ∨ (Not ∧ {a: 1807})) ∨ (((Dis ∨ Con) ∧ {a: 1807}) ∧ {b: 1807}) ≤ ⊥
+//│                                                         Sym ∨ (Not ∧ {a: 1807}) ≤ ⊥
+//│                                                           Sym ≤ ⊥
+//│                                       ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬{a: ⊤}
+//│                                         {1808 ≥ (Sym ∨ (Not ∧ {a: 1808})) ∨ (((Dis ∨ Con) ∧ {a: 1808}) ∧ {b: 1808})} ⟹ 1808 ≤ ¬{a: ⊤}
+//│                                           1808 ≤ ¬{a: ⊤}
+//│                                             (Sym ∨ (Not ∧ {a: 1808})) ∨ (((Dis ∨ Con) ∧ {a: 1808}) ∧ {b: 1808}) ≤ ¬{a: ⊤}
+//│                                               Sym ∨ (Not ∧ {a: 1808}) ≤ ¬{a: ⊤}
+//│                                                 Sym ≤ ¬{a: ⊤}
+//│                                       (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬(Con ∧ {a: ⊤})
+//│                                         (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬Con
+//│                                           ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬Con
+//│                                             {1813 ≥ (Sym ∨ (Not ∧ {a: 1813})) ∨ (((Dis ∨ Con) ∧ {a: 1813}) ∧ {b: 1813})} ⟹ 1813 ≤ ¬Con
+//│                                               1813 ≤ ¬Con
+//│                                                 (Sym ∨ (Not ∧ {a: 1813})) ∨ (((Dis ∨ Con) ∧ {a: 1813}) ∧ {b: 1813}) ≤ ¬Con
+//│                                                   ((Dis ∨ Con) ∧ {a: 1813}) ∧ {b: 1813} ≤ ¬Con
+//│                                                     (Con ∧ {a: 1813}) ∧ {b: 1813} ≤ ¬Con
+//│                                                       Con ∧ {a: 1813} ≤ ¬Con
+//│                                                         Con ≤ ¬Con
+//│                                                         {a: 1813} ≤ ¬Con
+//│                                                           1813 ≤ ⊥
+//│                                                             (Sym ∨ (Not ∧ {a: 1813})) ∨ (((Dis ∨ Con) ∧ {a: 1813}) ∧ {b: 1813}) ≤ ⊥
+//│                                                               Sym ∨ (Not ∧ {a: 1813}) ≤ ⊥
+//│                                                                 Sym ≤ ⊥
+//│                                                       {b: 1813} ≤ ¬Con
+//│                                                         1813 ≤ ⊥
+//│                                                           (Sym ∨ (Not ∧ {a: 1813})) ∨ (((Dis ∨ Con) ∧ {a: 1813}) ∧ {b: 1813}) ≤ ⊥
+//│                                                             Sym ∨ (Not ∧ {a: 1813}) ≤ ⊥
+//│                                                               Sym ≤ ⊥
+//│                                           Con ≤ ¬Con
+//│                                         (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬{a: ⊤}
+//│                                           ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬{a: ⊤}
+//│                                             {1814 ≥ (Sym ∨ (Not ∧ {a: 1814})) ∨ (((Dis ∨ Con) ∧ {a: 1814}) ∧ {b: 1814})} ⟹ 1814 ≤ ¬{a: ⊤}
+//│                                               1814 ≤ ¬{a: ⊤}
+//│                                                 (Sym ∨ (Not ∧ {a: 1814})) ∨ (((Dis ∨ Con) ∧ {a: 1814}) ∧ {b: 1814}) ≤ ¬{a: ⊤}
+//│                                                   Sym ∨ (Not ∧ {a: 1814}) ≤ ¬{a: ⊤}
+//│                                                     Sym ≤ ¬{a: ⊤}
+//│                                           Con ≤ ¬{a: ⊤}
+//│                                     ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬{b: ⊤}
+//│                                       {1815 ≥ (Sym ∨ (Not ∧ {a: 1815})) ∨ (((Dis ∨ Con) ∧ {a: 1815}) ∧ {b: 1815})} ⟹ 1815 ≤ ¬{b: ⊤}
+//│                                         1815 ≤ ¬{b: ⊤}
+//│                                           (Sym ∨ (Not ∧ {a: 1815})) ∨ (((Dis ∨ Con) ∧ {a: 1815}) ∧ {b: 1815}) ≤ ¬{b: ⊤}
+//│                                             Sym ∨ (Not ∧ {a: 1815}) ≤ ¬{b: ⊤}
+//│                                               Sym ≤ ¬{b: ⊤}
+//│                                     (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬((Con ∧ {a: ⊤}) ∧ {b: ⊤})
+//│                                       (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬(Con ∧ {a: ⊤})
+//│                                         (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬Con
+//│                                           ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬Con
+//│                                             {1820 ≥ (Sym ∨ (Not ∧ {a: 1820})) ∨ (((Dis ∨ Con) ∧ {a: 1820}) ∧ {b: 1820})} ⟹ 1820 ≤ ¬Con
+//│                                               1820 ≤ ¬Con
+//│                                                 (Sym ∨ (Not ∧ {a: 1820})) ∨ (((Dis ∨ Con) ∧ {a: 1820}) ∧ {b: 1820}) ≤ ¬Con
+//│                                                   ((Dis ∨ Con) ∧ {a: 1820}) ∧ {b: 1820} ≤ ¬Con
+//│                                                     (Con ∧ {a: 1820}) ∧ {b: 1820} ≤ ¬Con
+//│                                                       Con ∧ {a: 1820} ≤ ¬Con
+//│                                                         Con ≤ ¬Con
+//│                                                         {a: 1820} ≤ ¬Con
+//│                                                           1820 ≤ ⊥
+//│                                                             (Sym ∨ (Not ∧ {a: 1820})) ∨ (((Dis ∨ Con) ∧ {a: 1820}) ∧ {b: 1820}) ≤ ⊥
+//│                                                               Sym ∨ (Not ∧ {a: 1820}) ≤ ⊥
+//│                                                                 Sym ≤ ⊥
+//│                                                       {b: 1820} ≤ ¬Con
+//│                                                         1820 ≤ ⊥
+//│                                                           (Sym ∨ (Not ∧ {a: 1820})) ∨ (((Dis ∨ Con) ∧ {a: 1820}) ∧ {b: 1820}) ≤ ⊥
+//│                                                             Sym ∨ (Not ∧ {a: 1820}) ≤ ⊥
+//│                                                               Sym ≤ ⊥
+//│                                           Con ≤ ¬Con
+//│                                         (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬{a: ⊤}
+//│                                           ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬{a: ⊤}
+//│                                             {1821 ≥ (Sym ∨ (Not ∧ {a: 1821})) ∨ (((Dis ∨ Con) ∧ {a: 1821}) ∧ {b: 1821})} ⟹ 1821 ≤ ¬{a: ⊤}
+//│                                               1821 ≤ ¬{a: ⊤}
+//│                                                 (Sym ∨ (Not ∧ {a: 1821})) ∨ (((Dis ∨ Con) ∧ {a: 1821}) ∧ {b: 1821}) ≤ ¬{a: ⊤}
+//│                                                   Sym ∨ (Not ∧ {a: 1821}) ≤ ¬{a: ⊤}
+//│                                                     Sym ≤ ¬{a: ⊤}
+//│                                           Con ≤ ¬{a: ⊤}
+//│                                       (∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X) ∧ Con ≤ ¬{b: ⊤}
+//│                                         ∀X. {X ≥ (Sym ∨ (Not ∧ {a: X})) ∨ (((Dis ∨ Con) ∧ {a: X}) ∧ {b: X})} ⟹ X ≤ ¬{b: ⊤}
+//│                                           {1822 ≥ (Sym ∨ (Not ∧ {a: 1822})) ∨ (((Dis ∨ Con) ∧ {a: 1822}) ∧ {b: 1822})} ⟹ 1822 ≤ ¬{b: ⊤}
+//│                                             1822 ≤ ¬{b: ⊤}
+//│                                               (Sym ∨ (Not ∧ {a: 1822})) ∨ (((Dis ∨ Con) ∧ {a: 1822}) ∧ {b: 1822}) ≤ ¬{b: ⊤}
+//│                                                 Sym ∨ (Not ∧ {a: 1822}) ≤ ¬{b: ⊤}
+//│                                                   Sym ≤ ¬{b: ⊤}
+//│                                         Con ≤ ¬{b: ⊤}
+
+:fixme // FIXME: splitHelper has no inferred type.
+/** Split a conjunction into its clauses. */
+fun split(p) = splitHelper(p, LNil())
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'splitHelper' has no type.
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Test whether a clause contains both a symbol and its negation. */
+fun tautclause(c_a) = if c_a is [c, a] then
+  /** Collect the positive symbols that also occur in the negative list. */
+  let lscomp = fix[
+    ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X) ->
+      ([Y restricts (LNil | (LCons & {head: Str} & {tail: Y}))] -> Y)
+  ](lscomp => ls => if ls is
+    LNil() then LNil()
+    LCons(h, t) then if inList(h, a) then LCons(h, lscomp(t)) else lscomp(t))
+  if listEq(lscomp(c), LNil()) then false else true
+//│ @ctml-search calls=4242 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) ≤ (∀α, β, γ, δ, ε, ζ, η. {γ ≥ β, δ ≥ ({γ ≤ LNil} ⟹ LNil) ∧ ({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, α ≤ ζ → (η ∧ δ), γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ (LCons ∧ {head: ε}) ∧ {tail: η}), β ≤ ¬({δ ≥ LNil} ⟹ ¬LNil) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, α ≤ ζ → (η ∧ δ), δ ≥ (LCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LCons)), γ ≤ ¬({δ ≥ LNil} ⟹ ¬LNil) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, α ≤ ζ → (η ∧ δ), δ ≥ (LCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LCons)), θ ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ (∀X. ¬({α ≤ ζ → (η ∧ δ), γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons, δ ≥ (LCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬({X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X))), α ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons, δ ≥ (LCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(ζ → (η ∧ δ)))} ⟹ α → β → δ) → ι.
+//│ Typing error tree:
+//│   (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) ≤ (∀α, β, γ, δ, ε, ζ, η. {γ ≥ β, δ ≥ ({γ ≤ LNil} ⟹ LNil) ∧ ({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, α ≤ ζ → (η ∧ δ), γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ (LCons ∧ {head: ε}) ∧ {tail: η}), β ≤ ¬({δ ≥ LNil} ⟹ ¬LNil) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, α ≤ ζ → (η ∧ δ), δ ≥ (LCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LCons)), γ ≤ ¬({δ ≥ LNil} ⟹ ¬LNil) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, α ≤ ζ → (η ∧ δ), δ ≥ (LCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LCons)), θ ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ (∀X. ¬({α ≤ ζ → (η ∧ δ), γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons, δ ≥ (LCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬({X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X))), α ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons, δ ≥ (LCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(ζ → (η ∧ δ)))} ⟹ α → β → δ) → ι
+//│     ∀α, β, γ, δ, ε, ζ, η. {γ ≥ β, δ ≥ ({γ ≤ LNil} ⟹ LNil) ∧ ({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, α ≤ ζ → (η ∧ δ), γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons} ⟹ (LCons ∧ {head: ε}) ∧ {tail: η}), β ≤ ¬({δ ≥ LNil} ⟹ ¬LNil) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, α ≤ ζ → (η ∧ δ), δ ≥ (LCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LCons)), γ ≤ ¬({δ ≥ LNil} ⟹ ¬LNil) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, α ≤ ζ → (η ∧ δ), δ ≥ (LCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(({head: ε} ∧ {tail: ζ}) ∧ LCons)), θ ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ (∀X. ¬({α ≤ ζ → (η ∧ δ), γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons, δ ≥ (LCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬({X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X))), α ≤ ¬({γ ≤ LNil, δ ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, γ ≤ ({head: ε} ∧ {tail: ζ}) ∧ LCons, δ ≥ (LCons ∧ {head: ε}) ∧ {tail: η}} ⟹ ¬(ζ → (η ∧ δ)))} ⟹ α → β → δ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)
+//│       {ν ≥ λ, μ ≥ ({ν ≤ LNil} ⟹ LNil) ∧ ({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, κ ≤ ξ → (ο ∧ μ), ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons} ⟹ (LCons ∧ {head: π}) ∧ {tail: ο}), λ ≤ ¬({μ ≥ LNil} ⟹ ¬LNil) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, κ ≤ ξ → (ο ∧ μ), μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(({head: π} ∧ {tail: ξ}) ∧ LCons)), ν ≤ ¬({μ ≥ LNil} ⟹ ¬LNil) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, κ ≤ ξ → (ο ∧ μ), μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(({head: π} ∧ {tail: ξ}) ∧ LCons)), θ ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥) ∨ (∀X. ¬({κ ≤ ξ → (ο ∧ μ), ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬({X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X))), κ ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(ξ → (ο ∧ μ)))} ⟹ κ → λ → μ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)
+//│         {μ ≥ ({ν ≤ LNil} ⟹ LNil) ∧ ({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, κ ≤ ξ → (ο ∧ μ), ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons} ⟹ (LCons ∧ {head: π}) ∧ {tail: ο}), λ ≤ ¬({μ ≥ LNil} ⟹ ¬LNil) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, κ ≤ ξ → (ο ∧ μ), μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(({head: π} ∧ {tail: ξ}) ∧ LCons)), ν ≤ ¬({μ ≥ LNil} ⟹ ¬LNil) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, κ ≤ ξ → (ο ∧ μ), μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(({head: π} ∧ {tail: ξ}) ∧ LCons)), θ ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥) ∨ (∀X. ¬({κ ≤ ξ → (ο ∧ μ), ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬({X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X))), κ ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(ξ → (ο ∧ μ)))} ⟹ κ → λ → μ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)
+//│           {λ ≤ ¬({μ ≥ LNil} ⟹ ¬LNil) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, κ ≤ ξ → (ο ∧ μ), μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(({head: π} ∧ {tail: ξ}) ∧ LCons)), ν ≤ ¬({μ ≥ LNil} ⟹ ¬LNil) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, κ ≤ ξ → (ο ∧ μ), μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(({head: π} ∧ {tail: ξ}) ∧ LCons)), θ ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥) ∨ (∀X. ¬({κ ≤ ξ → (ο ∧ μ), ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬({X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X))), κ ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(ξ → (ο ∧ μ)))} ⟹ κ → λ → μ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)
+//│             {ν ≤ ¬({μ ≥ LNil} ⟹ ¬LNil) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, κ ≤ ξ → (ο ∧ μ), μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(({head: π} ∧ {tail: ξ}) ∧ LCons)), θ ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥) ∨ (∀X. ¬({κ ≤ ξ → (ο ∧ μ), ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬({X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X))), κ ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(ξ → (ο ∧ μ)))} ⟹ κ → λ → μ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)
+//│               {θ ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥) ∨ (∀X. ¬({κ ≤ ξ → (ο ∧ μ), ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬({X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X))), κ ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(ξ → (ο ∧ μ)))} ⟹ κ → λ → μ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)
+//│                 {κ ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(ξ → (ο ∧ μ)))} ⟹ κ → λ → μ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y)
+//│                   κ ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(ξ → (ο ∧ μ)))
+//│                     (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥) ∨ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(ξ → (ο ∧ μ)))
+//│                       (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({ν ≤ LNil, μ ≥ LNil} ⟹ ⊥)
+//│                         ν ≤ LNil
+//│                           λ ≤ LNil
+//│                             ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                               {ρ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ρ})} ⟹ ρ ≤ LNil
+//│                                 ρ ≤ LNil
+//│                                   LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ρ}) ≤ LNil
+//│                                     (LCons ∧ {head: Str}) ∧ {tail: ρ} ≤ LNil
+//│                                       LCons ∧ {head: Str} ≤ LNil
+//│                                         LCons ≤ LNil
+//│                                         {head: Str} ≤ LNil
+//│                                           Str ≤ ⊥
+//│                                       {tail: ρ} ≤ LNil
+//│                                         ρ ≤ ⊥
+//│                                           LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ρ}) ≤ ⊥
+//│                                             LNil ≤ ⊥
+//│                       (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({θ ≤ ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X, ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(ξ → (ο ∧ μ)))
+//│                         (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → (∀Y. {Y ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: Y})} ⟹ Y) ≤ ¬({ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons, μ ≥ (LCons ∧ {head: π}) ∧ {tail: ο}} ⟹ ¬(ξ → (ο ∧ μ)))
+//│                           ν ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons
+//│                             λ ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons
+//│                               ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ({head: π} ∧ {tail: ξ}) ∧ LCons
+//│                                 ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ {head: π} ∧ {tail: ξ}
+//│                                   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ {head: π}
+//│                                     {σ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: σ})} ⟹ σ ≤ {head: π}
+//│                                       σ ≤ {head: π}
+//│                                         LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: σ}) ≤ {head: π}
+//│                                           LNil ≤ {head: π}
+
+:fixme // FIXME: insert has no inferred type.
+/** Discard a tautology or insert the clause in source order. */
+fun uniclHelper(p, x) =
+  let cp = clause(p)
+  if tautclause(cp) then x else insert(clauseKey, cp, x)
+//│ @ctml-search calls=18 cuts=0
+//│ ═══[TYPE ERROR] Variable 'insert' has no type.
+
+:fixme // FIXME: uniclHelper has no inferred type.
+/** Collect non-tautological clauses without duplicate keys. */
+fun unicl(a) = foldr(uniclHelper, LNil(), a)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'uniclHelper' has no type.
+
+:fixme // FIXME: interleave has no inferred type.
+/** Format both sides of a clause with spaces and a trailing newline. */
+fun disp(l_r) = if l_r is [l, r] then
+  append(interleave(l, spaces(listLen(l))),
+    append(nofibStringToList("<="),
+      append(interleave(spaces(listLen(r)), r), nofibStringToList("\n"))))
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'interleave' has no type.
+
+:fixme // FIXME: disp has no inferred type.
+/** Parse, normalize, extract, and display the source clauses. */
+fun clauses(t) = concat(map(disp, unicl(split(disin(negin(elim(parse(t))))))))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'disp' has no type.
+
+:fixme // FIXME: clauses has no inferred type.
+/** Repeat the source test formula and concatenate the rendered clauses. */
+fun testClausify_nofib(n) =
+  let xs = replicate(n, nofibStringToList("a = a = a"))
+  concat(map(clauses, xs))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'clauses' has no type.
+
+:fixme // FIXME: testClausify_nofib has no inferred type.
+/** Join the character output for ten copies of the test formula. */
+fun main() = nofibListToString(testClausify_nofib(10))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testClausify_nofib' has no type.

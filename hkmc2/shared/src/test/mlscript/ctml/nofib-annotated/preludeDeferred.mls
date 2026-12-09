@@ -1,0 +1,748 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 108 member(s)
+
+// Check the shared helper bodies with supplied fixed-point types.
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Source map preserves list order and applies f once per element. */
+val map = fix[
+  [A, B] -> (A -> B) -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: B} & {tail: Y}))] -> Y)
+](map => (f, xs) => if xs is
+  LCons(x, tail) then LCons(f(x), map(f, tail))
+  LNil() then LNil())
+//│ @ctml-search calls=3647 cuts=2
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Source take returns empty for nonpositive counts and preserves shorter lists. */
+val take = fix[
+  [A] -> Int -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y)
+](take => (n, ls) => if ls is
+  LNil() then LNil()
+  LCons(h, t) then
+    if n <= 0 then LNil() else LCons(h, take(n - 1, t)))
+//│ @ctml-search calls=4118 cuts=9
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Source filter preserves the order of elements satisfying the predicate. */
+val filter = fix[
+  [A] -> (A -> Bool) -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y)
+](filter => (f, ls) => if ls is
+  LNil() then LNil()
+  LCons(h, t) then
+    if f(h) then LCons(h, filter(f, t)) else filter(f, t))
+//│ @ctml-search calls=5498 cuts=1
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Test membership using source strict equality. */
+val inList = fix[
+  Top -> ([X restricts (LNil | (LCons & {head: Top} & {tail: X}))] -> X) -> Bool
+](inList => (x, ls) => if ls is
+  LCons(h, t) and
+    x === h then true
+    else inList(x, t)
+  LNil() then false)
+//│ @ctml-search calls=1936 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ((⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool) → ⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool) → ⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool ≤ (∀α, β, γ, δ, ε. {γ ≤ ¬({α ≤ β → ε → δ} ⟹ ¬(({tail: ε} ∧ LCons) ∧ {head: ⊤})) ∨ LNil, α ≤ ¬({γ ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(β → ε → δ)) ∨ ¬({γ ≤ LNil} ⟹ ⊥), δ ≥ ({α ≤ β → ε → δ, γ ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ Bool) ∧ ({γ ≤ LNil} ⟹ Bool)} ⟹ α → β → γ → δ) → ζ.
+//│ Typing error tree:
+//│   ((⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool) → ⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool) → ⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool ≤ (∀α, β, γ, δ, ε. {γ ≤ ¬({α ≤ β → ε → δ} ⟹ ¬(({tail: ε} ∧ LCons) ∧ {head: ⊤})) ∨ LNil, α ≤ ¬({γ ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(β → ε → δ)) ∨ ¬({γ ≤ LNil} ⟹ ⊥), δ ≥ ({α ≤ β → ε → δ, γ ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ Bool) ∧ ({γ ≤ LNil} ⟹ Bool)} ⟹ α → β → γ → δ) → ζ
+//│     ∀α, β, γ, δ, ε. {γ ≤ ¬({α ≤ β → ε → δ} ⟹ ¬(({tail: ε} ∧ LCons) ∧ {head: ⊤})) ∨ LNil, α ≤ ¬({γ ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(β → ε → δ)) ∨ ¬({γ ≤ LNil} ⟹ ⊥), δ ≥ ({α ≤ β → ε → δ, γ ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ Bool) ∧ ({γ ≤ LNil} ⟹ Bool)} ⟹ α → β → γ → δ ≤ (⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool) → ⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool
+//│       {ι ≤ ¬({η ≤ θ → λ → κ} ⟹ ¬(({tail: λ} ∧ LCons) ∧ {head: ⊤})) ∨ LNil, η ≤ ¬({ι ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(θ → λ → κ)) ∨ ¬({ι ≤ LNil} ⟹ ⊥), κ ≥ ({η ≤ θ → λ → κ, ι ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ Bool) ∧ ({ι ≤ LNil} ⟹ Bool)} ⟹ η → θ → ι → κ ≤ (⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool) → ⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool
+//│         {η ≤ ¬({ι ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(θ → λ → κ)) ∨ ¬({ι ≤ LNil} ⟹ ⊥), κ ≥ ({η ≤ θ → λ → κ, ι ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ Bool) ∧ ({ι ≤ LNil} ⟹ Bool)} ⟹ η → θ → ι → κ ≤ (⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool) → ⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool
+//│           {κ ≥ ({η ≤ θ → λ → κ, ι ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ Bool) ∧ ({ι ≤ LNil} ⟹ Bool)} ⟹ η → θ → ι → κ ≤ (⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool) → ⊤ → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Bool
+//│             ({η ≤ θ → λ → κ, ι ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ Bool) ∧ ({ι ≤ LNil} ⟹ Bool) ≤ κ
+//│               ({η ≤ θ → λ → κ, ι ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ Bool) ∧ ({ι ≤ LNil} ⟹ Bool) ≤ Bool
+//│                 ({ι ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ Bool) ∧ ({ι ≤ LNil} ⟹ Bool) ≤ Bool
+//│                   ι ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}
+//│                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}
+//│                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X ≤ {tail: λ} ∧ LCons
+//│                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X ≤ {tail: λ}
+//│                           {μ ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: μ})} ⟹ μ ≤ {tail: λ}
+//│                             μ ≤ {tail: λ}
+//│                               LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: μ}) ≤ {tail: λ}
+//│                                 LNil ≤ {tail: λ}
+//│                   {ι ≤ LNil} ⟹ Bool ≤ Bool
+//│                     ι ≤ LNil
+//│                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                         {ν ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: ν})} ⟹ ν ≤ LNil
+//│                           ν ≤ LNil
+//│                             LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: ν}) ≤ LNil
+//│                               (LCons ∧ {head: ⊤}) ∧ {tail: ν} ≤ LNil
+//│                                 LCons ∧ {head: ⊤} ≤ LNil
+//│                                   LCons ≤ LNil
+//│                                   {head: ⊤} ≤ LNil
+//│                                     ⊤ ≤ ⊥
+//│                                 {tail: ν} ≤ LNil
+//│                                   ν ≤ ⊥
+//│                                     LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: ν}) ≤ ⊥
+//│                                       LNil ≤ ⊥
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Append the second list to the first. */
+val append = fix[
+  [A] -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y) ->
+      ([Z restricts (LNil | (LCons & {head: A} & {tail: Z}))] -> Z)
+](append => (xs, ys) => if xs is
+  LNil() then ys
+  LCons(x, xs) then LCons(x, append(xs, ys)))
+//│ @ctml-search calls=4881 cuts=13
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Skip up to n elements, returning the original list for nonpositive counts. */
+val leave = fix[
+  [A] -> Int -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y)
+](leave => (n, ls) => if ls is
+  LNil() then LNil()
+  LCons(h, t) and
+    n <= 0 then ls
+    else leave(n - 1, t))
+//│ @ctml-search calls=4253 cuts=5
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Reverse a list with the source accumulator traversal. */
+fun reverse(ls) =
+  /** Move each remaining element onto the front of the accumulator. */
+  let loop = fix[
+    [A] -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+      ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y) ->
+        ([Z restricts (LNil | (LCons & {head: A} & {tail: Z}))] -> Z)
+  ](loop => (acc, rest) => if rest is
+    LCons(x, xs) then loop(LCons(x, acc), xs)
+    else acc)
+  loop(LNil(), ls)
+//│ @ctml-search calls=4521 cuts=1
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Count list elements using the source accumulator traversal. */
+fun listLen(ls) =
+  /** Count the remaining elements starting from the supplied offset. */
+  let loop = fix[
+    ([X restricts (LNil | (LCons & {head: Top} & {tail: X}))] -> X) -> Int -> Int
+  ](loop => (rest, n) => if rest is
+    LNil() then n
+    LCons(h, t) then loop(t, n + 1))
+  loop(ls, 0)
+//│ @ctml-search calls=3291 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int ≤ (∀α, β, γ, δ, ε. {γ ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ ε → Int → δ, β ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬Int), α ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({γ ≤ Int, β ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(ε → Int → δ)), β ≤ ¬({δ ≥ γ} ⟹ ¬LNil) ∨ ¬({α ≤ ε → Int → δ, γ ≤ Int} ⟹ ¬(({tail: ε} ∧ LCons) ∧ {head: ⊤})), δ ≥ ({β ≤ LNil} ⟹ γ) ∧ ({α ≤ ε → Int → δ, γ ≤ Int, β ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ ⊥)} ⟹ α → β → γ → δ) → ζ.
+//│ Typing error tree:
+//│   (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int ≤ (∀α, β, γ, δ, ε. {γ ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ ε → Int → δ, β ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬Int), α ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({γ ≤ Int, β ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(ε → Int → δ)), β ≤ ¬({δ ≥ γ} ⟹ ¬LNil) ∨ ¬({α ≤ ε → Int → δ, γ ≤ Int} ⟹ ¬(({tail: ε} ∧ LCons) ∧ {head: ⊤})), δ ≥ ({β ≤ LNil} ⟹ γ) ∧ ({α ≤ ε → Int → δ, γ ≤ Int, β ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ ⊥)} ⟹ α → β → γ → δ) → ζ
+//│     ∀α, β, γ, δ, ε. {γ ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ ε → Int → δ, β ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬Int), α ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({γ ≤ Int, β ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(ε → Int → δ)), β ≤ ¬({δ ≥ γ} ⟹ ¬LNil) ∨ ¬({α ≤ ε → Int → δ, γ ≤ Int} ⟹ ¬(({tail: ε} ∧ LCons) ∧ {head: ⊤})), δ ≥ ({β ≤ LNil} ⟹ γ) ∧ ({α ≤ ε → Int → δ, γ ≤ Int, β ≤ ({tail: ε} ∧ LCons) ∧ {head: ⊤}} ⟹ ⊥)} ⟹ α → β → γ → δ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│       {ι ≤ ¬({θ ≤ LNil, κ ≥ ι} ⟹ ⊥) ∨ ¬({η ≤ λ → Int → κ, θ ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬Int), η ≤ ¬({θ ≤ LNil, κ ≥ ι} ⟹ ⊥) ∨ ¬({ι ≤ Int, θ ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(λ → Int → κ)), θ ≤ ¬({κ ≥ ι} ⟹ ¬LNil) ∨ ¬({η ≤ λ → Int → κ, ι ≤ Int} ⟹ ¬(({tail: λ} ∧ LCons) ∧ {head: ⊤})), κ ≥ ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ⊥)} ⟹ η → θ → ι → κ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│         {η ≤ ¬({θ ≤ LNil, κ ≥ ι} ⟹ ⊥) ∨ ¬({ι ≤ Int, θ ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ¬(λ → Int → κ)), θ ≤ ¬({κ ≥ ι} ⟹ ¬LNil) ∨ ¬({η ≤ λ → Int → κ, ι ≤ Int} ⟹ ¬(({tail: λ} ∧ LCons) ∧ {head: ⊤})), κ ≥ ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ⊥)} ⟹ η → θ → ι → κ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│           {θ ≤ ¬({κ ≥ ι} ⟹ ¬LNil) ∨ ¬({η ≤ λ → Int → κ, ι ≤ Int} ⟹ ¬(({tail: λ} ∧ LCons) ∧ {head: ⊤})), κ ≥ ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ⊥)} ⟹ η → θ → ι → κ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│             {κ ≥ ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ⊥)} ⟹ η → θ → ι → κ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│               ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ⊥) ≤ κ
+//│                 ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ⊥) ≤ Int
+//│                   θ ≤ LNil
+//│                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                       {μ ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: μ})} ⟹ μ ≤ LNil
+//│                         μ ≤ LNil
+//│                           LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: μ}) ≤ LNil
+//│                             (LCons ∧ {head: ⊤}) ∧ {tail: μ} ≤ LNil
+//│                               LCons ∧ {head: ⊤} ≤ LNil
+//│                                 LCons ≤ LNil
+//│                                 {head: ⊤} ≤ LNil
+//│                                   ⊤ ≤ ⊥
+//│                               {tail: μ} ≤ LNil
+//│                                 μ ≤ ⊥
+//│                                   LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: μ}) ≤ ⊥
+//│                                     LNil ≤ ⊥
+//│                   {η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ⊥ ≤ Int
+//│                     {ι ≤ Int, θ ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ⊥ ≤ Int
+//│                       {θ ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}} ⟹ ⊥ ≤ Int
+//│                         θ ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}
+//│                           ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X ≤ ({tail: λ} ∧ LCons) ∧ {head: ⊤}
+//│                             ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X ≤ {tail: λ} ∧ LCons
+//│                               ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: X})} ⟹ X ≤ {tail: λ}
+//│                                 {ν ≥ LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: ν})} ⟹ ν ≤ {tail: λ}
+//│                                   ν ≤ {tail: λ}
+//│                                     LNil ∨ ((LCons ∧ {head: ⊤}) ∧ {tail: ν}) ≤ {tail: λ}
+//│                                       LNil ≤ {tail: λ}
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Pair successive elements of two lists, stopping when either ends. */
+val zip = fix[
+  [A, B] -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: B} & {tail: Y}))] -> Y) ->
+      ([Z restricts (LNil | (LCons & {head: [A, B]} & {tail: Z}))] -> Z)
+](zip => (xs, ys) => if xs is
+  LCons(x, xs_) and ys is LCons(y, ys_) then LCons([x, y], zip(xs_, ys_))
+  else LNil())
+//│ @ctml-search calls=20001 cuts=69
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Delay the search for the next node satisfying the predicate. */
+val filterLz = fix[
+  [A] -> (A -> Bool) ->
+    ([X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: X}))})] -> X) ->
+      (
+        [Y restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: Y}))})] ->
+          Y
+      )
+](filterLz => (p, ls) => delay(() =>
+  if force(ls) is
+    LzNil() then LzNil()
+    LzCons(h, t) and
+      p(h) then LzCons(h, filterLz(p, t))
+      else force(filterLz(p, t))
+))
+//│ @ctml-search calls=11773 cuts=1
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: filterLz has no inferred type in this worksheet.
+/** Keep the first occurrence of each element under the supplied equality. */
+val nubByLz = fix[
+  [A] -> (A -> A -> Bool) ->
+    ([X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: X}))})] -> X) ->
+      (
+        [Y restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: Y}))})] ->
+          Y
+      )
+](nubByLz => (eq, ls) => delay(() =>
+  if force(ls) is
+    LzNil() then LzNil()
+    LzCons(h, t) then LzCons(h, nubByLz(eq, filterLz(y => if eq(h, y) then false else true, t)))
+))
+//│ @ctml-search calls=35 cuts=0
+//│ ═══[TYPE ERROR] Variable 'filterLz' has no type.
+
+:fixme // FIXME: nubByLz has no inferred type.
+/** Keep the first occurrence of each element under source equality. */
+fun nubLz(ls) = nubByLz((x, y) => x == y, ls)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'nubByLz' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Take up to n elements without forcing another node when the count is exhausted. */
+val takeLz = fix[
+  [A] -> Int ->
+    ([X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: X}))})] -> X) ->
+      ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y)
+](takeLz => (n, ls) => if
+  0 < n and force(ls) is
+    LzNil() then LNil()
+    LzCons(h, t) then LCons(h, takeLz(n - 1, t))
+  else LNil())
+//│ @ctml-search calls=20001 cuts=71
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Compare lists element by element using source equality. */
+val listEq = fix[
+  ([X restricts (LNil | (LCons & {head: Top} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: Top} & {tail: Y}))] -> Y) -> Bool
+](listEq => (xs, ys) => if
+  xs is LNil() and ys is LNil() then true
+  xs is LCons(hx, tx) and ys is LCons(hy, ty) and hx == hy then listEq(tx, ty)
+  else false)
+//│ @ctml-search calls=20001 cuts=57
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Skip the longest prefix satisfying the predicate. */
+val leaveWhile = fix[
+  [A] -> (A -> Bool) -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y)
+](leaveWhile => (f, ls) => if ls is
+  LNil() then LNil()
+  LCons(h, t) and
+    f(h) then leaveWhile(f, t)
+    else LCons(h, t))
+//│ @ctml-search calls=4778 cuts=1
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Fold the integer maximum from the first element; this is partial on empty lists. */
+fun maximumInt(ls) =
+  /** Fold the remaining elements from left to right. */
+  let loop = fix[
+    Int -> ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) -> Int
+  ](loop => (acc, rest) => if rest is
+    LNil() then acc
+    LCons(h, t) then loop(if h < acc then acc else h, t))
+  if ls is LCons(h, t) then loop(h, t)
+//│ @ctml-search calls=6462 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ((Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int) → Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int) → Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int ≤ (∀α, β, γ, δ, ε, ζ. {β ≤ ¬({γ ≤ LNil, δ ≥ β} ⟹ ⊥) ∨ ¬({α ≤ ζ → ε → δ, γ ≤ ({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons, ζ ≥ β} ⟹ ¬Int), α ≤ ¬({γ ≤ LNil, δ ≥ β} ⟹ ⊥) ∨ ¬({β ≤ Int, γ ≤ ({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons, ζ ≥ β} ⟹ ¬(ζ → ε → δ)), γ ≤ ¬({δ ≥ β} ⟹ ¬LNil) ∨ ¬({α ≤ ζ → ε → δ, β ≤ Int, ζ ≥ β} ⟹ ¬(({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons)), ζ ≥ ({γ ≤ LNil, δ ≥ β} ⟹ ⊥) ∧ ({α ≤ ζ → ε → δ, β ≤ Int, γ ≤ ({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons} ⟹ β), δ ≥ ({γ ≤ LNil} ⟹ β) ∧ ({α ≤ ζ → ε → δ, β ≤ Int, γ ≤ ({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons, ζ ≥ β} ⟹ ⊥)} ⟹ α → β → γ → δ) → η.
+//│ Typing error tree:
+//│   ((Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int) → Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int) → Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int ≤ (∀α, β, γ, δ, ε, ζ. {β ≤ ¬({γ ≤ LNil, δ ≥ β} ⟹ ⊥) ∨ ¬({α ≤ ζ → ε → δ, γ ≤ ({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons, ζ ≥ β} ⟹ ¬Int), α ≤ ¬({γ ≤ LNil, δ ≥ β} ⟹ ⊥) ∨ ¬({β ≤ Int, γ ≤ ({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons, ζ ≥ β} ⟹ ¬(ζ → ε → δ)), γ ≤ ¬({δ ≥ β} ⟹ ¬LNil) ∨ ¬({α ≤ ζ → ε → δ, β ≤ Int, ζ ≥ β} ⟹ ¬(({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons)), ζ ≥ ({γ ≤ LNil, δ ≥ β} ⟹ ⊥) ∧ ({α ≤ ζ → ε → δ, β ≤ Int, γ ≤ ({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons} ⟹ β), δ ≥ ({γ ≤ LNil} ⟹ β) ∧ ({α ≤ ζ → ε → δ, β ≤ Int, γ ≤ ({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons, ζ ≥ β} ⟹ ⊥)} ⟹ α → β → γ → δ) → η
+//│     ∀α, β, γ, δ, ε, ζ. {β ≤ ¬({γ ≤ LNil, δ ≥ β} ⟹ ⊥) ∨ ¬({α ≤ ζ → ε → δ, γ ≤ ({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons, ζ ≥ β} ⟹ ¬Int), α ≤ ¬({γ ≤ LNil, δ ≥ β} ⟹ ⊥) ∨ ¬({β ≤ Int, γ ≤ ({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons, ζ ≥ β} ⟹ ¬(ζ → ε → δ)), γ ≤ ¬({δ ≥ β} ⟹ ¬LNil) ∨ ¬({α ≤ ζ → ε → δ, β ≤ Int, ζ ≥ β} ⟹ ¬(({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons)), ζ ≥ ({γ ≤ LNil, δ ≥ β} ⟹ ⊥) ∧ ({α ≤ ζ → ε → δ, β ≤ Int, γ ≤ ({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons} ⟹ β), δ ≥ ({γ ≤ LNil} ⟹ β) ∧ ({α ≤ ζ → ε → δ, β ≤ Int, γ ≤ ({head: ζ ∧ Int} ∧ {tail: ε}) ∧ LCons, ζ ≥ β} ⟹ ⊥)} ⟹ α → β → γ → δ ≤ (Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int) → Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int
+//│       {ι ≤ ¬({κ ≤ LNil, λ ≥ ι} ⟹ ⊥) ∨ ¬({θ ≤ μ → ν → λ, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons, μ ≥ ι} ⟹ ¬Int), θ ≤ ¬({κ ≤ LNil, λ ≥ ι} ⟹ ⊥) ∨ ¬({ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons, μ ≥ ι} ⟹ ¬(μ → ν → λ)), κ ≤ ¬({λ ≥ ι} ⟹ ¬LNil) ∨ ¬({θ ≤ μ → ν → λ, ι ≤ Int, μ ≥ ι} ⟹ ¬(({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons)), μ ≥ ({κ ≤ LNil, λ ≥ ι} ⟹ ⊥) ∧ ({θ ≤ μ → ν → λ, ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons} ⟹ ι), λ ≥ ({κ ≤ LNil} ⟹ ι) ∧ ({θ ≤ μ → ν → λ, ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons, μ ≥ ι} ⟹ ⊥)} ⟹ θ → ι → κ → λ ≤ (Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int) → Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int
+//│         {θ ≤ ¬({κ ≤ LNil, λ ≥ ι} ⟹ ⊥) ∨ ¬({ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons, μ ≥ ι} ⟹ ¬(μ → ν → λ)), κ ≤ ¬({λ ≥ ι} ⟹ ¬LNil) ∨ ¬({θ ≤ μ → ν → λ, ι ≤ Int, μ ≥ ι} ⟹ ¬(({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons)), μ ≥ ({κ ≤ LNil, λ ≥ ι} ⟹ ⊥) ∧ ({θ ≤ μ → ν → λ, ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons} ⟹ ι), λ ≥ ({κ ≤ LNil} ⟹ ι) ∧ ({θ ≤ μ → ν → λ, ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons, μ ≥ ι} ⟹ ⊥)} ⟹ θ → ι → κ → λ ≤ (Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int) → Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int
+//│           {κ ≤ ¬({λ ≥ ι} ⟹ ¬LNil) ∨ ¬({θ ≤ μ → ν → λ, ι ≤ Int, μ ≥ ι} ⟹ ¬(({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons)), μ ≥ ({κ ≤ LNil, λ ≥ ι} ⟹ ⊥) ∧ ({θ ≤ μ → ν → λ, ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons} ⟹ ι), λ ≥ ({κ ≤ LNil} ⟹ ι) ∧ ({θ ≤ μ → ν → λ, ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons, μ ≥ ι} ⟹ ⊥)} ⟹ θ → ι → κ → λ ≤ (Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int) → Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int
+//│             {μ ≥ ({κ ≤ LNil, λ ≥ ι} ⟹ ⊥) ∧ ({θ ≤ μ → ν → λ, ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons} ⟹ ι), λ ≥ ({κ ≤ LNil} ⟹ ι) ∧ ({θ ≤ μ → ν → λ, ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons, μ ≥ ι} ⟹ ⊥)} ⟹ θ → ι → κ → λ ≤ (Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int) → Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int
+//│               {λ ≥ ({κ ≤ LNil} ⟹ ι) ∧ ({θ ≤ μ → ν → λ, ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons, μ ≥ ι} ⟹ ⊥)} ⟹ θ → ι → κ → λ ≤ (Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int) → Int → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int
+//│                 ({κ ≤ LNil} ⟹ ι) ∧ ({θ ≤ μ → ν → λ, ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons, μ ≥ ι} ⟹ ⊥) ≤ λ
+//│                   ({κ ≤ LNil} ⟹ ι) ∧ ({θ ≤ μ → ν → λ, ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons, μ ≥ ι} ⟹ ⊥) ≤ Int
+//│                     κ ≤ LNil
+//│                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                         {ξ ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ξ})} ⟹ ξ ≤ LNil
+//│                           ξ ≤ LNil
+//│                             LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ξ}) ≤ LNil
+//│                               (LCons ∧ {head: Int}) ∧ {tail: ξ} ≤ LNil
+//│                                 LCons ∧ {head: Int} ≤ LNil
+//│                                   LCons ≤ LNil
+//│                                   {head: Int} ≤ LNil
+//│                                     Int ≤ ⊥
+//│                                 {tail: ξ} ≤ LNil
+//│                                   ξ ≤ ⊥
+//│                                     LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ξ}) ≤ ⊥
+//│                                       LNil ≤ ⊥
+//│                     {θ ≤ μ → ν → λ, ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons, μ ≥ ι} ⟹ ⊥ ≤ Int
+//│                       {ι ≤ Int, κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons, μ ≥ ι} ⟹ ⊥ ≤ Int
+//│                         {κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons, μ ≥ ι} ⟹ ⊥ ≤ Int
+//│                           κ ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons
+//│                             ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ ({head: μ ∧ Int} ∧ {tail: ν}) ∧ LCons
+//│                               ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ {head: μ ∧ Int} ∧ {tail: ν}
+//│                                 ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ {head: μ ∧ Int}
+//│                                   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ {head: μ}
+//│                                     {ο ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ο})} ⟹ ο ≤ {head: μ}
+//│                                       ο ≤ {head: μ}
+//│                                         LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ο}) ≤ {head: μ}
+//│                                           LNil ≤ {head: μ}
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Compare lists element by element using the supplied equality. */
+val listEqBy = fix[
+  [A, B] -> (A -> B -> Bool) ->
+    ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+      ([Y restricts (LNil | (LCons & {head: B} & {tail: Y}))] -> Y) -> Bool
+](listEqBy => (eq, xs, ys) => if
+  xs is LNil() and ys is LNil() then true
+  xs is LCons(x, xt) and ys is LCons(y, yt) then
+    if eq(x, y) then listEqBy(eq, xt, yt) else false
+  else false)
+//│ @ctml-search calls=20001 cuts=154
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Fold the list from left to right. */
+val foldl = fix[
+  [A, B] -> (B -> A -> B) -> B ->
+    ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) -> B
+](foldl => (f, a, xs) => if xs is
+  LNil() then a
+  LCons(h, t) then foldl(f, f(a, h), t))
+//│ @ctml-search calls=4778 cuts=2
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Fold a strict list from the right. */
+val foldr = fix[
+  [A, B] -> (A -> B -> B) -> B ->
+    ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) -> B
+](foldr => (f, z, ls) => if ls is
+  LNil() then z
+  LCons(h, t) then f(h, foldr(f, z, t)))
+//│ @ctml-search calls=4769 cuts=2
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Apply f to the elements of a lazy list as each result node is forced. */
+val mapLz = fix[
+  [A, B] -> (A -> B) ->
+    ([X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: X}))})] -> X) ->
+      (
+        [Y restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: B} & {tail: Y}))})] ->
+          Y
+      )
+](mapLz => (f, ls) => delay(() =>
+  if force(ls) is
+    LzNil() then LzNil()
+    LzCons(h, t) then LzCons(f(h), mapLz(f, t))
+))
+//│ @ctml-search calls=4770 cuts=2
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Zip a lazy list and a strict list in force order, stopping at the shorter input. */
+val zipLzNl = fix[
+  [A, B] ->
+    ([X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: X}))})] -> X) ->
+      ([Y restricts (LNil | (LCons & {head: B} & {tail: Y}))] -> Y) ->
+        ([Z restricts (LNil | (LCons & {head: [A, B]} & {tail: Z}))] -> Z)
+](zipLzNl => (xs, ys) => if
+  force(xs) is LzCons(x, xt) and ys is LCons(y, yt) then
+    LCons([x, y], zipLzNl(xt, yt))
+  else LNil())
+//│ @ctml-search calls=20001 cuts=69
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Append a lazy suffix to a strict prefix, delaying the prefix nodes. */
+val appendNlLz = fix[
+  [A] -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    ([Y restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: Y}))})] -> Y) ->
+      (
+        [Z restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: Z}))})] ->
+          Z
+      )
+](appendNlLz => (xs, ys) => if xs is
+  LNil() then ys
+  LCons(h, t) then delay(() => LzCons(h, appendNlLz(t, ys))))
+//│ @ctml-search calls=3750 cuts=15
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Zip three lists into nested pairs, stopping at the shortest list. */
+val zip3 = fix[
+  [A, B, C] -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: B} & {tail: Y}))] -> Y) ->
+      ([Z restricts (LNil | (LCons & {head: C} & {tail: Z}))] -> Z) ->
+        ([R restricts (LNil | (LCons & {head: [A, [B, C]]} & {tail: R}))] -> R)
+](zip3 => (xs, ys, zs) => if
+  xs is LCons(hx, tx) and ys is LCons(hy, ty) and zs is LCons(hz, tz) then
+    LCons([hx, [hy, hz]], zip3(tx, ty, tz))
+  else LNil())
+//│ @ctml-search calls=20001 cuts=124
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** List the initial accumulator and every subsequent left-fold result. */
+val scanl = fix[
+  [A, B] -> (B -> A -> B) -> B ->
+    ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+      (
+        [Y restricts (LNil | (LCons & {head: B} & {tail: Y}))] ->
+          (LCons & {head: B} & {tail: Y})
+      )
+](scanl => (f, q, ls) => if ls is
+  LNil() then LCons(q, LNil())
+  LCons(x, xs) then LCons(q, scanl(f, f(q, x), xs)))
+//│ @ctml-search calls=5420 cuts=2
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Fold a nonempty list from the right, using its final element as the seed. */
+val foldr1 = fix[
+  [A] -> (A -> A -> A) ->
+    ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> (LCons & {head: A} & {tail: X})) ->
+      A
+](foldr1 => (f, ls) => if ls is
+  LCons(x, LNil()) then x
+  LCons(x, xs) then f(x, foldr1(f, xs)))
+//│ @ctml-search calls=5153 cuts=11
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Combine elements pairwise, stopping at the shorter list. */
+val zipWith = fix[
+  [A, B, C] -> (A -> B -> C) ->
+    ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+      ([Y restricts (LNil | (LCons & {head: B} & {tail: Y}))] -> Y) ->
+        ([Z restricts (LNil | (LCons & {head: C} & {tail: Z}))] -> Z)
+](zipWith => (f, xss, yss) => if
+  xss is LCons(x, xs) and yss is LCons(y, ys) then LCons(f(x, y), zipWith(f, xs, ys))
+  else LNil())
+//│ @ctml-search calls=20001 cuts=38
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Join a strict list of strings using source string concatenation. */
+val nofibListToString = fix[
+  ([X restricts (LNil | (LCons & {head: Str} & {tail: X}))] -> X) -> Str
+](nofibListToString => ls => if ls is
+  LNil() then ""
+  LCons(h, t) then h ++ nofibListToString(t))
+//│ @ctml-search calls=2734 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str ≤ (∀α, β, γ. {β ≤ LNil ∨ ¬({α ≤ γ → Str} ⟹ ¬(({head: Str} ∧ {tail: γ}) ∧ LCons)), α ≤ ¬({β ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({head: Str} ∧ {tail: γ}) ∧ LCons} ⟹ ¬(γ → Str))} ⟹ α → β → (({β ≤ LNil} ⟹ Str) ∧ ({α ≤ γ → Str, β ≤ ({head: Str} ∧ {tail: γ}) ∧ LCons} ⟹ Str))) → δ.
+//│ Typing error tree:
+//│   (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str ≤ (∀α, β, γ. {β ≤ LNil ∨ ¬({α ≤ γ → Str} ⟹ ¬(({head: Str} ∧ {tail: γ}) ∧ LCons)), α ≤ ¬({β ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({head: Str} ∧ {tail: γ}) ∧ LCons} ⟹ ¬(γ → Str))} ⟹ α → β → (({β ≤ LNil} ⟹ Str) ∧ ({α ≤ γ → Str, β ≤ ({head: Str} ∧ {tail: γ}) ∧ LCons} ⟹ Str))) → δ
+//│     ∀α, β, γ. {β ≤ LNil ∨ ¬({α ≤ γ → Str} ⟹ ¬(({head: Str} ∧ {tail: γ}) ∧ LCons)), α ≤ ¬({β ≤ LNil} ⟹ ⊥) ∨ ¬({β ≤ ({head: Str} ∧ {tail: γ}) ∧ LCons} ⟹ ¬(γ → Str))} ⟹ α → β → (({β ≤ LNil} ⟹ Str) ∧ ({α ≤ γ → Str, β ≤ ({head: Str} ∧ {tail: γ}) ∧ LCons} ⟹ Str)) ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str
+//│       {ζ ≤ LNil ∨ ¬({ε ≤ η → Str} ⟹ ¬(({head: Str} ∧ {tail: η}) ∧ LCons)), ε ≤ ¬({ζ ≤ LNil} ⟹ ⊥) ∨ ¬({ζ ≤ ({head: Str} ∧ {tail: η}) ∧ LCons} ⟹ ¬(η → Str))} ⟹ ε → ζ → (({ζ ≤ LNil} ⟹ Str) ∧ ({ε ≤ η → Str, ζ ≤ ({head: Str} ∧ {tail: η}) ∧ LCons} ⟹ Str)) ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str
+//│         {ε ≤ ¬({ζ ≤ LNil} ⟹ ⊥) ∨ ¬({ζ ≤ ({head: Str} ∧ {tail: η}) ∧ LCons} ⟹ ¬(η → Str))} ⟹ ε → ζ → (({ζ ≤ LNil} ⟹ Str) ∧ ({ε ≤ η → Str, ζ ≤ ({head: Str} ∧ {tail: η}) ∧ LCons} ⟹ Str)) ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str
+//│           ε → ζ → (({ζ ≤ LNil} ⟹ Str) ∧ ({ε ≤ η → Str, ζ ≤ ({head: Str} ∧ {tail: η}) ∧ LCons} ⟹ Str)) ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str
+//│             ζ → (({ζ ≤ LNil} ⟹ Str) ∧ ({ε ≤ η → Str, ζ ≤ ({head: Str} ∧ {tail: η}) ∧ LCons} ⟹ Str)) ≤ (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X) → Str
+//│               ({ζ ≤ LNil} ⟹ Str) ∧ ({ε ≤ η → Str, ζ ≤ ({head: Str} ∧ {tail: η}) ∧ LCons} ⟹ Str) ≤ Str
+//│                 ζ ≤ LNil
+//│                   ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                     {θ ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: θ})} ⟹ θ ≤ LNil
+//│                       θ ≤ LNil
+//│                         LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: θ}) ≤ LNil
+//│                           (LCons ∧ {head: Str}) ∧ {tail: θ} ≤ LNil
+//│                             LCons ∧ {head: Str} ≤ LNil
+//│                               LCons ≤ LNil
+//│                               {head: Str} ≤ LNil
+//│                                 Str ≤ ⊥
+//│                             {tail: θ} ≤ LNil
+//│                               θ ≤ ⊥
+//│                                 LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: θ}) ≤ ⊥
+//│                                   LNil ≤ ⊥
+//│                 {ε ≤ η → Str, ζ ≤ ({head: Str} ∧ {tail: η}) ∧ LCons} ⟹ Str ≤ Str
+//│                   {ζ ≤ ({head: Str} ∧ {tail: η}) ∧ LCons} ⟹ Str ≤ Str
+//│                     ζ ≤ ({head: Str} ∧ {tail: η}) ∧ LCons
+//│                       ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ ({head: Str} ∧ {tail: η}) ∧ LCons
+//│                         ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ {head: Str} ∧ {tail: η}
+//│                           ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: X})} ⟹ X ≤ {head: Str}
+//│                             {ι ≥ LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ι})} ⟹ ι ≤ {head: Str}
+//│                               ι ≤ {head: Str}
+//│                                 LNil ∨ ((LCons ∧ {head: Str}) ∧ {tail: ι}) ≤ {head: Str}
+//│                                   LNil ≤ {head: Str}
+
+:fixme // FIXME: reverse has no inferred type.
+/** Collect the two projections in their original order. */
+fun unzip(ls) =
+  /** Accumulate both projections in reverse order. */
+  let loop = fix[
+    [A, B] -> ([X restricts (LNil | (LCons & {head: [A, B]} & {tail: X}))] -> X) ->
+      ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y) ->
+        ([Z restricts (LNil | (LCons & {head: B} & {tail: Z}))] -> Z) ->
+          [
+            (
+              [R restricts (LNil | (LCons & {head: A} & {tail: R}))] -> R
+            ), ([S restricts (LNil | (LCons & {head: B} & {tail: S}))] -> S)
+          ]
+  ](loop => (rest, xs, ys) => if rest is
+    LNil() then [reverse(xs), reverse(ys)]
+    LCons([x, y], t) then loop(t, LCons(x, xs), LCons(y, ys)))
+  loop(ls, LNil(), LNil())
+//│ @ctml-search calls=23 cuts=0
+//│ ═══[TYPE ERROR] Variable 'reverse' has no type.
+
+:fixme // FIXME: unzip has no inferred type.
+/** Transpose rows, skipping empty rows while retaining all elements of ragged input. */
+val transpose = fix[
+  [A] ->
+    (
+      [
+        Y restricts (
+          LNil |
+            (
+              LCons & {head: ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X)} & {tail: Y}
+            )
+        )
+      ] ->
+        Y
+    ) ->
+      (
+        [
+          R restricts (
+            LNil |
+              (
+                LCons & {head: ([Z restricts (LNil | (LCons & {head: A} & {tail: Z}))] -> Z)} & {tail: R}
+              )
+          )
+        ] ->
+          R
+      )
+](transpose => xss =>
+  /** Extract the head and tail of each nonempty row. */
+  let splitRows = fix[
+    [A] ->
+      (
+        [
+          Y restricts (
+            LNil |
+              (
+                LCons & {head: ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X)} & {tail: Y}
+              )
+          )
+        ] ->
+          Y
+      ) ->
+        (
+          [
+            R restricts (
+              LNil |
+                (
+                  LCons & {head: [A, ([Z restricts (LNil | (LCons & {head: A} & {tail: Z}))] -> Z)]} & {tail: R}
+                )
+            )
+          ] ->
+            R
+        )
+  ](splitRows => ls => if ls is
+    LNil() then LNil()
+    LCons(h, t) and h is
+      LCons(hd, tl) then LCons([hd, tl], splitRows(t))
+      else splitRows(t))
+  /** Emit one column and transpose the remaining rows. */
+  fun combine(y, h, ys, t) = LCons(LCons(y, h), transpose(LCons(ys, t)))
+  if xss is
+    LNil() then LNil()
+    LCons(LNil(), rows) then transpose(rows)
+    LCons(LCons(x, xs), rows) and unzip(splitRows(rows)) is [hds, tls] then combine(x, hds, xs, tls))
+//│ @ctml-search calls=265 cuts=0
+//│ ═══[TYPE ERROR] Variable 'unzip' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Delay a prefix and stop without forcing a node when the count is exhausted. */
+val takeLzLz = fix[
+  [A] -> Int ->
+    ([X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: X}))})] -> X) ->
+      (
+        [Y restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: Y}))})] ->
+          Y
+      )
+](takeLzLz => (n, ls) => delay(() =>
+  if
+    0 < n and force(ls) is
+      LzNil() then LzNil()
+      LzCons(h, t) then LzCons(h, takeLzLz(n - 1, t))
+    else LzNil()
+))
+//│ @ctml-search calls=20001 cuts=71
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Split at the first element satisfying the predicate, leaving it in the suffix. */
+val break_ = fix[
+  [A] -> (A -> Bool) -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    [
+      (
+        [Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y
+      ), ([Z restricts (LNil | (LCons & {head: A} & {tail: Z}))] -> Z)
+    ]
+](break_ => (p, ls) => if ls is
+  LNil() then [LNil(), LNil()]
+  LCons(x, xs) and
+    p(x) then [LNil(), LCons(x, xs)]
+    break_(p, xs) is [ys, zs] then [LCons(x, ys), zs])
+//│ @ctml-search calls=4399 cuts=1
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Drop a prefix of a lazy stream, returning the original handle for nonpositive counts. */
+val leaveLz = fix[
+  [A] -> Int ->
+    ([X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: X}))})] -> X) ->
+      (
+        [Y restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: Y}))})] ->
+          Y
+      )
+](leaveLz => (n, ls) => if
+  n <= 0 then ls
+  force(ls) is
+    LzNil() then delay(() => LzNil())
+    LzCons(h, t) then leaveLz(n - 1, t))
+//│ @ctml-search calls=5462 cuts=1
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Test the predicate on each element, stopping at the first false result. */
+val all = fix[
+  [A] -> (A -> Bool) -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) -> Bool
+](all => (p, ls) => if ls is
+  LNil() then true
+  LCons(h, t) then if p(h) then all(p, t) else false)
+//│ @ctml-search calls=3513 cuts=1
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: CTML rejects the supplied fixed-point type for this definition.
+/** Sum integers with the source accumulator traversal. */
+fun sum(xs) =
+  /** Add the remaining elements from left to right. */
+  let go = fix[
+    ([X restricts (LNil | (LCons & {head: Int} & {tail: X}))] -> X) -> Int -> Int
+  ](go => (rest, a) => if rest is
+    LNil() then a
+    LCons(h, t) then go(t, a + h))
+  go(xs, 0)
+//│ @ctml-search calls=3716 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int ≤ (∀α, β, γ, δ, ε. {γ ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ ε → Int → δ, β ≤ ({head: Int} ∧ {tail: ε}) ∧ LCons} ⟹ ¬Int), α ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({γ ≤ Int, β ≤ ({head: Int} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(ε → Int → δ)), β ≤ ¬({δ ≥ γ} ⟹ ¬LNil) ∨ ¬({α ≤ ε → Int → δ, γ ≤ Int} ⟹ ¬(({head: Int} ∧ {tail: ε}) ∧ LCons)), δ ≥ ({β ≤ LNil} ⟹ γ) ∧ ({α ≤ ε → Int → δ, γ ≤ Int, β ≤ ({head: Int} ∧ {tail: ε}) ∧ LCons} ⟹ ⊥)} ⟹ α → β → γ → δ) → ζ.
+//│ Typing error tree:
+//│   (((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int ≤ (∀α, β, γ, δ, ε. {γ ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ ε → Int → δ, β ≤ ({head: Int} ∧ {tail: ε}) ∧ LCons} ⟹ ¬Int), α ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({γ ≤ Int, β ≤ ({head: Int} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(ε → Int → δ)), β ≤ ¬({δ ≥ γ} ⟹ ¬LNil) ∨ ¬({α ≤ ε → Int → δ, γ ≤ Int} ⟹ ¬(({head: Int} ∧ {tail: ε}) ∧ LCons)), δ ≥ ({β ≤ LNil} ⟹ γ) ∧ ({α ≤ ε → Int → δ, γ ≤ Int, β ≤ ({head: Int} ∧ {tail: ε}) ∧ LCons} ⟹ ⊥)} ⟹ α → β → γ → δ) → ζ
+//│     ∀α, β, γ, δ, ε. {γ ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({α ≤ ε → Int → δ, β ≤ ({head: Int} ∧ {tail: ε}) ∧ LCons} ⟹ ¬Int), α ≤ ¬({β ≤ LNil, δ ≥ γ} ⟹ ⊥) ∨ ¬({γ ≤ Int, β ≤ ({head: Int} ∧ {tail: ε}) ∧ LCons} ⟹ ¬(ε → Int → δ)), β ≤ ¬({δ ≥ γ} ⟹ ¬LNil) ∨ ¬({α ≤ ε → Int → δ, γ ≤ Int} ⟹ ¬(({head: Int} ∧ {tail: ε}) ∧ LCons)), δ ≥ ({β ≤ LNil} ⟹ γ) ∧ ({α ≤ ε → Int → δ, γ ≤ Int, β ≤ ({head: Int} ∧ {tail: ε}) ∧ LCons} ⟹ ⊥)} ⟹ α → β → γ → δ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│       {ι ≤ ¬({θ ≤ LNil, κ ≥ ι} ⟹ ⊥) ∨ ¬({η ≤ λ → Int → κ, θ ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons} ⟹ ¬Int), η ≤ ¬({θ ≤ LNil, κ ≥ ι} ⟹ ⊥) ∨ ¬({ι ≤ Int, θ ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons} ⟹ ¬(λ → Int → κ)), θ ≤ ¬({κ ≥ ι} ⟹ ¬LNil) ∨ ¬({η ≤ λ → Int → κ, ι ≤ Int} ⟹ ¬(({head: Int} ∧ {tail: λ}) ∧ LCons)), κ ≥ ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥)} ⟹ η → θ → ι → κ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│         {η ≤ ¬({θ ≤ LNil, κ ≥ ι} ⟹ ⊥) ∨ ¬({ι ≤ Int, θ ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons} ⟹ ¬(λ → Int → κ)), θ ≤ ¬({κ ≥ ι} ⟹ ¬LNil) ∨ ¬({η ≤ λ → Int → κ, ι ≤ Int} ⟹ ¬(({head: Int} ∧ {tail: λ}) ∧ LCons)), κ ≥ ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥)} ⟹ η → θ → ι → κ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│           {θ ≤ ¬({κ ≥ ι} ⟹ ¬LNil) ∨ ¬({η ≤ λ → Int → κ, ι ≤ Int} ⟹ ¬(({head: Int} ∧ {tail: λ}) ∧ LCons)), κ ≥ ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥)} ⟹ η → θ → ι → κ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│             {κ ≥ ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥)} ⟹ η → θ → ι → κ ≤ ((∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int) → (∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X) → Int → Int
+//│               ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥) ≤ κ
+//│                 ({θ ≤ LNil} ⟹ ι) ∧ ({η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥) ≤ Int
+//│                   θ ≤ LNil
+//│                     ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ LNil
+//│                       {μ ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: μ})} ⟹ μ ≤ LNil
+//│                         μ ≤ LNil
+//│                           LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: μ}) ≤ LNil
+//│                             (LCons ∧ {head: Int}) ∧ {tail: μ} ≤ LNil
+//│                               LCons ∧ {head: Int} ≤ LNil
+//│                                 LCons ≤ LNil
+//│                                 {head: Int} ≤ LNil
+//│                                   Int ≤ ⊥
+//│                               {tail: μ} ≤ LNil
+//│                                 μ ≤ ⊥
+//│                                   LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: μ}) ≤ ⊥
+//│                                     LNil ≤ ⊥
+//│                   {η ≤ λ → Int → κ, ι ≤ Int, θ ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥ ≤ Int
+//│                     {ι ≤ Int, θ ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥ ≤ Int
+//│                       {θ ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons} ⟹ ⊥ ≤ Int
+//│                         θ ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons
+//│                           ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ ({head: Int} ∧ {tail: λ}) ∧ LCons
+//│                             ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ {head: Int} ∧ {tail: λ}
+//│                               ∀X. {X ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: X})} ⟹ X ≤ {head: Int}
+//│                                 {ν ≥ LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ν})} ⟹ ν ≤ {head: Int}
+//│                                   ν ≤ {head: Int}
+//│                                     LNil ∨ ((LCons ∧ {head: Int}) ∧ {tail: ν}) ≤ {head: Int}
+//│                                       LNil ≤ {head: Int}
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Concatenate two lazy lists when the next node is demanded. */
+val appendLzLz = fix[
+  [A] ->
+    ([X restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: X}))})] -> X) ->
+      (
+        [Y restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: Y}))})] ->
+          Y
+      ) ->
+        (
+          [Z restricts (Delayed & {resume: () -> (LzNil | (LzCons & {head: A} & {tail: Z}))})] ->
+            Z
+        )
+](appendLzLz => (xs, ys) => delay(() =>
+  if force(xs) is
+    LzNil() then force(ys)
+    LzCons(h, t) then LzCons(h, appendLzLz(t, ys))
+))
+//│ @ctml-search calls=6056 cuts=1
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: Subtyping search remains inconclusive on a repeated variable-bound goal.
+/** Delete the first element that matches x. */
+val deleteBy = fix[
+  [A, B] -> (A -> B -> Bool) -> A ->
+    ([X restricts (LNil | (LCons & {head: B} & {tail: X}))] -> X) ->
+      ([Y restricts (LNil | (LCons & {head: B} & {tail: Y}))] -> Y)
+](deleteBy => (eq, x, ys) => if ys is
+  LNil() then LNil()
+  LCons(y, zs) then if eq(x, y) then zs else LCons(y, deleteBy(eq, x, zs)))
+//│ @ctml-search calls=4746 cuts=2
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a variable-bound search repeats up to provenance
+
+:fixme // FIXME: filter has no inferred type.
+/** Remove later equal entries using the source predicate order. */
+val nubBy = fix[
+  [A] -> (A -> A -> Bool) -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: A} & {tail: Y}))] -> Y)
+](nubBy => (eq, ls) => if ls is
+  LNil() then LNil()
+  LCons(h, t) then LCons(h, nubBy(eq, filter(y => if eq(h, y) then false else true, t))))
+//│ @ctml-search calls=35 cuts=0
+//│ ═══[TYPE ERROR] Variable 'filter' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Compare proper lists lexicographically with the given less-than and greater-than tests. */
+val ltList = fix[
+  [A, B] -> ([X restricts (LNil | (LCons & {head: A} & {tail: X}))] -> X) ->
+    ([Y restricts (LNil | (LCons & {head: B} & {tail: Y}))] -> Y) -> (A -> B -> Bool) ->
+      (A -> B -> Bool) -> Bool
+](ltList => (xs, ys, lt, gt) => if xs is
+  LNil() and ys is LNil() then false
+  LNil() then true
+  LCons(_, _) and ys is LNil() then false
+  LCons(x, xs) and ys is LCons(y, ys) then
+    if lt(x, y) then true
+    else if gt(x, y) then false
+    else ltList(xs, ys, lt, gt))
+//│ @ctml-search calls=20001 cuts=72
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls

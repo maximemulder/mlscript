@@ -1,0 +1,534 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/constraints.mls.
+// The quicksort group uses one recursive dispatcher. Node's parameter tracks the
+// label type as the solvers transform the tree. Known and Unknown tag search results.
+
+/** Assign a value to a one-based variable. */
+data class Assign(varr: Int, value: Int)
+//│ @ctml-search calls=121 cuts=0
+//│ Assign: ∀α, β. {β ≤ Int, α ≤ Int} ⟹ α → β → ((Assign ∧ {varr: α}) ∧ {value: β})
+
+/** An assignment with both integer fields available to the relation. */
+type Assignment = Assign & {varr: Int} & {value: Int}
+//│ Assignment = (Assign ∧ {varr: Int}) ∧ {value: Int}
+
+/** A constraint problem with variable and value counts and a compatibility predicate. */
+data class CSP(vars: Int, vals: Int, rel: Assignment -> Assignment -> Bool)
+//│ @ctml-search calls=293 cuts=0
+//│ CSP: ∀α, β, γ. {β ≤ Int, γ ≤ Assignment → Assignment → Bool, α ≤ Int} ⟹ α → β → γ → (((CSP ∧ {vars: α}) ∧ {vals: β}) ∧ {rel: γ})
+
+/** Sort a list in the forward mode. */
+data class Sort(ls, acc)
+/** Partition around the pivot in the forward mode. */
+data class Part(pivot, ls, smaller, greaterEqual, acc)
+/** Sort a list in the reverse mode. */
+data class ReverseSort(ls, acc)
+/** Partition around the pivot in the reverse mode. */
+data class ReversePart(pivot, ls, smallerEqual, greater, acc)
+//│ @ctml-search calls=75 cuts=0
+//│ Sort: ∀α, β. α → β → ((Sort ∧ {ls: α}) ∧ {acc: β})
+//│ @ctml-search calls=810 cuts=0
+//│ Part: ∀γ, δ, ε, ζ, η. γ → δ → ε → ζ → η → (((((Part ∧ {pivot: γ}) ∧ {ls: δ}) ∧ {smaller: ε}) ∧ {greaterEqual: ζ}) ∧ {acc: η})
+//│ @ctml-search calls=75 cuts=0
+//│ ReverseSort: ∀θ, ι. θ → ι → ((ReverseSort ∧ {ls: θ}) ∧ {acc: ι})
+//│ @ctml-search calls=810 cuts=0
+//│ ReversePart: ∀κ, λ, μ, ν, ξ. κ → λ → μ → ν → ξ → (((((ReversePart ∧ {pivot: κ}) ∧ {ls: λ}) ∧ {smallerEqual: μ}) ∧ {greater: ν}) ∧ {acc: ξ})
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Run the source quicksort and partition modes with their respective accumulators. */
+fun quicksort(le, task) = if task is
+  Sort(ls, r) and ls is
+    LNil() then r
+    LCons(x, LNil()) then LCons(x, r)
+    LCons(x, xs) then quicksort(le, Part(x, xs, LNil(), LNil(), r))
+  Part(x, ls, rlt, rge, r) and ls is
+    LNil() then quicksort(le, ReverseSort(rlt, LCons(x, quicksort(le, ReverseSort(rge, r)))))
+    LCons(y, ys) then
+      if le(x, y) then quicksort(le, Part(x, ys, rlt, LCons(y, rge), r))
+      else quicksort(le, Part(x, ys, LCons(y, rlt), rge, r))
+  ReverseSort(ls, r) and ls is
+    LNil() then r
+    LCons(x, LNil()) then LCons(x, r)
+    LCons(x, xs) then quicksort(le, ReversePart(x, xs, LNil(), LNil(), r))
+  ReversePart(x, ls, rle, rgt, r) and ls is
+    LNil() then quicksort(le, ReverseSort(rle, LCons(x, quicksort(le, Sort(rgt, r)))))
+    LCons(y, ys) then
+      if le(y, x) then quicksort(le, ReversePart(x, ys, LCons(y, rle), rgt, r))
+      else quicksort(le, ReversePart(x, ys, rle, LCons(y, rgt), r))
+//│ @ctml-search calls=20001 cuts=24
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Extract the variable number of an assignment. */
+fun level(a) = if a is Assign(v, _) then v
+//│ @ctml-search calls=118 cuts=0
+//│ level: ∀α. (({varr: α} ∧ Assign) ∧ {value: ⊤}) → α
+
+/** Extract the assigned value. */
+fun value(a) = if a is Assign(_, v) then v
+//│ @ctml-search calls=118 cuts=0
+//│ value: ∀α. (({value: α} ∧ Assign) ∧ {varr: ⊤}) → α
+
+/** Read the level of the latest assignment, or zero at the root. */
+fun maxLevel(ls) = if ls is
+  LNil() then 0
+  LCons(Assign(v, _), _) then v
+//│ @ctml-search calls=1196 cuts=0
+//│ maxLevel: ∀α, β. {β ≥ ({α ≤ LNil} ⟹ Int) ∧ ({α ≤ {head: ({varr: β} ∧ Assign) ∧ {value: ⊤}} ∧ LCons} ⟹ ⊥), α ≤ ¬({β ≥ Int} ⟹ ¬LNil) ∨ ({head: ({varr: β} ∧ Assign) ∧ {value: ⊤}} ∧ LCons)} ⟹ α → β
+
+/** Test whether each variable has been assigned. */
+fun complete(csp, s) = if csp is CSP(v, _, _) then maxLevel(s) == v
+//│ @ctml-search calls=605 cuts=0
+//│ complete: ((({vars: ⊤} ∧ CSP) ∧ {vals: ⊤}) ∧ {rel: ⊤}) → (LNil ∨ ({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons)) → Bool
+
+/** Test that two queens share neither a column nor a diagonal. */
+fun safe(as1, as2) = if as1 is Assign(i, m) and as2 is Assign(j, n) then
+  (if m == n then false else true) && (if abs(i - j) == abs(m - n) then false else true)
+//│ @ctml-search calls=672 cuts=0
+//│ safe: (({value: Int} ∧ {varr: Int}) ∧ Assign) → (({value: Int} ∧ {varr: Int}) ∧ Assign) → Bool
+
+/** Form the n-queens problem. */
+fun queens(n) = CSP(n, n, safe)
+//│ @ctml-search calls=262 cuts=0
+//│ queens: ∀α. {α ≤ Int} ⟹ α → (((CSP ∧ {vars: α}) ∧ {vals: α}) ∧ {rel: (({value: Int} ∧ {varr: Int}) ∧ Assign) → (({value: Int} ∧ {varr: Int}) ∧ Assign) → Bool})
+
+queens(6).vars as Int
+queens(6).vals as Int
+queens(6).rel(Assign(1, 1), Assign(2, 3)) as Bool
+//│ @ctml-search calls=42 cuts=0
+//│ Int
+//│ @ctml-search calls=45 cuts=0
+//│ Int
+//│ @ctml-search calls=195 cuts=0
+//│ Bool
+
+:te
+CSP(6, 6, (a, b) => 0)
+//│ @ctml-search calls=37 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ (⊤ → ⊤ → Int) → β.
+//│ Typing error tree:
+//│   α ≤ (⊤ → ⊤ → Int) → β
+//│     γ → (((CSP ∧ {vars: δ}) ∧ {vals: ε}) ∧ {rel: γ}) ≤ (⊤ → ⊤ → Int) → β
+//│       ⊤ → ⊤ → Int ≤ γ
+//│         ⊤ → ⊤ → Int ≤ Assignment → Assignment → Bool
+//│           ⊤ → Int ≤ Assignment → Bool
+//│             Int ≤ Bool
+
+/** A search tree node with its label and child list. */
+data class Node[out A](lab: A, children: NofibList[Node[A]])
+//│ Node: ∀α. α → NofibList[Node[α]] → Node[α]
+
+/** Extract the label of one node. */
+fun label(n) = if n is Node(l, _) then l
+//│ @ctml-search calls=74 cuts=0
+//│ label: ∀α. (Node ∧ {lab: α}) → α
+
+/** Apply a function to every node's label. */
+fun mapTree(f, n) = if n is Node(l, c) then Node(f(l), map(x => mapTree(f, x), c))
+//│ @ctml-search calls=729 cuts=0
+//│ mapTree: ∀α, β, γ. {γ ≤ (Node ∧ {lab: α}) ∧ Node ∧ {children: NofibList[γ]}} ⟹ (α → β) → ((Node ∧ {lab: α}) ∧ Node ∧ {children: NofibList[γ]}) → Node[β]
+
+mapTree(stringOfInt, Node(42, LNil())).lab as Str
+mapTree(stringOfInt, Node(0, LCons(Node(42, LNil()), LNil()))).lab as Str
+//│ @ctml-search calls=350 cuts=0
+//│ Str
+//│ @ctml-search calls=719 cuts=0
+//│ Str
+
+/** Fold from the children up, passing the child results in source order. */
+fun foldTree(f, n) = if n is Node(l, c) then f(l, map(x => foldTree(f, x), c))
+//│ @ctml-search calls=817 cuts=0
+//│ foldTree: ∀α, β, γ. {β ≤ (Node ∧ {lab: α}) ∧ Node ∧ {children: NofibList[β]}} ⟹ (α → NofibList[γ] → γ) → ((Node ∧ {lab: α}) ∧ Node ∧ {children: NofibList[β]}) → γ
+
+/** Keep only children whose folded node labels satisfy the predicate. */
+fun filterTree(p, t) =
+  /** Rebuild the node with the children that meet the predicate. */
+  fun f1(a, cs) = Node(a, filter(x => p(label(x)), cs))
+  foldTree(f1, t)
+//│ @ctml-search calls=1219 cuts=0
+//│ filterTree: ∀α, β. {β ≤ (Node ∧ {lab: α}) ∧ Node ∧ {children: NofibList[β]}} ⟹ (α → Bool) → ((Node ∧ {lab: α}) ∧ Node ∧ {children: NofibList[β]}) → Node[α]
+
+/** Remove children whose labels satisfy the pruning predicate. */
+fun prune(p, t) = filterTree(x => if p(x) then false else true, t)
+//│ @ctml-search calls=629 cuts=0
+//│ prune: ∀α, β. {β ≤ (Node ∧ {lab: α}) ∧ Node ∧ {children: NofibList[β]}} ⟹ (α → Bool) → ((Node ∧ {lab: α}) ∧ Node ∧ {children: NofibList[β]}) → Node[α]
+
+prune(x => x == 0, Node(1, LNil()))
+//│ @ctml-search calls=475 cuts=0
+//│ Node[Int]
+
+:fixme // FIXME: Closing leaves over its recursive child traversal exceeds the solver budget.
+/** Collect leaf labels from left to right. */
+fun leaves(t) = if t is
+  Node(leaf, LNil()) then LCons(leaf, LNil())
+  Node(_, cs) then concat(map(leaves, cs))
+//│ @ctml-search calls=17307 cuts=4
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a repeated flexible goal has no matching bound
+
+:fixme // FIXME: leaves has no inferred type.
+head(leaves(Node(42, LNil()))) as Int
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'leaves' has no type.
+
+:fixme // FIXME: leaves has no inferred type.
+leaves(Node(0, LCons(Node(42, LNil()), LNil())))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'leaves' has no type.
+
+/** Expand each seed with the child seeds it produces. */
+fun initTree(f, x) = Node(x, map(y => initTree(f, y), f(x)))
+//│ @ctml-search calls=266 cuts=0
+//│ initTree: ∀α. (α → NofibList[α]) → α → Node[α]
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Enumerate assignment paths in increasing order of each variable's candidate values. */
+fun mkTree(csp) = if csp is CSP(vars, vals, _) then
+  /** Generate candidates for the next level of the assignment path. */
+  fun next(ss) =
+    if maxLevel(ss) < vars then
+      /** Build one child path for each candidate value. */
+      fun lscomp1(ls) = if ls is
+        LNil() then LNil()
+        LCons(j, t1) then LCons(LCons(Assign(maxLevel(ss) + 1, j), ss), lscomp1(t1))
+      lscomp1(enumFromTo(1, vals))
+    else LNil()
+  initTree(next, LNil())
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** An optional payload. */
+abstract class NofibOption[out A]: None | Some[A]
+/** No conflicting earlier assignment was found. */
+data class None() extends NofibOption[Bot]
+/** The latest assignment conflicts with the given earlier assignment. */
+data class Some[out A](levels: A) extends NofibOption[A]
+//│ None: Unit → None
+//│ Some: ∀α. α → Some[α]
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Find the earliest conflict with the latest assignment. */
+fun earliestInconsistency(csp, aas) = if csp is CSP(_, _, rel) and aas is
+  LNil() then None()
+  LCons(a, as_) and filter(x => if rel(a, x) then false else true, reverse(as_)) is
+    LNil() then None()
+    LCons(b, _) then Some([level(a), level(b)])
+//│ @ctml-search calls=20001 cuts=3
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: earliestInconsistency has no inferred type.
+/** Label each node with its assignments and earliest inconsistency. */
+fun labelInconsistencies(csp, t) =
+  /** Pair the path with its earliest conflict. */
+  fun f2(s) = [s, earliestInconsistency(csp, s)]
+  mapTree(f2, t)
+//│ @ctml-search calls=23 cuts=0
+//│ ═══[TYPE ERROR] Variable 'earliestInconsistency' has no type.
+
+:fixme // FIXME: leaves has no inferred type.
+/** Solve by pruning inconsistent assignments and retaining complete leaves. */
+fun btsolver0(csp) =
+  let labelled = labelInconsistencies(csp, mkTree(csp))
+  let consistent = prune(x => if snd(x) is None() then false else true, labelled)
+  filter(x => complete(csp, x), leaves(mapTree(fst, consistent)))
+//│ @ctml-search calls=73 cuts=0
+//│ ═══[TYPE ERROR] Variable 'leaves' has no type.
+
+/** A known list of conflicts or an unknown result. */
+abstract class ConflictSet: Known | Unknown
+/** A known conflict set, empty when the assignment is a solution. */
+data class Known(
+  vs: NofibList[Int]
+) extends ConflictSet
+/** A node without a known outcome. */
+data class Unknown() extends ConflictSet
+//│ Known: NofibList[Int] → Known
+//│ Unknown: Unit → Unknown
+
+/** Test whether a node has a known nonempty conflict set. */
+fun knownConflict(c) = if c is
+  Known(LCons(_, _)) then true
+  else false
+//│ @ctml-search calls=145 cuts=0
+//│ knownConflict: ⊤ → Bool
+
+/** Test whether a node is a solution. */
+fun knownSolution(c) = if c is
+  Known(LNil()) then true
+  else false
+//│ @ctml-search calls=148 cuts=0
+//│ knownSolution: ⊤ → Bool
+
+knownConflict(Known(LCons(2, LNil()))) as Bool
+knownSolution(Known(LNil())) as Bool
+knownConflict(Unknown()) as Bool
+//│ @ctml-search calls=45 cuts=0
+//│ Bool
+//│ @ctml-search calls=23 cuts=0
+//│ Bool
+//│ @ctml-search calls=13 cuts=0
+//│ Bool
+
+:te
+Known(LCons("two", LNil()))
+//│ @ctml-search calls=28 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment NofibList[Int] → Known ≤ α → β.
+//│ Typing error tree:
+//│   NofibList[Int] → Known ≤ α → β
+//│     α ≤ NofibList[Int]
+//│       LCons[γ] ≤ NofibList[Int]
+//│         γ ≤ Int
+//│           Str ≤ Int
+
+/** Mark complete assignments as solutions. */
+fun checkComplete(csp, s) = if complete(csp, s) then Known(LNil()) else Unknown()
+//│ @ctml-search calls=259 cuts=0
+//│ checkComplete: ((({vars: ⊤} ∧ CSP) ∧ {vals: ⊤}) ∧ {rel: ⊤}) → (LNil ∨ ({head: ({varr: ⊤} ∧ Assign) ∧ {value: ⊤}} ∧ LCons)) → (Unknown ∨ Known)
+
+:fixme // FIXME: leaves has no inferred type.
+/** Extract solutions after labelling and pruning a problem's assignment tree. */
+fun search(labeler, csp) =
+  let labelled = labeler(csp, mkTree(csp))
+  let viable = prune(x => knownConflict(snd(x)), labelled)
+  map(fst, filter(x => knownSolution(snd(x)), leaves(viable)))
+//│ @ctml-search calls=40 cuts=0
+//│ ═══[TYPE ERROR] Variable 'leaves' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Label tree nodes for ordinary backtracking. */
+fun bt(csp, t) =
+  /** Pair the path with its conflict or completion outcome. */
+  fun f3(s) =
+    let result = if earliestInconsistency(csp, s) is Some([a, b]) then
+      Known(LCons(a, LCons(b, LNil())))
+    else checkComplete(csp, s)
+    [s, result]
+  mapTree(f3, t)
+//│ @ctml-search calls=1075 cuts=0
+//│ ═══[TYPE ERROR] Variable 'earliestInconsistency' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Initialize the backmarking table, including its leading empty row. */
+fun emptyTable(csp) = if csp is CSP(vars, vals, _) then
+  /** Build one row per variable. */
+  fun lscomp1(ls) = if ls is
+    LNil() then LNil()
+    LCons(_, t1) then
+      /** Set one entry per candidate value to unknown. */
+      fun lscomp2(ls) = if ls is
+        LNil() then LNil()
+        LCons(_, t2) then LCons(Unknown(), lscomp2(t2))
+      LCons(lscomp2(enumFromTo(1, vals)), lscomp1(t1))
+  LCons(LNil(), lscomp1(enumFromTo(1, vars)))
+//│ @ctml-search calls=20001 cuts=4
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Cache new conflicts between the latest assignment and future candidates. */
+fun fillTable(s, csp, tbl) = if s is
+  LNil() then tbl
+  LCons(Assign(var_, val_), _) and csp is CSP(vars, vals, rel) then
+    /** Record a conflict when the candidate has no cached outcome. */
+    fun f4(cs, varval) = if varval is [varr, vall] and cs is Unknown() then
+      if rel(Assign(var_, val_), Assign(varr, vall)) then cs
+      else Known(LCons(var_, LCons(varr, LNil())))
+    else cs
+    /** Build a row of candidate assignments for each future variable. */
+    fun lscomp1(ls) = if ls is
+      LNil() then LNil()
+      LCons(varrr, t1) then
+        /** Pair the variable with each candidate value in order. */
+        fun lscomp2(ls) = if ls is
+          LNil() then LNil()
+          LCons(valll, t2) then LCons([varrr, valll], lscomp2(t2))
+        LCons(lscomp2(enumFromTo(1, vals)), lscomp1(t1))
+    zipWith((x, y) => zipWith(f4, x, y), tbl, lscomp1(enumFromTo(var_ + 1, vars)))
+//│ @ctml-search calls=20001 cuts=27
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Label the nodes with their cached conflicts, retaining the tables. */
+fun lookupCache(csp, t) =
+  /** Read the selected value's entry from the current table row. */
+  fun f5(csp, tp) = if tp is
+    [LNil(), tbl] then [[LNil(), Unknown()], tbl]
+    [LCons(a, as_), tbl] then
+      let tableEntry = atIndex(value(a) - 1, head(tbl))
+      let cs = if tableEntry is Unknown() then checkComplete(csp, LCons(a, as_)) else tableEntry
+      [[LCons(a, as_), cs], tbl]
+  mapTree(x => f5(csp, x), t)
+//│ @ctml-search calls=20001 cuts=57
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: fillTable has no inferred type.
+/** Carry the cache table along each path, updating it before visiting a child. */
+fun cacheChecks(csp, tbl, n) = if n is Node(s, cs) then
+  Node([s, tbl], map(x => cacheChecks(csp, fillTable(s, csp, tail(tbl)), x), cs))
+//│ @ctml-search calls=14 cuts=0
+//│ ═══[TYPE ERROR] Variable 'fillTable' has no type.
+
+:fixme // FIXME: lookupCache has no inferred type.
+/** Label the tree by backmarking. */
+fun bm(csp, t) = mapTree(fst, lookupCache(csp, cacheChecks(csp, emptyTable(csp), t)))
+//│ @ctml-search calls=19 cuts=0
+//│ ═══[TYPE ERROR] Variable 'lookupCache' has no type.
+
+/** Keep the first conflict list in order and append the unseen elements of the second. */
+fun union(xs, ys) =
+  let eq = (x, y) => x == y
+  append(xs, foldl((acc, y) => deleteBy(eq, y, acc), nubBy(eq, ys), xs))
+//│ @ctml-search calls=380 cuts=0
+//│ union: ∀α. NofibList[α] → NofibList[α] → NofibList[α]
+
+// The second argument may contain conflicts when the first argument is empty.
+union(LNil(), LCons(1, LNil()))
+//│ @ctml-search calls=99 cuts=0
+//│ NofibList[Int]
+
+union(LNil(), LCons(1, LNil())) as NofibList[Int]
+//│ @ctml-search calls=64 cuts=0
+//│ NofibList[Int]
+
+:te
+union(LNil(), LCons(1, LNil())) as NofibList[Str]
+//│ @ctml-search calls=56 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ NofibList[Str].
+//│ Typing error tree:
+//│   α ≤ NofibList[Str]
+//│     NofibList[β] ≤ NofibList[Str]
+//│       β ≤ Str
+//│         γ ≤ Str
+//│           Int ≤ Str
+
+union(LCons(1, LNil()), LNil())
+//│ @ctml-search calls=72 cuts=0
+//│ NofibList[Int]
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Gather conflicts, stopping when one does not involve the latest assignment. */
+fun combine(ls, acc) = if ls is
+  LNil() then acc
+  LCons([s, Known(cs)], css) then
+    if inList(maxLevel(s), cs) then combine(css, union(cs, acc))
+    else cs
+//│ @ctml-search calls=20001 cuts=80
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: combine has no inferred type.
+/** Propagate conflicts and cut the children of newly identified conflict nodes. */
+fun bj_(csp, t) =
+  /** Retain known outcomes and cut newly conflicted nodes. */
+  fun f7(tp2, chs) = if tp2 is
+    [a, Known(cs)] then Node([a, Known(cs)], chs)
+    [a, Unknown()] then
+      let cs_ = Known(combine(map(label, chs), LNil()))
+      if knownConflict(cs_) then Node([a, cs_], LNil()) else Node([a, cs_], chs)
+  foldTree(f7, t)
+//│ @ctml-search calls=280 cuts=0
+//│ ═══[TYPE ERROR] Variable 'combine' has no type.
+
+:fixme // FIXME: combine has no inferred type.
+/** Propagate conflict sets upward in the tree. */
+fun bj(csp, t) =
+  /** Retain known outcomes and otherwise combine child conflicts. */
+  fun f6(tp2, chs) = if tp2 is
+    [a, Known(cs)] then Node([a, Known(cs)], chs)
+    [a, Unknown()] then Node([a, Known(combine(map(label, chs), LNil()))], chs)
+  foldTree(f6, t)
+//│ @ctml-search calls=164 cuts=0
+//│ ═══[TYPE ERROR] Variable 'combine' has no type.
+
+:fixme // FIXME: bj has no inferred type.
+/** Backtrack with conflict-directed backjumping. */
+fun bjbt(csp, t) = bj(csp, bt(csp, t))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'bj' has no type.
+
+:fixme // FIXME: bj_ has no inferred type.
+/** Backtrack with conflict-directed backjumping and child removal. */
+fun bjbt_(csp, t) = bj_(csp, bt(csp, t))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'bj_' has no type.
+
+/** Check the collector's Known branch with the empty result of its base case. */
+fun firstConflictSet(ls) = if ls is
+  LNil() then LNil()
+  LCons(Known(cs), _) then union(cs, LNil())
+//│ @ctml-search calls=1646 cuts=35
+//│ firstConflictSet: ∀α, β, γ. {β ≥ ({α ≤ LNil} ⟹ LNil) ∧ ({α ≤ {head: {vs: NofibList[γ]} ∧ Known} ∧ LCons} ⟹ NofibList[γ]), α ≤ LNil ∨ ¬({β ≥ NofibList[γ]} ⟹ ¬({head: {vs: NofibList[γ]} ∧ Known} ∧ LCons))} ⟹ α → β
+
+firstConflictSet(LCons(Known(LCons(1, LNil())), LNil()))
+//│ @ctml-search calls=313 cuts=0
+//│ NofibList[Int]
+
+firstConflictSet(LCons(Known(LCons(1, LNil())), LNil())) as NofibList[Int]
+//│ @ctml-search calls=359 cuts=0
+//│ NofibList[Int]
+
+:ctml-budget 600000 128
+/** Combine the conflict sets of the table entries. */
+fun collect(ls) = if ls is
+  LNil() then LNil()
+  LCons(Known(cs), css) then union(cs, collect(css))
+//│ @ctml-search calls=9857 cuts=736
+//│ collect: LNil → LNil
+
+collect as (LNil -> LNil)
+collect(LNil()) as LNil
+//│ @ctml-search calls=1 cuts=0
+//│ LNil → LNil
+//│ @ctml-search calls=14 cuts=0
+//│ LNil
+
+:fixme // FIXME: The recursive collector accepts only the empty list.
+collect(LCons(Known(LCons(1, LNil())), LNil()))
+//│ @ctml-search calls=61 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment LNil → LNil ≤ α → β.
+//│ Typing error tree:
+//│   LNil → LNil ≤ α → β
+//│     α ≤ LNil
+//│       LCons[γ] ≤ LNil
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Use the first empty domain's conflicts when every value in a domain is excluded. */
+fun domainWipeout(csp, t) = if csp is CSP(_, _, _) then
+  /** Determine the outcome of one node using its table. */
+  fun f8(tp2) = if tp2 is [[as_, cs], tbl] then
+    let wipedDomains =
+      /** Collect the rows in which every candidate is known to conflict. */
+      fun lscomp1(ls) = if ls is
+        LNil() then LNil()
+        LCons(vs, t1) then
+          if all(knownConflict, vs) then LCons(vs, lscomp1(t1)) else lscomp1(t1)
+      lscomp1(tbl)
+    let cs_ = if null_(wipedDomains) then cs else Known(collect(head(wipedDomains)))
+    [as_, cs_]
+  mapTree(f8, t)
+//│ @ctml-search calls=20001 cuts=14
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: domainWipeout has no inferred type.
+/** Label the tree by forward checking. */
+fun fc(csp, t) = domainWipeout(csp, lookupCache(csp, cacheChecks(csp, emptyTable(csp), t)))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'domainWipeout' has no type.
+
+:fixme // FIXME: search has no inferred type.
+/** Count the solutions obtained with one labelling algorithm. */
+fun try_(n, algorithm) = listLen(search(algorithm, queens(n)))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'search' has no type.
+
+:fixme // FIXME: try_ has no inferred type.
+/** Compare the five algorithms in the source order. */
+fun testConstraints_nofib(n) = map(x => try_(n, x),
+  LCons(bt, LCons(bm, LCons(bjbt, LCons(bjbt_, LCons(fc, LNil()))))))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'try_' has no type.
+
+:fixme // FIXME: testConstraints_nofib has no inferred type.
+/** Render the five counts for the six-queens problem in source list format. */
+fun main() = testConstraints_nofib(6).toString()
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testConstraints_nofib' has no type.

@@ -1,7 +1,7 @@
 package hkmc2.ctml.core.subtyping
 
 import hkmc2.ctml.config.*
-import hkmc2.ctml.core.{is, isSubClass, makeJointType}
+import hkmc2.ctml.core.{is, isSubClass, makeJointType, nominalArguments, nominalField}
 import hkmc2.ctml.core.clauses.*
 import hkmc2.ctml.core.context.*
 import hkmc2.ctml.core.combine.*
@@ -389,6 +389,23 @@ private def subtypeStructural(sub: Type, sup: Type)(using ctx: SubContext): SubC
   // are each decomposed in two judgments that must both hold, which loses no derivation (see
   // `splitAll`).
 
+  // Related nominal instances share the same parameter positions. Compare those parameters
+  // before splitting a closed family, which would repeat the same obligations for its variants.
+  (sub, sup) match
+    case (ClassType(left, leftArgs), ClassType(right, rightArgs))
+        if (leftArgs.nonEmpty || rightArgs.nonEmpty) && left.isSubClass(right) =>
+      val leftDecl = ctx.getClassDef(left)
+      val rightDecl = ctx.getClassDef(right)
+      if rightArgs.isEmpty && leftDecl.parameters.size == leftArgs.size then
+        return SubClauses.empty
+      if rightArgs.nonEmpty && rightArgs.size == rightDecl.parameters.size &&
+          (leftArgs.isEmpty || leftArgs.size == leftDecl.parameters.size) then
+        val inherited = if leftDecl.parameters.isEmpty then rightArgs.map(_ => TBot)
+          else nominalArguments(leftDecl, leftArgs)
+        return inherited.zip(rightArgs).foldLeft(SubClauses.empty):
+          case (clauses, (lower, upper)) => subtypeSeq(lower, upper, clauses)
+    case _ =>
+
   sub.splitAll(Polarity.Negative, sup) match
     case Some(subLeft, subRight) =>
       return ctx.all(
@@ -497,6 +514,11 @@ private def subtypeStructural(sub: Type, sup: Type)(using ctx: SubContext): SubC
   // payloads are disjoint; a negated field also permits the field to be absent.
 
   (sub, sup) match
+    case (ClassType(tag, arguments), TField(name, supValue))
+        if arguments.isEmpty || ctx.getClassDef(tag).parameters.size == arguments.size =>
+      nominalField(tag, arguments, name) match
+        case Some(subValue) => return subtype(subValue, supValue)
+        case None =>
     case (TField(left, subValue), TField(right, supValue)) if left == right =>
       return subtype(subValue, supValue)
     case (TField(left, subValue), TNeg(TField(right, supValue))) if left == right =>

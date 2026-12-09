@@ -1,0 +1,183 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/awards.mls.
+// One recursive dispatcher represents the source's two sorts and two partitions.
+// Equal totals are compared using the source lexicographic order on score lists.
+
+/** Remove the first structurally equal score. */
+fun delete_(xs, e) = deleteBy((x, y) => x == y, e, xs)
+//│ @ctml-search calls=96 cuts=0
+//│ delete_: ∀α. NofibList[α] → ⊤ → NofibList[α]
+
+/** Delete each requested score in order, retaining any additional occurrences. */
+fun listDiff(a, ls) = foldl(delete_, a, ls)
+//│ @ctml-search calls=111 cuts=0
+//│ listDiff: ∀α. NofibList[α] → NofibList[⊤] → NofibList[α]
+
+listDiff(LCons(20, LCons(10, LNil())), LCons(20, LNil()))
+//│ @ctml-search calls=152 cuts=0
+//│ NofibList[Int]
+
+/** The scores associated with a candidate's total. */
+type Scores = NofibList[Int]
+/** The sum and the scores used to reach it. */
+type Candidate = [Int, Scores]
+/** Candidates queued for sorting or partitioning. */
+type Candidates = NofibList[Candidate]
+//│ Scores = NofibList[Int]
+//│ Candidate = ⟨Int, Scores⟩
+//│ Candidates = NofibList[Candidate]
+
+/** One step of the award candidate sort. */
+abstract class SortTask: Sort | Part | ReverseSort | ReversePart
+/** Sort in forward partition mode. */
+data class Sort(ls: Candidates, acc: Candidates) extends SortTask
+/** Partition around a pivot in forward mode. */
+data class Part(
+  pivot: Candidate, ls: Candidates, smaller: Candidates, greaterEqual: Candidates, acc: Candidates
+) extends SortTask
+/** Sort in reverse partition mode. */
+data class ReverseSort(ls: Candidates, acc: Candidates) extends SortTask
+/** Partition around a pivot in reverse mode. */
+data class ReversePart(
+  pivot: Candidate, ls: Candidates, smallerEqual: Candidates, greater: Candidates, acc: Candidates
+) extends SortTask
+//│ Sort: Candidates → Candidates → Sort
+//│ Part: Candidate → Candidates → Candidates → Candidates → Candidates → Part
+//│ ReverseSort: Candidates → Candidates → ReverseSort
+//│ ReversePart: Candidate → Candidates → Candidates → Candidates → Candidates → ReversePart
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Apply each sort or partition step in the source comparator and accumulator order. */
+fun quicksort(le, task) = if task is
+  Sort(ls, r) and ls is
+    LNil() then r
+    LCons(x, LNil()) then LCons(x, r)
+    LCons(x, xs) then quicksort(le, Part(x, xs, LNil(), LNil(), r))
+  Part(x, ls, rlt, rge, r) and ls is
+    LNil() then quicksort(le, ReverseSort(rlt, LCons(x, quicksort(le, ReverseSort(rge, r)))))
+    LCons(y, ys) then
+      if le(x, y) then quicksort(le, Part(x, ys, rlt, LCons(y, rge), r))
+      else quicksort(le, Part(x, ys, LCons(y, rlt), rge, r))
+  ReverseSort(ls, r) and ls is
+    LNil() then r
+    LCons(x, LNil()) then LCons(x, r)
+    LCons(x, xs) then quicksort(le, ReversePart(x, xs, LNil(), LNil(), r))
+  ReversePart(x, ls, rle, rgt, r) and ls is
+    LNil() then quicksort(le, Sort(rle, LCons(x, quicksort(le, Sort(rgt, r)))))
+    LCons(y, ys) then
+      if le(y, x) then quicksort(le, ReversePart(x, ys, LCons(y, rle), rgt, r))
+      else quicksort(le, ReversePart(x, ys, rle, LCons(y, rgt), r))
+//│ @ctml-search calls=20001 cuts=9
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Compare pairs by their first fields, breaking ties by their second fields. */
+fun ltTup2(t1, t2, lt1, gt1, lt2) = if t1 is [a, b] and t2 is [c, d] then
+  if lt1(a, c) then true
+  else if gt1(a, c) then false
+  else lt2(b, d)
+//│ @ctml-search calls=711 cuts=0
+//│ ltTup2: ∀α, β, γ, δ, ε. ⟨α, β⟩ → ⟨γ, δ⟩ → (α → γ → Bool) → (α → γ → Bool) → (β → δ → ε) → (ε ∨ Bool)
+
+ltTup2([70, 20], [70, 21], (x, y) => x < y, (x, y) => y < x, (x, y) => x < y) as Bool
+//│ @ctml-search calls=141 cuts=0
+//│ Bool
+
+/** Compare two integers in increasing order. */
+fun lt(a, b) = a < b
+//│ @ctml-search calls=24 cuts=0
+//│ lt: Int → Int → Bool
+
+/** Compare two integers in decreasing order. */
+fun gt(a, b) = b < a
+//│ @ctml-search calls=19 cuts=0
+//│ gt: Int → Int → Bool
+
+/** Compare the score lists of candidates with the same total. */
+fun ltScores(a, b) = ltList(a, b, lt, gt)
+//│ @ctml-search calls=80 cuts=0
+//│ ltScores: NofibList[Int] → NofibList[Int] → Bool
+
+ltScores(LCons(20, LNil()), LCons(21, LNil())) as Bool
+//│ @ctml-search calls=79 cuts=0
+//│ Bool
+
+:fixme // FIXME: quicksort has no inferred type.
+/** Sort candidates by total and then lexicographically by their constituent scores. */
+fun sort(ls) = quicksort((a, b) => ltTup2(a, b, lt, gt, ltScores), Sort(ls, LNil()))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'quicksort' has no type.
+
+:fixme // FIXME: Inference exhausts the 600,000-call solver budget.
+:ctml-budget 600000
+/** Select ordered subsequences of m scores, visiting the choices that use n first. */
+fun perms(m, nns) = if nns is
+  LNil() then LNil()
+  LCons(n, ns) then
+    if m == 1 then map(x => LCons(x, LNil()), nns)
+    else append(map(x => LCons(n, x), perms(m - 1, ns)), perms(m, ns))
+//│ @ctml-search calls=600001 cuts=8
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 600000 solver calls
+
+:fixme // FIXME: sort has no inferred type.
+/** List the eligible awards for three-score combinations, highest category first. */
+fun awards(scores) =
+  let sumscores = map(p => [sum(p), p], perms(3, scores))
+  /** Select combinations whose total reaches the category threshold. */
+  fun atleast(threshold) =
+    /** Test the sum from a combination and its score list. */
+    fun qualifies(candidate) = if candidate is [total, p] then threshold <= total
+    filter(qualifies, sumscores)
+  /** Attach the category name to each ordered combination. */
+  fun award(name_threshold) = if name_threshold is [name, threshold] then
+    map(ps => [name, ps], sort(atleast(threshold)))
+  append(award(["Gold", 70]), append(award(["Silver", 60]), award(["Bronze", 50])))
+//│ @ctml-search calls=164 cuts=0
+//│ ═══[TYPE ERROR] Variable 'sort' has no type.
+
+:fixme // FIXME: awards has no inferred type.
+/** Grant the first eligible award and continue with its scores removed. */
+fun findawards(scores) = if awards(scores) is
+  LNil() then LNil()
+  LCons([award, [total, perm]], _) then
+    LCons([award, [total, perm]], findawards(listDiff(scores, perm)))
+//│ @ctml-search calls=1617 cuts=0
+//│ ═══[TYPE ERROR] Variable 'awards' has no type.
+
+:fixme // FIXME: findawards has no inferred type.
+/** Compute awards for each named competitor. */
+fun findallawards(competitors) =
+  /** Keep the competitor's name with the resulting awards. */
+  fun result(competitor) = if competitor is [name, scores] then [name, findawards(scores)]
+  map(result, competitors)
+//│ @ctml-search calls=22 cuts=0
+//│ ═══[TYPE ERROR] Variable 'findawards' has no type.
+
+/** The source list notation for strict lists. */
+fun (::)(head, tail) = LCons(head, tail)
+//│ @ctml-search calls=53 cuts=0
+//│ ::: ∀α. α → NofibList[α] → LCons[α]
+
+/** Build the four score lists with the varying input in its source position. */
+fun competitors(i) =
+  ["Simon", 35 :: 27 :: 40 :: i :: 34 :: 21 :: LNil()] ::
+  ["Hans", 23 :: 19 :: 45 :: i :: 17 :: 10 :: 5 :: 8 :: 14 :: LNil()] ::
+  ["Phil", 1 :: 18 :: i :: 20 :: 21 :: 19 :: 34 :: 8 :: 16 :: 21 :: LNil()] ::
+  ["Kevin", 9 :: 23 :: 17 :: 54 :: i :: 41 :: 9 :: 18 :: 14 :: LNil()] :: LNil()
+//│ @ctml-search calls=11985 cuts=0
+//│ competitors: ∀α. α → LCons[⟨Str, LCons[Int ∨ α]⟩]
+
+:fixme // FIXME: findallawards has no inferred type.
+/** Run the contest for each input, cycling the varying score modulo one hundred. */
+fun testAwards_nofib(n) =
+  map(x => findallawards(competitors(intMod(x, 100))), enumFromTo(1, n))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'findallawards' has no type.
+
+:fixme // FIXME: testAwards_nofib has no inferred type.
+/** Return all award results for the benchmark's one hundred contests. */
+fun main() = testAwards_nofib(100)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testAwards_nofib' has no type.

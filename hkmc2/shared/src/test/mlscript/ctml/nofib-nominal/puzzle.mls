@@ -1,0 +1,352 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/puzzle.mls.
+// The source singleton objects use nullary constructor tags. The minimum traversal
+// retains direct recursion without the source tail-call optimization annotation.
+
+/** One of the four people crossing the river. */
+abstract class ItemType: Bono | Edge | Larry | Adam
+/** The first member in the source item ordering. */
+data class Bono() extends ItemType
+/** The second member in the source item ordering. */
+data class Edge() extends ItemType
+/** The third member in the source item ordering. */
+data class Larry() extends ItemType
+/** The last member in the source item ordering. */
+data class Adam() extends ItemType
+//│ Bono: Unit → Bono
+//│ Edge: Unit → Edge
+//│ Larry: Unit → Larry
+//│ Adam: Unit → Adam
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Test whether a and b represent the same band member. */
+fun itemEq(a, b) = if a is
+  Bono() and b is Bono() then true
+  Edge() and b is Edge() then true
+  Larry() and b is Larry() then true
+  Adam() and b is Adam() then true
+  else false
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Advance one position in the source item ordering. */
+fun succItem(i) = if i is
+  Bono() then Edge()
+  Edge() then Larry()
+  Larry() then Adam()
+//│ @ctml-search calls=1750 cuts=0
+//│ succItem: ∀α, β. {β ≥ ({α ≤ Bono} ⟹ Edge) ∧ ({α ≤ ¬({β ≥ Larry} ⟹ ¬Edge) ∨ ¬({β ≥ Adam} ⟹ ¬Larry)} ⟹ ({α ≤ Edge} ⟹ Larry) ∧ ({α ≤ Larry} ⟹ Adam)), α ≤ ¬({β ≥ Edge} ⟹ ¬Bono) ∨ ¬({β ≥ ({α ≤ Edge} ⟹ Larry) ∧ ({α ≤ Larry} ⟹ Adam)} ⟹ ¬(¬({β ≥ Larry} ⟹ ¬Edge) ∨ ¬({β ≥ Adam} ⟹ ¬Larry)))} ⟹ α → β
+
+/** Test whether i is the last item in the ordering. */
+fun isEnd(i) = if i is
+  Bono() then false
+  Edge() then false
+  Larry() then false
+  Adam() then true
+//│ @ctml-search calls=3466 cuts=39
+//│ isEnd: (Bono ∨ Edge ∨ Larry ∨ Adam) → Bool
+
+:fixme // FIXME: itemEq has no inferred type.
+/** Enumerate the members from a through b, including both endpoints. */
+fun itemFromTo(a, b) = if itemEq(a, b) then LCons(a, LNil())
+  else LCons(a, itemFromTo(succItem(a), b))
+//│ @ctml-search calls=157 cuts=0
+//│ ═══[TYPE ERROR] Variable 'itemEq' has no type.
+
+/** One of the two banks. */
+abstract class Bank: LeftBank | RightBank
+/** The starting bank. */
+data class LeftBank() extends Bank
+/** The destination bank. */
+data class RightBank() extends Bank
+//│ LeftBank: Unit → LeftBank
+//│ RightBank: Unit → RightBank
+
+/** Test whether two positions name the same bank. */
+fun bankEq(a, b) = if a is
+  LeftBank() and b is LeftBank() then true
+  RightBank() and b is RightBank() then true
+  else false
+//│ @ctml-search calls=13809 cuts=28
+//│ bankEq: ∀α, β, γ. {α ≤ ¬({γ ≥ ({β ≤ LeftBank} ⟹ Bool) ∧ ({β ≤ ¬LeftBank} ⟹ Bool)} ⟹ ¬((¬({β ≤ LeftBank} ⟹ ⊥) ∨ ¬({β ≤ ¬LeftBank} ⟹ ⊥)) ∧ LeftBank)) ∨ ¬({β ≤ ¬({α ≤ RightBank, γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬(RightBank ∨ ¬RightBank)) ∨ ¬({α ≤ ¬RightBank} ⟹ ⊥)} ⟹ ¬(¬({γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬RightBank) ∨ (¬RightBank ∧ ¬LeftBank))), β ≤ ¬({α ≤ (¬({β ≤ LeftBank} ⟹ ⊥) ∨ ¬({β ≤ ¬LeftBank} ⟹ ⊥)) ∧ LeftBank, γ ≥ ({β ≤ LeftBank} ⟹ Bool) ∧ ({β ≤ ¬LeftBank} ⟹ Bool)} ⟹ ¬(LeftBank ∨ ¬LeftBank)) ∨ ¬({α ≤ ¬({γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬RightBank) ∨ (¬RightBank ∧ ¬LeftBank)} ⟹ ¬(¬({α ≤ RightBank, γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬(RightBank ∨ ¬RightBank)) ∨ ¬({α ≤ ¬RightBank} ⟹ ⊥))), γ ≥ ({α ≤ (¬({β ≤ LeftBank} ⟹ ⊥) ∨ ¬({β ≤ ¬({γ ≥ Bool} ⟹ ⊥) ∧ ¬LeftBank, γ ≥ Bool} ⟹ ⊥)) ∧ LeftBank} ⟹ ({β ≤ LeftBank} ⟹ Bool) ∧ ({β ≤ ¬({γ ≥ Bool} ⟹ ⊥) ∧ ¬LeftBank} ⟹ Bool)) ∧ ({β ≤ ¬({α ≤ RightBank, γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬(RightBank ∨ ¬RightBank)) ∨ ¬({α ≤ ¬RightBank, γ ≥ Bool} ⟹ ⊥), α ≤ ¬({γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬RightBank) ∨ (¬({γ ≥ Bool} ⟹ RightBank) ∧ ¬LeftBank)} ⟹ ({α ≤ RightBank} ⟹ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)) ∧ ({α ≤ ¬RightBank} ⟹ Bool))} ⟹ α → β → γ
+
+/** The positions of Bono, the Edge, Larry, and Adam in that order. */
+data class State(b: Bank, e: Bank, l: Bank, a: Bank)
+//│ @ctml-search calls=666 cuts=0
+//│ State: ∀α, β, γ, δ. {β ≤ Bank, δ ≤ Bank, γ ≤ Bank, α ≤ Bank} ⟹ α → β → γ → δ → ((((State ∧ {b: α}) ∧ {e: β}) ∧ {l: γ}) ∧ {a: δ})
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Test equality of all four positions. */
+fun stateEq(s1, s2) = if s1 is State(a, b, c, d) and s2 is State(e, f, g, h) then
+  bankEq(a, e) && bankEq(b, f) && bankEq(c, g) && bankEq(d, h)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Return Bono's current bank. */
+fun bonoPos(s) = if s is State(a, _, _, _) then a
+//│ @ctml-search calls=266 cuts=0
+//│ bonoPos: ∀α. (((({b: α} ∧ State) ∧ {e: ⊤}) ∧ {l: ⊤}) ∧ {a: ⊤}) → α
+
+/** Return the Edge's current bank. */
+fun edgePos(s) = if s is State(_, b, _, _) then b
+//│ @ctml-search calls=266 cuts=0
+//│ edgePos: ∀α. (((({e: α} ∧ State) ∧ {b: ⊤}) ∧ {l: ⊤}) ∧ {a: ⊤}) → α
+
+/** Return Larry's current bank. */
+fun larryPos(s) = if s is State(_, _, c, _) then c
+//│ @ctml-search calls=266 cuts=0
+//│ larryPos: ∀α. (((({l: α} ∧ State) ∧ {b: ⊤}) ∧ {e: ⊤}) ∧ {a: ⊤}) → α
+
+/** Return Adam's current bank. */
+fun adamPos(s) = if s is State(_, _, _, d) then d
+//│ @ctml-search calls=266 cuts=0
+//│ adamPos: ∀α. (((({a: α} ∧ State) ∧ {b: ⊤}) ∧ {e: ⊤}) ∧ {l: ⊤}) → α
+
+/** Start with everybody on the left. */
+val initialState = State(LeftBank(), LeftBank(), LeftBank(), LeftBank())
+//│ @ctml-search calls=400 cuts=0
+//│ initialState: (((State ∧ {b: LeftBank}) ∧ {e: LeftBank}) ∧ {l: LeftBank}) ∧ {a: LeftBank}
+
+/** Finish with everybody on the right. */
+val finalState = State(RightBank(), RightBank(), RightBank(), RightBank())
+//│ @ctml-search calls=376 cuts=0
+//│ finalState: (((State ∧ {b: RightBank}) ∧ {e: RightBank}) ∧ {l: RightBank}) ∧ {a: RightBank}
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Find the current bank of the given item. */
+fun position(i, s) = if i is
+  Bono() then bonoPos(s)
+  Edge() then edgePos(s)
+  Larry() then larryPos(s)
+  Adam() then adamPos(s)
+//│ @ctml-search calls=20001 cuts=31
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Move one item to pos, preserving the other three positions. */
+fun updateState(s, i, pos) = if s is State(a, b, c, d) and i is
+  Bono() then State(pos, b, c, d)
+  Edge() then State(a, pos, c, d)
+  Larry() then State(a, b, pos, d)
+  Adam() then State(a, b, c, pos)
+//│ @ctml-search calls=20001 cuts=115
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Return the opposite riverbank. */
+fun opposite(b) = if b is
+  LeftBank() then RightBank()
+  RightBank() then LeftBank()
+//│ @ctml-search calls=693 cuts=0
+//│ opposite: ∀α, β. {β ≥ ({α ≤ LeftBank} ⟹ RightBank) ∧ ({α ≤ RightBank} ⟹ LeftBank), α ≤ ¬({β ≥ RightBank} ⟹ ¬LeftBank) ∨ ¬({β ≥ LeftBank} ⟹ ¬RightBank)} ⟹ α → β
+
+:fixme // FIXME: stateEq has no inferred type.
+/** Test whether the history contains no entry with this state. */
+fun notSeen(state, states) =
+  all(pair => if pair is [_, s] then if stateEq(state, s) then false else true, states)
+//│ @ctml-search calls=32 cuts=0
+//│ ═══[TYPE ERROR] Variable 'stateEq' has no type.
+
+:fixme // FIXME: Checking the nested item and bank cases exhausts bounded inference.
+/** Prepend the source display line for one member. */
+fun writeItem(i, b, rest) = if i is
+  Bono() and b is LeftBank() then
+    append(nofibStringToList("    Bono |                    |\n"), rest)
+  Edge() and b is LeftBank() then
+    append(nofibStringToList("The Edge |                    |\n"), rest)
+  Larry() and b is LeftBank() then
+    append(nofibStringToList("   Larry |                    |\n"), rest)
+  Adam() and b is LeftBank() then
+    append(nofibStringToList("    Adam |                    |\n"), rest)
+  Bono() and b is RightBank() then
+    append(nofibStringToList("         |                    | Bono\n"), rest)
+  Edge() and b is RightBank() then
+    append(nofibStringToList("         |                    | The Edge\n"), rest)
+  Larry() and b is RightBank() then
+    append(nofibStringToList("         |                    | Larry\n"), rest)
+  Adam() and b is RightBank() then
+    append(nofibStringToList("         |                    | Adam\n"), rest)
+//│ @ctml-search calls=20001 cuts=38
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: writeItem has no inferred type.
+/** Prepend the display for the entire state. */
+fun writeState(state, s) =
+  append(
+    nofibStringToList("----------------------------------------\n"),
+    writeItem(Bono(), bonoPos(state),
+      writeItem(Edge(), edgePos(state),
+        writeItem(Larry(), larryPos(state),
+          writeItem(Adam(), adamPos(state),
+            append(nofibStringToList("----------------------------------------\n"), s)))))
+  )
+//│ @ctml-search calls=19 cuts=0
+//│ ═══[TYPE ERROR] Variable 'writeItem' has no type.
+
+/** Read the total crossing time from the most recent entry. */
+fun totalTime(history) = if history is LCons([time, _], _) then time
+//│ @ctml-search calls=93 cuts=0
+//│ totalTime: ∀α. ({head: ⟨α, ⊤⟩} ∧ LCons) → α
+
+:fixme // FIXME: writeState has no inferred type.
+/** Display a history with each time relative to the start of the crossing. */
+fun writeHistory(history, x) = if history is
+  LNil() then x
+  else
+    foldr(
+      (timestate, acc) => s => if timestate is [time, state] then
+        append(nofibStringToList("Time: "),
+          append(nofibStringToList(stringOfInt(totalTime(history) - time)),
+            LCons("\n", writeState(state, acc(s))))),
+      x => x,
+      history
+    )(x)
+//│ @ctml-search calls=97 cuts=0
+//│ ═══[TYPE ERROR] Variable 'writeState' has no type.
+
+:fixme // FIXME: writeHistory has no inferred type.
+/** Display every solution with its one-based number. */
+fun writeSolutions(solutions, count, s) = if solutions is
+  LNil() then s
+  LCons(item, next) then
+    append(nofibStringToList("Solution "),
+      append(nofibStringToList(stringOfInt(count)),
+        LCons("\n", writeHistory(item, writeSolutions(next, count + 1, s)))))
+//│ @ctml-search calls=70 cuts=0
+//│ ═══[TYPE ERROR] Variable 'writeHistory' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Keep the shortest histories in their original order. */
+fun minSolutions(history) = if history is
+  LNil() then LNil()
+  LCons(first, rest) then
+    /** Collect all histories tied at the best total encountered so far. */
+    fun minAcc(minSoFar, mins, ls) = if ls is
+      LNil() then mins
+      LCons(history, next) then
+        let total = totalTime(history)
+        if
+          minSoFar < total then minAcc(minSoFar, mins, next)
+          minSoFar === total then minAcc(minSoFar, LCons(history, mins), next)
+          else minAcc(total, LCons(history, LNil()), next)
+    reverse(minAcc(totalTime(first), LCons(first, LNil()), rest))
+//│ @ctml-search calls=20001 cuts=55
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** The crossing time of each member, in minutes. */
+fun u2times(i) = if i is
+  Bono() then 10
+  Edge() then 5
+  Larry() then 2
+  Adam() then 1
+//│ @ctml-search calls=3466 cuts=39
+//│ u2times: (Bono ∨ Edge ∨ Larry ∨ Adam) → Int
+
+:fixme // FIXME: itemFromTo has no inferred type.
+/** Enumerate solutions by moving one or two members at a time. */
+fun transfer(source, dest, location, countdown, history) =
+  if stateEq(source, dest) then LCons(LCons([countdown, dest], history), LNil())
+  else
+    let newHistory = LCons([countdown, dest], history)
+    let newLocation = opposite(location)
+    /** Try each single-member move from this bank. */
+    fun lscomp1(ls) = if ls is
+      LNil() then LNil()
+      LCons(item, xs) then
+        if bankEq(position(item, dest), location) then
+          let newDest = updateState(dest, item, newLocation)
+          if notSeen(newDest, history) then
+            let newTime = countdown + u2times(item)
+            LCons(transfer(source, newDest, newLocation, newTime, newHistory), lscomp1(xs))
+          else lscomp1(xs)
+        else lscomp1(xs)
+    let moveOne = concat(lscomp1(itemFromTo(Bono(), Adam())))
+    /** Try each first member of a two-member move. */
+    fun lscomp2(ls) = if ls is
+      LNil() then LNil()
+      LCons(i, xs) then
+        /** Try later members in source order, advancing the first member at the end. */
+        fun lscomp3(ls) = if ls is
+          LNil() then lscomp2(xs)
+          LCons(j, ys) then
+            if bankEq(position(i, dest), location) and bankEq(position(j, dest), location) then
+              let newDest = updateState(updateState(dest, i, newLocation), j, newLocation)
+              if notSeen(newDest, history) then
+                let newTime = countdown + u2times(i)
+                LCons(transfer(source, newDest, newLocation, newTime, newHistory), lscomp3(ys))
+              else lscomp3(ys)
+            else lscomp3(ys)
+        lscomp3(itemFromTo(succItem(i), Adam()))
+    let moveTwo = concat(lscomp2(itemFromTo(Bono(), Larry())))
+    append(moveOne, moveTwo)
+//│ @ctml-search calls=84 cuts=0
+//│ ═══[TYPE ERROR] Variable 'itemFromTo' has no type.
+
+:fixme // FIXME: writeSolutions has no inferred type.
+/** Solve the puzzle and display the optimal crossings. */
+fun testPuzzle_nofib(x) =
+  let time = if listLen(x) === 1 then 0 else raiseError("puzzle expects exactly one argument")
+  let solutions = transfer(initialState, finalState, RightBank(), time, LNil())
+  let mins = minSolutions(solutions)
+  writeSolutions(mins, 1, LNil())
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'writeSolutions' has no type.
+
+:fixme // FIXME: testPuzzle_nofib has no inferred type.
+/** Run the source workload with its one-element argument list. */
+fun main() = nofibListToString(testPuzzle_nofib(LCons(2, LNil())))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testPuzzle_nofib' has no type.
+
+// Check the bank and time fields on concrete puzzle values.
+bonoPos(initialState) as LeftBank
+adamPos(finalState) as RightBank
+opposite(edgePos(initialState)) as RightBank
+u2times(succItem(Bono())) as Int
+totalTime(LCons([17, finalState], LNil())) as Int
+//│ @ctml-search calls=64 cuts=0
+//│ LeftBank
+//│ @ctml-search calls=58 cuts=0
+//│ RightBank
+//│ @ctml-search calls=180 cuts=0
+//│ RightBank
+//│ @ctml-search calls=959 cuts=0
+//│ Int
+//│ @ctml-search calls=78 cuts=0
+//│ Int
+
+:te
+State(LeftBank(), RightBank(), Larry(), LeftBank())
+//│ @ctml-search calls=57 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
+//│ Typing error tree:
+//│   α ≤ β → γ
+//│     δ → ε → ((((State ∧ {b: ζ}) ∧ {e: η}) ∧ {l: δ}) ∧ {a: ε}) ≤ β → γ
+//│       β ≤ δ
+//│         β ≤ Bank
+//│           Larry ≤ Bank
+
+// Compare different banks using the inferred comparison function.
+bankEq(LeftBank(), RightBank()) as Bool
+//│ @ctml-search calls=10919 cuts=0
+//│ Bool
+
+:te
+bankEq(LeftBank(), RightBank()) as Str
+//│ @ctml-search calls=7689 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str.
+//│ Typing error tree:
+//│   α ≤ Str
+//│     (({δ ≤ (¬({β ≤ LeftBank} ⟹ ⊥) ∨ ¬({β ≤ ¬({γ ≥ Bool} ⟹ ⊥) ∧ ¬LeftBank, γ ≥ Bool} ⟹ ⊥)) ∧ LeftBank} ⟹ ({β ≤ LeftBank} ⟹ Bool) ∧ ({β ≤ ¬({γ ≥ Bool} ⟹ ⊥) ∧ ¬LeftBank} ⟹ Bool)) ∧ ({β ≤ ¬({δ ≤ RightBank, γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬(RightBank ∨ ¬RightBank)) ∨ ¬({δ ≤ ¬RightBank, γ ≥ Bool} ⟹ ⊥), δ ≤ ¬({γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬RightBank) ∨ (¬({γ ≥ Bool} ⟹ RightBank) ∧ ¬LeftBank)} ⟹ ({δ ≤ RightBank} ⟹ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)) ∧ ({δ ≤ ¬RightBank} ⟹ Bool))) ∨ (({β ≤ LeftBank} ⟹ Bool) ∧ ({β ≤ ¬LeftBank} ⟹ Bool)) ≤ Str
+//│       ({δ ≤ (¬({β ≤ LeftBank} ⟹ ⊥) ∨ ¬({β ≤ ¬({γ ≥ Bool} ⟹ ⊥) ∧ ¬LeftBank, γ ≥ Bool} ⟹ ⊥)) ∧ LeftBank} ⟹ ({β ≤ LeftBank} ⟹ Bool) ∧ ({β ≤ ¬({γ ≥ Bool} ⟹ ⊥) ∧ ¬LeftBank} ⟹ Bool)) ∧ ({β ≤ ¬({δ ≤ RightBank, γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬(RightBank ∨ ¬RightBank)) ∨ ¬({δ ≤ ¬RightBank, γ ≥ Bool} ⟹ ⊥), δ ≤ ¬({γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬RightBank) ∨ (¬({γ ≥ Bool} ⟹ RightBank) ∧ ¬LeftBank)} ⟹ ({δ ≤ RightBank} ⟹ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)) ∧ ({δ ≤ ¬RightBank} ⟹ Bool)) ≤ Str
+//│         (({β ≤ LeftBank} ⟹ Bool) ∧ ({β ≤ ¬({γ ≥ Bool} ⟹ ⊥) ∧ ¬LeftBank} ⟹ Bool)) ∧ ({β ≤ ¬({δ ≤ RightBank, γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬(RightBank ∨ ¬RightBank)) ∨ ¬({δ ≤ ¬RightBank, γ ≥ Bool} ⟹ ⊥), δ ≤ ¬({γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬RightBank) ∨ (¬({γ ≥ Bool} ⟹ RightBank) ∧ ¬LeftBank)} ⟹ ({δ ≤ RightBank} ⟹ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)) ∧ ({δ ≤ ¬RightBank} ⟹ Bool)) ≤ Str
+//│           Bool ∧ ({β ≤ ¬({γ ≥ Bool} ⟹ ⊥) ∧ ¬LeftBank} ⟹ Bool) ∧ ({β ≤ ¬({δ ≤ RightBank, γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬(RightBank ∨ ¬RightBank)) ∨ ¬({δ ≤ ¬RightBank, γ ≥ Bool} ⟹ ⊥), δ ≤ ¬({γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬RightBank) ∨ (¬({γ ≥ Bool} ⟹ RightBank) ∧ ¬LeftBank)} ⟹ ({δ ≤ RightBank} ⟹ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)) ∧ ({δ ≤ ¬RightBank} ⟹ Bool)) ≤ Str
+//│             Bool ∧ ({β ≤ ¬({δ ≤ RightBank, γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬(RightBank ∨ ¬RightBank)) ∨ ¬({δ ≤ ¬RightBank, γ ≥ Bool} ⟹ ⊥), δ ≤ ¬({γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬RightBank) ∨ (¬({γ ≥ Bool} ⟹ RightBank) ∧ ¬LeftBank)} ⟹ ({δ ≤ RightBank} ⟹ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)) ∧ ({δ ≤ ¬RightBank} ⟹ Bool)) ≤ Str
+//│               ({δ ≤ ¬({γ ≥ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)} ⟹ ¬RightBank) ∨ (¬({γ ≥ Bool} ⟹ RightBank) ∧ ¬LeftBank)} ⟹ ({δ ≤ RightBank} ⟹ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)) ∧ ({δ ≤ ¬RightBank} ⟹ Bool)) ∧ Bool ≤ Str
+//│                 (({δ ≤ RightBank} ⟹ ({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)) ∧ ({δ ≤ ¬RightBank} ⟹ Bool)) ∧ Bool ≤ Str
+//│                   (({β ≤ RightBank} ⟹ Bool) ∧ ({β ≤ ¬RightBank} ⟹ Bool)) ∧ ({δ ≤ ¬RightBank} ⟹ Bool) ∧ Bool ≤ Str
+//│                     ({β ≤ ¬RightBank} ⟹ Bool) ∧ ({δ ≤ ¬RightBank} ⟹ Bool) ∧ Bool ≤ Str
+//│                       ({δ ≤ ¬RightBank} ⟹ Bool) ∧ Bool ≤ Str
+//│                         Bool ≤ Str

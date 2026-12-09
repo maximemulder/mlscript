@@ -1,0 +1,300 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/ansi.mls.
+// The display and input use strict lists of source string code units. The input loop builds
+// a continuation and the deletion step runs it, so the dispatcher keeps those results distinct.
+
+/** The source clear-screen code. */
+val cls = nofibStringToList("L")
+//│ @ctml-search calls=7 cuts=0
+//│ cls: LNil ∨ LCons[Str]
+
+/** Build the position code, printing the row before the column. */
+fun goto(x, y) = LCons("E", LCons("[",
+  append(nofibStringToList(stringOfFloat(y)),
+    LCons(";", append(nofibStringToList(stringOfFloat(x)), LCons("H", LNil()))))))
+//│ @ctml-search calls=1007 cuts=0
+//│ goto: Num → Num → LCons[Str]
+
+/** Prefix text with a cursor position. */
+fun at(pos, s) = if pos is [x, y] then append(goto(x, y), s)
+//│ @ctml-search calls=154 cuts=0
+//│ at: ∀α. {α ≥ Str} ⟹ ⟨Num, Num⟩ → NofibList[α] → NofibList[α]
+
+/** Enclose text in the source highlight controls. */
+fun highlight(s) = append(nofibStringToList("ESC[7m"), append(s, nofibStringToList("ESC[0m")))
+//│ @ctml-search calls=117 cuts=0
+//│ highlight: ∀α. {α ≥ Str} ⟹ NofibList[α] → NofibList[α]
+
+/** End the program with an empty display suffix. */
+fun endInput(_) = nofibStringToList("")
+//│ @ctml-search calls=9 cuts=0
+//│ endInput: ⊤ → (LNil ∨ LCons[Str])
+
+/** Consume one character or call the end-of-input continuation. */
+fun readChar(eof, consume, cs) = if cs is
+  LNil() then eof(LNil())
+  LCons(c, rest) then consume(c, rest)
+//│ @ctml-search calls=2774 cuts=16
+//│ readChar: ∀α, β, γ, δ, ε, ζ. {α ≤ ¬({γ ≤ LNil} ⟹ ¬(LNil → δ)) ∨ ¬({β ≤ ε → ζ → δ, γ ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons} ⟹ ⊥), γ ≤ ¬({α ≤ LNil → δ} ⟹ ¬LNil) ∨ ¬({β ≤ ε → ζ → δ} ⟹ ¬((LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons)), β ≤ ¬({α ≤ LNil → δ, γ ≤ LNil} ⟹ ⊥) ∨ ¬({γ ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons} ⟹ ¬(ε → ζ → δ))} ⟹ α → β → γ → δ
+
+/** Read one character without consuming it. */
+fun peekChar(eof, consume, cs) = if cs is
+  LNil() then eof(LNil())
+  LCons(c, rest) then consume(c, LCons(c, rest))
+//│ @ctml-search calls=3302 cuts=16
+//│ peekChar: ∀α, β, γ, δ, ε, ζ. {ζ ≥ ({α ≤ LNil → δ, γ ≤ LNil} ⟹ ⊥) ∧ ({β ≤ ε → LCons[ζ] → δ, γ ≤ (LCons ∧ {tail: NofibList[ζ]}) ∧ {head: ε} ∧ LCons} ⟹ ε), α ≤ ¬({γ ≤ LNil} ⟹ ¬(LNil → δ)) ∨ ¬({β ≤ ε → LCons[ζ] → δ, γ ≤ (LCons ∧ {tail: NofibList[ζ]}) ∧ {head: ε} ∧ LCons, ζ ≥ ε} ⟹ ⊥), γ ≤ ¬({α ≤ LNil → δ} ⟹ ¬LNil) ∨ ¬({β ≤ ε → LCons[ζ] → δ, ζ ≥ ε} ⟹ ¬((LCons ∧ {tail: NofibList[ζ]}) ∧ {head: ε} ∧ LCons)), β ≤ ¬({α ≤ LNil → δ, γ ≤ LNil} ⟹ ⊥) ∨ ¬({γ ≤ (LCons ∧ {tail: NofibList[ζ]}) ∧ {head: ε} ∧ LCons, ζ ≥ ε} ⟹ ¬(ε → LCons[ζ] → δ))} ⟹ α → β → γ → δ
+
+readChar(_ => "EOF", (c, _) => c, LNil()) as Str
+//│ @ctml-search calls=19054 cuts=18
+//│ Str
+
+:te
+readChar(_ => "EOF", (c, _) => c, LNil()) as Int
+//│ @ctml-search calls=11530 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
+//│ Typing error tree:
+//│   α ≤ Int
+//│     ((({γ ≤ LNil → δ, β ≤ LNil} ⟹ Str) ∧ ({β ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons} ⟹ ε)) ∨ (({β ≤ LNil} ⟹ Str) ∧ ({β ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons} ⟹ ε)) ∨ (({β ≤ LNil} ⟹ Str) ∧ ({η ≤ ε → ζ → δ, β ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons} ⟹ ⊥))) ∨ Str ≤ Int
+//│       (({γ ≤ LNil → δ, β ≤ LNil} ⟹ Str) ∧ ({β ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons} ⟹ ε)) ∨ (({β ≤ LNil} ⟹ Str) ∧ ({β ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons} ⟹ ε)) ∨ (({β ≤ LNil} ⟹ Str) ∧ ({η ≤ ε → ζ → δ, β ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons} ⟹ ⊥)) ≤ Int
+//│         ({γ ≤ LNil → δ, β ≤ LNil} ⟹ Str) ∧ ({β ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons} ⟹ ε) ≤ Int
+//│           ({β ≤ LNil} ⟹ Str) ∧ ({β ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons} ⟹ ε) ≤ Int
+//│             Str ∧ ({β ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons} ⟹ ε) ≤ Int
+//│               β ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons
+//│                 θ ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons
+//│                   LNil ≤ (LCons ∧ {tail: ζ}) ∧ {head: ε} ∧ LCons
+//│                     LNil ≤ LCons ∧ {tail: ζ}
+//│                       LNil ≤ LCons
+//│               Str ≤ Int
+
+:fixme // FIXME: Applying the inferred reader to a nonempty input exceeds the solver budget.
+readChar(_ => "EOF", (c, _) => c, LCons("x", LNil())) as Str
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Applying the inferred peek operation exceeds the solver budget.
+peekChar(_ => "EOF", (_, input) => head(input), LCons("x", LNil())) as Str
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Advance past one character when there is any input. */
+fun pressAnyKey(prog, input) = readChar(prog, (_, rest) => prog(rest), input)
+//│ @ctml-search calls=20001 cuts=43
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Prepend a character before calling the input continuation. */
+fun unreadChar(c, prog, cs) = prog(LCons(c, cs))
+//│ @ctml-search calls=96 cuts=0
+//│ unreadChar: ∀α, β. α → (LCons[α] → β) → NofibList[α] → β
+
+unreadChar("x", head, LNil()) as Str
+//│ @ctml-search calls=171 cuts=0
+//│ Str
+
+/** Emit a character before the continuation's display suffix. */
+fun writeChar(c, prog, cs) = LCons(c, prog(cs))
+//│ @ctml-search calls=90 cuts=0
+//│ writeChar: ∀α, β. β → (α → NofibList[β]) → α → LCons[β]
+
+/** Emit a string before the continuation's display suffix. */
+fun writeString(s, prog, cs) = append(s, prog(cs))
+//│ @ctml-search calls=61 cuts=0
+//│ writeString: ∀α, β. NofibList[β] → (α → NofibList[β]) → α → NofibList[β]
+
+:fixme // FIXME: The declared append result loses the known empty result.
+writeString(LNil(), _ => LNil(), LNil()) as LNil
+//│ @ctml-search calls=49 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ LNil.
+//│ Typing error tree:
+//│   α ≤ LNil
+//│     NofibList[β] ≤ LNil
+//│       LCons[β] ≤ LNil
+
+type StrList = NofibList[Str]
+//│ StrList = NofibList[Str]
+
+writeString(LCons("x", LNil()), _ => LNil(), LNil()) as StrList
+writeString(LNil(), x => LCons(x, LNil()), "y") as StrList
+//│ @ctml-search calls=87 cuts=0
+//│ StrList
+//│ @ctml-search calls=104 cuts=0
+//│ StrList
+
+// The declared append result includes the empty list for every input.
+:te
+writeString(LCons("x", LNil()), _ => LNil(), LNil()) as LCons
+//│ @ctml-search calls=70 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ LCons.
+//│ Typing error tree:
+//│   α ≤ LCons
+//│     NofibList[β] ≤ LCons
+//│       LNil ≤ LCons
+
+/** Concatenate display fragments and then emit the continuation's suffix. */
+fun writes(ss, a, b) = writeString(concat(ss), a, b)
+//│ @ctml-search calls=115 cuts=0
+//│ writes: ∀α, β. NofibList[NofibList[β]] → (α → NofibList[β]) → α → NofibList[β]
+
+/** Emit the source bell code. */
+fun ringBell(prog, cs) = writeChar("B", prog, cs)
+//│ @ctml-search calls=74 cuts=0
+//│ ringBell: ∀α, β. {β ≥ Str} ⟹ (α → NofibList[β]) → α → LCons[β]
+
+/** Emit the clear-screen code. */
+fun clearScreen(a, b) = writeString(cls, a, b)
+//│ @ctml-search calls=256 cuts=0
+//│ clearScreen: ∀α, β, γ. {γ ≥ Str} ⟹ (α → (NofibList[β] ∧ NofibList[γ])) → α → (NofibList[β] ∨ NofibList[γ])
+
+/** Build a continuation that emits text at a position. */
+fun writeAt(pos, s, a) = if pos is [x, y] then p => writeString(append(goto(x, y), s), a, p)
+//│ @ctml-search calls=354 cuts=0
+//│ writeAt: ∀α, β, γ. {γ ≥ Str} ⟹ ⟨α, Num⟩ → NofibList[γ] → (β → NofibList[γ]) → ({α ≤ Num} ⟹ β → NofibList[γ])
+
+/** Build a continuation that moves the cursor. */
+fun moveTo(pos, a) = if pos is [x, y] then p => writeString(goto(x, y), a, p)
+//│ @ctml-search calls=246 cuts=0
+//│ moveTo: ∀α, β, γ. {γ ≥ Str} ⟹ ⟨α, Num⟩ → (β → NofibList[γ]) → ({α ≤ Num} ⟹ β → NofibList[γ])
+
+:fixme // FIXME: The LCons field type does not retain the empty tail.
+ringBell(_ => LNil(), LNil()) as (LCons & {head: Str} & {tail: LNil})
+//│ @ctml-search calls=46 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ (LCons ∧ {head: Str}) ∧ {tail: LNil}.
+//│ Typing error tree:
+//│   α ≤ (LCons ∧ {head: Str}) ∧ {tail: LNil}
+//│     LCons[β] ≤ (LCons ∧ {head: Str}) ∧ {tail: LNil}
+//│       LCons[β] ≤ {tail: LNil}
+//│         NofibList[β] ≤ LNil
+//│           LCons[β] ≤ LNil
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Reverse the accumulated characters, stopping at the first non-Cons, including "". */
+fun reverseInput(s, acc) = if s is LCons(c, rest) then reverseInput(rest, LCons(c, acc)) else acc
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: reverseInput has no inferred type.
+/** Supply the typed input in the order the user entered it. */
+fun returnn(s, consume) = consume(reverseInput(s, LNil()))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'reverseInput' has no type.
+
+/** The reversed input can end at the source string sentinel or an empty list. */
+type ReversedInput = Str | StrList
+/** Pass the entered text and remaining input to the rest of the display program. */
+type ConsumeInput = StrList -> StrList -> StrList
+//│ ReversedInput = Str ∨ StrList
+//│ ConsumeInput = StrList → StrList → StrList
+
+/** One step in the interactive input loop. */
+abstract class EditTask: ReadInput | DeleteInput
+/** Build the continuation for the next editing step. */
+data class ReadInput(
+  n: Int, reversed: ReversedInput, limit: Int, consume: ConsumeInput
+) extends EditTask
+/** Delete a character and run the continuation on the remaining input. */
+data class DeleteInput(
+  n: Int, reversed: ReversedInput, limit: Int, consume: ConsumeInput, input: StrList
+) extends EditTask
+//│ ReadInput: Int → ReversedInput → Int → ConsumeInput → ReadInput
+//│ DeleteInput: Int → ReversedInput → Int → ConsumeInput → StrList → DeleteInput
+
+:fixme // FIXME: returnn has no inferred type.
+/** Implement the source input loop and its two deletion branches. */
+fun edit(task) = if task is
+  DeleteInput(n, s, limit, consume, input) then
+    if 0 < n then
+      writeString(nofibStringToList("BS_BS"),
+        edit(ReadInput(n - 1, tail(s), limit, consume)), input)
+    else ringBell(edit(ReadInput(0, nofibStringToList(""), limit, consume)), input)
+  ReadInput(n, s, limit, consume) then input =>
+    let eof = returnn(s, consume)
+    /** Handle the next key and run the resulting display continuation. */
+    fun consumeChar(c, rest) =
+      if c == "B" then edit(DeleteInput(n, s, limit, consume, rest))
+      else if c == "D" then edit(DeleteInput(n, s, limit, consume, rest))
+      else if c == "`" then returnn(s, consume)(rest)
+      else if n < limit then
+        writeChar(c, edit(ReadInput(n + 1, LCons(c, s), limit, consume)), rest)
+      else ringBell(edit(ReadInput(n, s, limit, consume)), rest)
+    readChar(eof, consumeChar, input)
+//│ @ctml-search calls=1134 cuts=0
+//│ ═══[TYPE ERROR] Variable 'returnn' has no type.
+
+:fixme // FIXME: edit has no inferred type.
+/** Reserve input columns and read, retaining the source's empty-string initial accumulator. */
+fun readAt(pos, width, consume) =
+  writeAt(pos, replicate(width, "_"), moveTo(pos, edit(ReadInput(0, "", width, consume))))
+//│ @ctml-search calls=72 cuts=0
+//│ ═══[TYPE ERROR] Variable 'edit' has no type.
+
+:fixme // FIXME: readAt has no inferred type.
+/** Write the prompt and start reading immediately after it. */
+fun promptReadAt(pos, width, prompt, consume) = if pos is [x, y] then
+  writeAt(pos, prompt, readAt([numAdd(x, numFromInt(listLen(prompt))), y], width, consume))
+//│ @ctml-search calls=29 cuts=0
+//│ ═══[TYPE ERROR] Variable 'readAt' has no type.
+
+/** Center the reply with the source's fractional division of the character count. */
+fun replyColumn(reply) = numSub(40.0, divideToNum(listLen(reply), 2))
+//│ @ctml-search calls=35 cuts=0
+//│ replyColumn: NofibList[⊤] → Num
+
+replyColumn(LCons("x", LNil())) as Num
+//│ @ctml-search calls=45 cuts=0
+//│ Num
+
+:te
+replyColumn(LCons("x", "malformed tail"))
+//│ @ctml-search calls=11 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Str → β.
+//│ Typing error tree:
+//│   α ≤ Str → β
+//│     NofibList[γ] → LCons[γ] ≤ Str → β
+//│       Str ≤ NofibList[γ]
+
+/** The source list notation used to lay out the opening screen in order. */
+fun (::)(head, tail) = LCons(head, tail)
+//│ @ctml-search calls=53 cuts=0
+//│ ::: ∀α. α → NofibList[α] → LCons[α]
+
+:fixme // FIXME: pressAnyKey has no inferred type.
+/** Display the introduction, read a name, and wait for another key after the reply. */
+fun program(input) = writes(
+  cls ::
+  at([17.0, 5.0], highlight(nofibStringToList("Demonstration program"))) ::
+  at([48.0, 5.0], nofibStringToList("Version 1.0")) ::
+  at([17.0, 7.0], nofibStringToList("This program illustrates a simple approach")) ::
+  at([17.0, 8.0], nofibStringToList("to screen-based interactive programs using")) ::
+  at([17.0, 9.0], nofibStringToList("the Hugs functional programming system.")) ::
+  at([17.0, 11.0], nofibStringToList("Please press any key to continue ...")) ::
+  LNil(),
+  x => pressAnyKey(promptReadAt(
+    [17.0, 15.0],
+    18,
+    nofibStringToList("Please enter your name: "),
+    name =>
+      let reply = append(nofibStringToList("Hello "), append(name, nofibStringToList("!")))
+      writeAt([replyColumn(reply), 18.0], reply,
+        moveTo([1.0, 23.0],
+          y => writeString(nofibStringToList("I'm waiting..."), x => pressAnyKey(endInput, x), y)))
+  ), x),
+  input
+)
+//│ @ctml-search calls=743 cuts=0
+//│ ═══[TYPE ERROR] Variable 'pressAnyKey' has no type.
+
+:fixme // FIXME: program has no inferred type.
+/** Pipe the fixed input through the requested number of copies of the program. */
+fun testAnsi_nofib(n) =
+  foldr(compose, x => x, replicate(n, program))(nofibStringToList("testtesttest"))
+//│ @ctml-search calls=85 cuts=0
+//│ ═══[TYPE ERROR] Variable 'program' has no type.
+
+:fixme // FIXME: testAnsi_nofib has no inferred type.
+/** Join the display output for one run on the source input. */
+fun main() = nofibListToString(testAnsi_nofib(1))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testAnsi_nofib' has no type.

@@ -1,0 +1,292 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/primetest.mls.
+// Lists use LNil and LCons, and random streams use the shared memoizing delay and force.
+// Decimal input consists of nonempty UTF-16 code units produced by nofibStringToList.
+
+/** Test divisibility by two. */
+fun even(x) = intMod(x, 2) == 0
+//│ @ctml-search calls=34 cuts=0
+//│ even: Int → Bool
+
+/** Convert a decimal code unit to its digit value. */
+fun int_val_of_char(x) = nofibCharCode(x) - 48
+//│ @ctml-search calls=21 cuts=0
+//│ int_val_of_char: Str → Int
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Interpret the entire character list in base ten. */
+fun int_val_of_string(s) =
+  /** Accumulate decimal digits in source order. */
+  fun f(l, a) = if l is
+    LNil() then a
+    LCons(h, t) then f(t, 10 * a + int_val_of_char(h))
+  f(s, 0)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Split the source input at pipe characters. */
+fun lines(s) = if break_(x => x == "|", s) is [l, s_] then
+  let tt = if s_ is
+    LNil() then LNil()
+    LCons(_, s__) then lines(s__)
+  LCons(l, tt)
+//│ @ctml-search calls=20001 cuts=18
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Interpret a digit list in the given radix. */
+fun makeNumber(b, ls) = foldl((a, x) => a * b + x, 0, ls)
+//│ @ctml-search calls=122 cuts=0
+//│ makeNumber: Int → NofibList[Int] → Int
+
+/** Decompose a number into radix digits with the most significant digit first. */
+fun chop(b, n) =
+  /** Prepend each successive remainder to the digits already collected. */
+  fun chop_(a, n) = if divMod(n, b) is [q, r] and
+    n == 0 then a
+    else chop_(LCons(r, a), q)
+  chop_(LNil(), n)
+//│ @ctml-search calls=735 cuts=0
+//│ chop: Int → Int → (LCons[Int] ∨ LNil)
+
+/** Compute a modular power by repeated squaring. */
+fun powerMod(a, b, m) =
+  /** Reduce the exponent while carrying the modular product. */
+  fun f(a, b, c) =
+    /** Square through the even exponents before the next multiplication. */
+    fun g(a, b) =
+      if even(b) then g(intMod(a * a, m), intDiv(b, 2))
+      else f(a, b - 1, intMod(a * c, m))
+    if b == 0 then c else g(a, b)
+  if
+    b == 0 then 1
+    let a_ = intMod(a, m)
+    else f(a_, b - 1, a_)
+//│ @ctml-search calls=1076 cuts=0
+//│ powerMod: Int → Int → Int → Int
+
+/** Count the source binary digits. */
+fun log2(x) = listLen(chop(2, x))
+//│ @ctml-search calls=35 cuts=0
+//│ log2: Int → Int
+
+/** Produce the source combined pseudorandom stream from two seed states. */
+fun rands(s1, s2) =
+  let k = intDiv(s1, 53668)
+  let s1_ = (40014 * (s1 - k * 53668)) - k * 12211
+  let s1__ = if s1_ < 0 then s1_ + 2147483563 else s1_
+  let k_ = intDiv(s2, 52774)
+  let s2_ = (40692 * (s2 - k_ * 52774)) - k_ * 3791
+  let s2__ = if s2_ < 0 then s2_ + 2147483399 else s2_
+  let z = s1__ - s2__
+  if z < 1 then delay(() => LzCons(z + 2147483562, rands(s1__, s2__)))
+  else delay(() => LzCons(z, rands(s1__, s2__)))
+//│ @ctml-search calls=1830 cuts=0
+//│ rands: Int → Int → Delayed[LzCons[⊥]]
+
+/** Start the generator for seeds inside the source bounds. */
+fun randomInts(s1, s2) =
+  if (1 <= s1) and (s1 <= 2147483562) and (1 <= s2) and (s2 <= 2147483398)
+  then rands(s1, s2)
+  else raiseError("match error")
+//│ @ctml-search calls=323 cuts=0
+//│ randomInts: Int → Int → Delayed[LzCons[⊥]]
+
+/** Factor n - 1 as a power of two times an odd quotient. */
+fun findKQ(n) =
+  /** Repeatedly divide the quotient by two while it is even. */
+  fun f(k, q) = if divMod(q, 2) is [d, r] and
+    r == 0 then f(k + 1, d)
+    else [k, q]
+  f(0, n - 1)
+//│ @ctml-search calls=482 cuts=0
+//│ findKQ: Int → ⟨Int, Int⟩
+
+/** Return the strict prefix and the remaining delayed stream. */
+fun splitAtLz(n, ls) = [takeLz(n, ls), leaveLz(n, ls)]
+//│ @ctml-search calls=108 cuts=0
+//│ splitAtLz: ∀α, β. Int → (Delayed[NofibLazyNode[α]] ∧ Delayed[NofibLazyNode[β]]) → ⟨NofibList[α], Delayed[NofibLazyNode[β]]⟩
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Sample radix digits bounded by the given digit sequence. */
+fun uniform(nns, rrs) = if
+  nns is LCons(n, LNil()) and rrs is LCons(r, rs) then LCons(intMod(r, n), LNil())
+  nns is LCons(n, ns) and rrs is LCons(r, rs) and
+    let t = intMod(r, n + 1)
+    t == n then LCons(t, uniform(ns, rs))
+    else LCons(t, map(x => intMod(x, 65536), rs))
+//│ @ctml-search calls=20001 cuts=15
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: uniform has no inferred type.
+/** Draw one bounded random number and return the unused stream. */
+fun random(n, rs) =
+  let ns = chop(65536, n)
+  if splitAtLz(listLen(ns), rs) is [rs1, rs2] then [makeNumber(65536, uniform(ns, rs1)), rs2]
+//│ @ctml-search calls=8 cuts=0
+//│ ═══[TYPE ERROR] Variable 'uniform' has no type.
+
+// The prefix of an inferred stream has the corresponding strict list element type.
+takeLz(2, iterate(x => x + 1, 1)) as NofibList[Int]
+//│ @ctml-search calls=70 cuts=0
+//│ NofibList[Int]
+
+:te
+takeLz(2, iterate(x => x + 1, 1)) as NofibList[Str]
+//│ @ctml-search calls=60 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ NofibList[Str].
+//│ Typing error tree:
+//│   α ≤ NofibList[Str]
+//│     NofibList[β] ≤ NofibList[Str]
+//│       β ≤ Str
+//│         γ ≤ Str
+//│           Int ≤ Str
+
+:fixme // FIXME: Inference fails at the nonempty prefix match in the modular witness test.
+/** Test whether a supplied base passes the modular witness test. */
+fun singleTestX(n, kq, x) =
+  /** Square a residue modulo the candidate prime. */
+  fun square(x) = intMod(x * x, n)
+  /** Stop at the first residue equal to n - 1 or 1. */
+  fun witness(ls) = if ls is
+    LNil() then false
+    LCons(t, ts) and
+      t == (n - 1) then true
+      t == 1 then false
+      else witness(ts)
+  if kq is [k, q] and takeLz(k, iterate(square, powerMod(x, q, n))) is LCons(t, ts) then
+    (t == 1) || (t == (n - 1)) || witness(ts)
+//│ @ctml-search calls=288 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ. {γ ≤ Bool, ε ≤ β → γ, δ ≤ Int, β ≥ α} ⟹ (LCons ∧ {tail: α}) → Bool ≤ ζ → η.
+//│ Typing error tree:
+//│   ∀α, β, γ. {γ ≤ Bool, ε ≤ β → γ, δ ≤ Int, β ≥ α} ⟹ (LCons ∧ {tail: α}) → Bool ≤ ζ → η
+//│     {κ ≤ Bool, ε ≤ ι → κ, δ ≤ Int, ι ≥ θ} ⟹ (LCons ∧ {tail: θ}) → Bool ≤ ζ → η
+//│       {ε ≤ ι → κ, δ ≤ Int, ι ≥ θ} ⟹ (LCons ∧ {tail: θ}) → Bool ≤ ζ → η
+//│         {δ ≤ Int, ι ≥ θ} ⟹ (LCons ∧ {tail: θ}) → Bool ≤ ζ → η
+//│           {ι ≥ θ} ⟹ (LCons ∧ {tail: θ}) → Bool ≤ ζ → η
+//│             (LCons ∧ {tail: θ}) → Bool ≤ ζ → η
+//│               ζ ≤ LCons ∧ {tail: θ}
+//│                 NofibList[λ] ≤ LCons ∧ {tail: θ}
+//│                   LNil ≤ LCons ∧ {tail: θ}
+//│                     LNil ≤ LCons
+
+:fixme // FIXME: singleTestX has no inferred type.
+/** Draw a base, test it, and return the remaining stream. */
+fun singleTest(n, kq, rs) = if random(n - 2, rs) is [x, rs_] then
+  [singleTestX(n, kq, 2 + x), rs_]
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'singleTestX' has no type.
+
+:fixme // FIXME: singleTest has no inferred type.
+/** Run at most k trials and keep the remaining random state. */
+fun multiTest(k, rs, n) =
+  /** Stop at the first witness of compositeness. */
+  fun mTest(k, rs) = if
+    k == 0 then [true, rs]
+    singleTest(n, findKQ(n), rs) is [t, rs_] and
+      t then mTest(k - 1, rs_)
+      else [false, rs_]
+  if ((n <= 1) || even(n)) then [n == 2, rs] else mTest(k, rs)
+//│ @ctml-search calls=306 cuts=0
+//│ ═══[TYPE ERROR] Variable 'singleTest' has no type.
+
+:fixme // FIXME: multiTest has no inferred type.
+/** Parse and classify one candidate before continuing with its remaining stream. */
+fun doLine(cs, cont, rs) =
+  let n = int_val_of_string(cs)
+  if multiTest(100, rs, n) is [t, rs_] and
+    t then LCons("Probably prime", cont(rs_))
+    else LCons("Composite", cont(rs_))
+//│ @ctml-search calls=234 cuts=0
+//│ ═══[TYPE ERROR] Variable 'multiTest' has no type.
+
+:fixme // FIXME: doLine has no inferred type.
+/** Classify the input candidates while threading the random state between lines. */
+fun doInput(state, lls) = if lls is
+  LNil() then LNil()
+  LCons(l, ls) then doLine(l, state => doInput(state, ls), state)
+//│ @ctml-search calls=20 cuts=0
+//│ ═══[TYPE ERROR] Variable 'doLine' has no type.
+
+:fixme // FIXME: doInput has no inferred type.
+/** Seed the stream with the two source constants. */
+fun process(process_arg1) = doInput(randomInts(111, 47), process_arg1)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'doInput' has no type.
+
+:fixme // FIXME: process has no inferred type.
+/** Run the source pipe-separated workload. */
+fun testPrimetest_nofib(d) =
+  let cts = nofibStringToList("24|48|47|1317|8901")
+  process(lines(cts))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'process' has no type.
+
+:fixme // FIXME: testPrimetest_nofib has no inferred type.
+/** Render the five classifications in source list format. */
+fun main() = testPrimetest_nofib(0).toString()
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testPrimetest_nofib' has no type.
+
+int_val_of_char("7") as Int
+makeNumber(10, LCons(4, LCons(7, LNil()))) as Int
+powerMod(3, 5, 7) as Int
+findKQ(47) as [Int, Int]
+//│ @ctml-search calls=8 cuts=0
+//│ Int
+//│ @ctml-search calls=72 cuts=0
+//│ Int
+//│ @ctml-search calls=22 cuts=0
+//│ Int
+//│ @ctml-search calls=8 cuts=0
+//│ ⟨Int, Int⟩
+
+:fixme // FIXME: The declared lazy tail type admits the empty-node case.
+/** Check the seed validation and force two successive random cells. */
+fun firstTwoRandoms(s1, s2) =
+  if force(randomInts(s1, s2)) is LzCons(h, t) and force(t) is LzCons(next, rest)
+  then [h, next]
+//│ @ctml-search calls=253 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. ((LzCons ∧ {head: α}) ∧ LzCons ∧ {tail: Delayed[LzCons ∧ {head: β}]}) → ⟨α, β⟩ ≤ γ → δ.
+//│ Typing error tree:
+//│   ∀α, β. ((LzCons ∧ {head: α}) ∧ LzCons ∧ {tail: Delayed[LzCons ∧ {head: β}]}) → ⟨α, β⟩ ≤ γ → δ
+//│     ((LzCons ∧ {head: ε}) ∧ LzCons ∧ {tail: Delayed[LzCons ∧ {head: ζ}]}) → ⟨ε, ζ⟩ ≤ γ → δ
+//│       γ ≤ (LzCons ∧ {head: ε}) ∧ LzCons ∧ {tail: Delayed[LzCons ∧ {head: ζ}]}
+//│         LzCons[⊥] ≤ (LzCons ∧ {head: ε}) ∧ LzCons ∧ {tail: Delayed[LzCons ∧ {head: ζ}]}
+//│           LzCons[⊥] ≤ LzCons ∧ {tail: Delayed[LzCons ∧ {head: ζ}]}
+//│             LzCons[⊥] ≤ {tail: Delayed[LzCons ∧ {head: ζ}]}
+//│               Delayed[NofibLazyNode[⊥]] ≤ Delayed[LzCons ∧ {head: ζ}]
+//│                 NofibLazyNode[⊥] ≤ LzCons ∧ {head: ζ}
+//│                   LzNil ≤ LzCons ∧ {head: ζ}
+//│                     LzNil ≤ LzCons
+
+:fixme // FIXME: firstTwoRandoms has no inferred type.
+firstTwoRandoms(111, 47) as [Int, Int]
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'firstTwoRandoms' has no type.
+
+/** A proper strict list of integer digits. */
+type IntList = NofibList[Int]
+/** A proper delayed list of integer digits. */
+type IntStream = Delayed[NofibLazyNode[Int]]
+//│ IntList = NofibList[Int]
+//│ IntStream = Delayed[NofibLazyNode[Int]]
+
+rands(111, 47) as IntStream
+//│ @ctml-search calls=22 cuts=0
+//│ IntStream
+
+splitAtLz(1, delay(() => LzCons(7, delay(() => LzNil())))) as [IntList, IntStream]
+//│ @ctml-search calls=152 cuts=0
+//│ ⟨IntList, IntStream⟩
+
+:te
+powerMod("bad", 5, 7)
+//│ @ctml-search calls=2 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → Int → Int → Int ≤ Str → α.
+//│ Typing error tree:
+//│   Int → Int → Int → Int ≤ Str → α
+//│     Str ≤ Int

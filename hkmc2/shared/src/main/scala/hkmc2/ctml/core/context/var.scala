@@ -28,7 +28,7 @@ extension (ctx: TypeContext)
 extension (ctx: SubContext)
   /** Get the class definition of a class variable. */
   def getClassDef(var_ : ClassVar): ClassDecl =
-    ctx.clauses.classDefs.find(_.name == var_.name) match
+    ctx.clauses.iterator.classDefs.find(_.name == var_.name) match
       case Some(decl) =>
         decl
       case None =>

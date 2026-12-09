@@ -1,0 +1,394 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/pretty.mls.
+// A single dispatcher visits the current fragment or resumes the stack of pending fragments.
+
+/** A document fragment. */
+abstract class CSeq: CAppend | CIndent | CStr | CCh | CNil | CNewline
+/** Append two fragments at the current indentation. */
+data class CAppend(a: CSeq, b: CSeq) extends CSeq
+/** Increase indentation within a fragment. */
+data class CIndent(a: Int, b: CSeq) extends CSeq
+/** A fragment containing a list of source character code units. */
+data class CStr(a: NofibList[Str]) extends CSeq
+/** A fragment containing one source character code unit. */
+data class CCh(a: Str) extends CSeq
+/** The empty fragment. */
+data class CNil() extends CSeq
+/** A newline fragment. */
+data class CNewline() extends CSeq
+//│ CAppend: CSeq → CSeq → CAppend
+//│ CIndent: Int → CSeq → CIndent
+//│ CStr: NofibList[Str] → CStr
+//│ CCh: Str → CCh
+//│ CNil: Unit → CNil
+//│ CNewline: Unit → CNewline
+
+/** A presentation style. */
+abstract class PprStyle: PprForUser | PprDebug | PprShowAll | PprInterface
+/** User-facing presentation. */
+data class PprForUser() extends PprStyle
+/** Debug presentation. */
+data class PprDebug() extends PprStyle
+/** Presentation with all details. */
+data class PprShowAll() extends PprStyle
+/** Interface presentation. */
+data class PprInterface() extends PprStyle
+//│ PprForUser: Unit → PprForUser
+//│ PprDebug: Unit → PprDebug
+//│ PprShowAll: Unit → PprShowAll
+//│ PprInterface: Unit → PprInterface
+
+/** The empty document fragment. */
+val cNil = CNil()
+//│ @ctml-search calls=5 cuts=0
+//│ cNil: CNil
+
+/** A document fragment ending the current line. */
+val cNL = CNewline()
+//│ @ctml-search calls=5 cuts=0
+//│ cNL: CNewline
+
+/** Concatenate two document fragments. */
+fun cAppend(cs1, cs2) = CAppend(cs1, cs2)
+//│ @ctml-search calls=26 cuts=0
+//│ cAppend: CSeq → CSeq → CAppend
+
+/** Indent a document fragment. */
+fun cIndent(n, cs) = CIndent(n, cs)
+//│ @ctml-search calls=26 cuts=0
+//│ cIndent: Int → CSeq → CIndent
+
+/** Form a fragment from a character list. */
+fun cStr(s) = CStr(s)
+//│ @ctml-search calls=7 cuts=0
+//│ cStr: NofibList[Str] → CStr
+
+/** Form a fragment from a character. */
+fun cCh(c) = CCh(c)
+//│ @ctml-search calls=7 cuts=0
+//│ cCh: Str → CCh
+
+/** Prepend tabs of width eight followed by the remaining spaces. */
+fun mkIndent(n, s) = if
+  n === 0 then s
+  8 <= n then LCons("\t", mkIndent(n - 8, s))
+  else LCons(" ", mkIndent(n - 1, s))
+//│ @ctml-search calls=944 cuts=0
+//│ mkIndent: ∀α, β. {α ≤ NofibList[β]} ⟹ Int → α → (LCons[β] ∨ α)
+
+/** Proper list of source characters. */
+type Text = NofibList[Str]
+//│ Text = NofibList[Str]
+
+mkIndent(3, LNil()) as Text
+//│ @ctml-search calls=67 cuts=0
+//│ Text
+
+declare fun suffix: Text
+//│ suffix: Text
+
+mkIndent(9, suffix) as Text
+//│ @ctml-search calls=45 cuts=0
+//│ Text
+
+mkIndent as (Int -> Text -> Text)
+//│ @ctml-search calls=56 cuts=0
+//│ Int → Text → Text
+
+:te
+mkIndent(9, LCons(1, LNil())) as Text
+//│ @ctml-search calls=58 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Text.
+//│ Typing error tree:
+//│   α ≤ Text
+//│     LCons[β] ∨ γ ≤ Text
+//│       LCons[β] ∨ γ ≤ NofibList[Str]
+//│         LCons[β] ≤ NofibList[Str]
+//│           β ≤ Str
+//│             δ ≤ Str
+//│               Int ≤ Str
+
+/** The columns and fragments that remain to be rendered. */
+type PendingFragments = NofibList[[Int, CSeq]]
+//│ PendingFragments = NofibList[⟨Int, CSeq⟩]
+
+/** A step of document rendering. */
+abstract class FlattenTask: Pending | Fragment
+/** Resume the pending stack of column and fragment pairs. */
+data class Pending(seqs: PendingFragments) extends FlattenTask
+/** Process a fragment at the given column before resuming the stack. */
+data class Fragment(col: Int, seq: CSeq, seqs: PendingFragments) extends FlattenTask
+//│ Pending: PendingFragments → Pending
+//│ Fragment: Int → CSeq → PendingFragments → Fragment
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Flatten fragments in source order, indenting only at the start of each line. */
+fun flatten(nlp, task) = if task is
+  Pending(seqs) and seqs is
+    LNil() then LNil()
+    LCons([col, seq], rest) then flatten(nlp, Fragment(col, seq, rest))
+  Fragment(n, cseq, seqs) and cseq is
+    CNil() then flatten(nlp, Pending(seqs))
+    CAppend(seq1, seq2) then flatten(nlp, Fragment(n, seq1, LCons([n, seq2], seqs)))
+    CIndent(n_, seq) then flatten(nlp, Fragment(n_ + n, seq, seqs))
+    CNewline() then LCons("\n", flatten(true, Pending(seqs)))
+    CStr(s) then
+      if nlp then mkIndent(n, append(s, flatten(false, Pending(seqs))))
+      else append(s, flatten(false, Pending(seqs)))
+    CCh(c) then
+      if nlp then mkIndent(n, LCons(c, flatten(false, Pending(seqs))))
+      else LCons(c, flatten(false, Pending(seqs)))
+//│ @ctml-search calls=20001 cuts=24
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: flatten has no inferred type.
+/** Render a fragment at the beginning of a line. */
+fun cShow(seq) = flatten(true, Fragment(0, seq, LNil()))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'flatten' has no type.
+
+/** A fragment with its final line length, emptiness, and single-line fit flag. */
+data class MkPrettyRep(cseq, n: Int, b1: Bool, b2: Bool)
+//│ @ctml-search calls=545 cuts=0
+//│ MkPrettyRep: ∀α, β, γ, δ. {β ≤ Int, δ ≤ Bool, γ ≤ Bool} ⟹ α → β → γ → δ → ((((MkPrettyRep ∧ {cseq: α}) ∧ {n: β}) ∧ {b1: γ}) ∧ {b2: δ})
+
+:fixme // FIXME: cShow has no inferred type.
+/** Render a printer at the requested width. */
+fun ppShow(width, p) = if p(width, false) is
+  MkPrettyRep(seq, _, _, _) then cShow(seq)
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'cShow' has no type.
+
+:fixme // FIXME: cShow has no inferred type.
+/** Render a printer at the default width of eighty. */
+fun ppUnformatted(p) = if p(80, false) is
+  MkPrettyRep(seq, _, _, _) then cShow(seq)
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'cShow' has no type.
+
+/** Build the empty document at the given width. */
+fun ppNil(width, is_vert) = MkPrettyRep(cNil, 0, true, 0 <= width)
+//│ @ctml-search calls=311 cuts=0
+//│ ppNil: Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CNil}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+
+ppNil(0, false).b1 as Bool
+//│ @ctml-search calls=44 cuts=0
+//│ Bool
+
+:te
+MkPrettyRep(CNil(), 0, 1, false)
+//│ @ctml-search calls=39 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
+//│ Typing error tree:
+//│   α ≤ Int → β
+//│     γ → δ → ((((MkPrettyRep ∧ {cseq: ε}) ∧ {n: ζ}) ∧ {b1: γ}) ∧ {b2: δ}) ≤ Int → β
+//│       Int ≤ γ
+//│         Int ≤ Bool
+
+/** Build a character-list document at the given width. */
+fun ppStr(s, width, is_vert) =
+  let ls = listLen(s)
+  MkPrettyRep(cStr(s), ls, false, ls <= width)
+//│ @ctml-search calls=457 cuts=0
+//│ ppStr: NofibList[Str] → Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CStr}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+
+/** Build a one-character document at the given width. */
+fun ppChar(c, width, is_vert) = MkPrettyRep(cCh(c), 1, false, 1 <= width)
+//│ @ctml-search calls=361 cuts=0
+//│ ppChar: Str → Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CCh}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+
+ppChar("@", 80, false).n as Int
+ppChar("@", 80, false).cseq.a as Str
+ppStr(LCons("x", LNil()), 80, false).b2 as Bool
+//│ @ctml-search calls=49 cuts=0
+//│ Int
+//│ @ctml-search calls=56 cuts=0
+//│ Str
+//│ @ctml-search calls=85 cuts=0
+//│ Bool
+
+:te
+cStr(LCons(1, LNil()))
+//│ @ctml-search calls=28 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment NofibList[Str] → CStr ≤ α → β.
+//│ Typing error tree:
+//│   NofibList[Str] → CStr ≤ α → β
+//│     α ≤ NofibList[Str]
+//│       LCons[γ] ≤ NofibList[Str]
+//│         γ ≤ Str
+//│           Int ≤ Str
+
+/** Render an integer as a document. */
+fun ppInt(n, width, is_vert) = ppStr(nofibStringToList(stringOfInt(n)), width, is_vert)
+//│ @ctml-search calls=234 cuts=0
+//│ ppInt: Int → Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CStr}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+
+/** Print a comma followed by a space. */
+fun pp_SP(a, b) = ppStr(nofibStringToList(", "), a, b)
+//│ @ctml-search calls=175 cuts=0
+//│ pp_SP: Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CStr}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+
+/** Print a space. */
+fun ppSP(a, b) = ppChar(" ", a, b)
+//│ @ctml-search calls=150 cuts=0
+//│ ppSP: Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CCh}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+
+/** Print an opening square bracket. */
+fun ppLbrack(a, b) = ppChar("[", a, b)
+//│ @ctml-search calls=150 cuts=0
+//│ ppLbrack: Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CCh}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+
+/** Print a closing square bracket. */
+fun ppRbrack(a, b) = ppChar("]", a, b)
+//│ @ctml-search calls=150 cuts=0
+//│ ppRbrack: Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CCh}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+
+/** Print an opening parenthesis. */
+fun ppLparen(a, b) = ppChar("(", a, b)
+//│ @ctml-search calls=150 cuts=0
+//│ ppLparen: Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CCh}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+
+/** Print a closing parenthesis. */
+fun ppRparen(a, b) = ppChar(")", a, b)
+//│ @ctml-search calls=150 cuts=0
+//│ ppRparen: Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CCh}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+
+/** Print a semicolon. */
+fun ppSemi(a, b) = ppChar(";", a, b)
+//│ @ctml-search calls=150 cuts=0
+//│ ppSemi: Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CCh}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+
+/** Print a comma. */
+fun ppComma(a, b) = ppChar(",", a, b)
+//│ @ctml-search calls=150 cuts=0
+//│ ppComma: Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CCh}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})
+
+/** Select the second value if the first is true. */
+fun andL(a, b) = if a then b else false
+//│ @ctml-search calls=80 cuts=0
+//│ andL: ∀α. Bool → α → (α ∨ Bool)
+
+/** Select the second value if the first is false. */
+fun orL(a, b) = if a then true else b
+//│ @ctml-search calls=78 cuts=0
+//│ orL: ∀α. Bool → α → (α ∨ Bool)
+
+/** Put two documents beside each other without a separator. */
+fun ppBeside(p1, p2, width, is_vert) = if p1(width, false) is
+  MkPrettyRep(seq1, ll1, emp1, sl1) and p2(width - ll1, false) is
+    MkPrettyRep(seq2, ll2, emp2, sl2) then
+      MkPrettyRep(cAppend(seq1, cIndent(ll1, seq2)), ll1 + ll2,
+        andL(emp1, emp2), andL(0 <= width, andL(sl1, sl2)))
+//│ @ctml-search calls=4178 cuts=0
+//│ ppBeside: ∀α. (α → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep)) → (Int → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep)) → α → ({α ≤ Int} ⟹ ⊤ → ((((MkPrettyRep ∧ {cseq: CAppend}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool}))
+
+/** Arrange the documents horizontally in order, with no separators. */
+fun ppBesides(ps) = if ps is
+  LNil() then ppNil
+  LCons(_, _) then foldr1((a, b) => (c, d) => ppBeside(a, b, c, d), ps)
+//│ @ctml-search calls=2132 cuts=0
+//│ ppBesides: ∀α, β. {β ≥ ({α ≤ LNil} ⟹ Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CNil}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})) ∧ ({α ≤ LCons[β ∧ (Int → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep))]} ⟹ Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CAppend}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})), α ≤ ¬({β ≥ Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CNil}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})} ⟹ ¬LNil) ∨ ¬({β ≥ Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CAppend}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})} ⟹ ¬LCons[β ∧ (Int → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep))])} ⟹ α → β
+
+/** Put two documents beside each other with a space when both are nonempty. */
+fun ppBesideSP(p1, p2, width, is_vert) = if p1(width, false) is
+  MkPrettyRep(seq1, ll1, emp1, sl1) then
+    let li = if emp1 then 0 else ll1 + 1
+    if p2(width - li, false) is MkPrettyRep(seq2, ll2, emp2, sl2) then
+      let wi = if emp1 then 0 else 1
+      let sp = if orL(emp1, emp2) then cNil else cCh(" ")
+      MkPrettyRep(cAppend(seq1, cAppend(sp, cIndent(li, seq2))), li + ll2,
+        andL(emp1, emp2), andL(wi <= width, andL(sl1, sl2)))
+//│ @ctml-search calls=4580 cuts=0
+//│ ppBesideSP: ∀α. (α → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep)) → (Int → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep)) → α → ({α ≤ Int} ⟹ ⊤ → ((((MkPrettyRep ∧ {cseq: CAppend}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool}))
+
+/** Arrange the documents horizontally, separating nonempty items with spaces. */
+fun ppCat(ps) = if ps is
+  LNil() then ppNil
+  LCons(_, _) then foldr1((a, b) => (c, d) => ppBesideSP(a, b, c, d), ps)
+//│ @ctml-search calls=2132 cuts=0
+//│ ppCat: ∀α, β. {β ≥ ({α ≤ LNil} ⟹ Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CNil}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})) ∧ ({α ≤ LCons[β ∧ (Int → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep))]} ⟹ Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CAppend}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})), α ≤ ¬({β ≥ Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CNil}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})} ⟹ ¬LNil) ∨ ¬({β ≥ Int → ⊤ → ((((MkPrettyRep ∧ {cseq: CAppend}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool})} ⟹ ¬LCons[β ∧ (Int → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep))])} ⟹ α → β
+
+/** Stack two documents vertically, with a newline when both are nonempty. */
+fun ppAbove(p1, p2, width, is_vert) = if p1(width, true) is
+  MkPrettyRep(seq1, ll1, emp1, sl1) and p2(width, true) is
+    MkPrettyRep(seq2, ll2, emp2, sl2) then
+      let nl = if orL(emp1, emp2) then cNil else cNL
+      MkPrettyRep(cAppend(seq1, cAppend(nl, seq2)), ll2, andL(emp1, emp2), false)
+//│ @ctml-search calls=4322 cuts=0
+//│ ppAbove: ∀α, β. {β ≤ Int} ⟹ (α → Bool → (((({n: ⊤} ∧ {b2: ⊤}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep)) → (α → Bool → (((({n: β} ∧ {b2: ⊤}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep)) → α → ⊤ → ((((MkPrettyRep ∧ {cseq: CAppend}) ∧ {n: β}) ∧ {b1: Bool}) ∧ {b2: Bool})
+
+/** Stack the documents vertically in order. */
+fun ppAboves(ps, a, b) = if ps is
+  LNil() then ppNil(a, b)
+  LCons(_, _) then foldr1((a, b) => (c, d) => ppAbove(a, b, c, d), ps)(a, b)
+//│ @ctml-search calls=5643 cuts=0
+//│ ppAboves: ∀α, β, γ, δ, ε. {δ ≥ ({β ≤ Int, α ≤ LNil} ⟹ (((MkPrettyRep ∧ {cseq: CNil}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool}) ∧ ({α ≤ LCons[β → ((γ → δ) ∧ (Bool → (((({n: ε} ∧ {b2: ⊤}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep)))], ε ≤ Int} ⟹ (((MkPrettyRep ∧ {cseq: CAppend}) ∧ {n: ε}) ∧ {b1: Bool}) ∧ {b2: Bool}), β ≤ ¬({α ≤ LNil, δ ≥ (((MkPrettyRep ∧ {cseq: CNil}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool}} ⟹ ¬Int) ∨ ¬({α ≤ LCons[β → ((γ → δ) ∧ (Bool → (((({n: ε} ∧ {b2: ⊤}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep)))], δ ≥ (((MkPrettyRep ∧ {cseq: CAppend}) ∧ {n: ε}) ∧ {b1: Bool}) ∧ {b2: Bool}, ε ≤ Int} ⟹ ⊥), α ≤ ¬({β ≤ Int, δ ≥ (((MkPrettyRep ∧ {cseq: CNil}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool}} ⟹ ¬LNil) ∨ ¬({δ ≥ (((MkPrettyRep ∧ {cseq: CAppend}) ∧ {n: ε}) ∧ {b1: Bool}) ∧ {b2: Bool}, ε ≤ Int} ⟹ ¬LCons[β → ((γ → δ) ∧ (Bool → (((({n: ε} ∧ {b2: ⊤}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep)))]), ε ≤ ¬({β ≤ Int, α ≤ LNil, δ ≥ (((MkPrettyRep ∧ {cseq: CNil}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool}} ⟹ ⊥) ∨ ¬({α ≤ LCons[β → ((γ → δ) ∧ (Bool → (((({n: ε} ∧ {b2: ⊤}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep)))], δ ≥ (((MkPrettyRep ∧ {cseq: CAppend}) ∧ {n: ε}) ∧ {b1: Bool}) ∧ {b2: Bool}} ⟹ ¬Int)} ⟹ α → β → γ → δ
+
+ppBeside(ppLparen, ppRparen, 80, false).n as Int
+ppBesideSP(ppLparen, ppRparen, 80, false).b2 as Bool
+//│ @ctml-search calls=124 cuts=0
+//│ Int
+//│ @ctml-search calls=128 cuts=0
+//│ Bool
+
+:fixme // FIXME: The CAppend fields expose CSeq rather than individual variants.
+ppAbove(ppLparen, ppRparen, 80, false).cseq.b.a as (CNil | CNewline)
+//│ @ctml-search calls=189 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ {a: β}.
+//│ Typing error tree:
+//│   α ≤ {a: β}
+//│     CSeq ≤ {a: β}
+//│       (((CIndent ∨ CStr) ∨ CCh) ∨ CNil) ∨ CNewline ≤ {a: β}
+//│         ((CIndent ∨ CStr) ∨ CCh) ∨ CNil ≤ {a: β}
+//│           CNil ≤ {a: β}
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Indent a printer when laying out vertically. */
+fun ppNest(n, p, width, is_vert) = if
+  is_vert and p(width - n, true) is MkPrettyRep(seq, ll, emp, sl) then
+    MkPrettyRep(cIndent(n, seq), ll + n, emp, sl)
+  else p(width, false)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Place a hanging document beside its label if selected by the source fit rule. */
+fun ppHang(p1, n, p2, width, is_vert) = if p1(width, false) is
+  MkPrettyRep(seq1, ll1, emp1, sl1) and p2(width - (ll1 + 1), false) is
+    MkPrettyRep(seq2, ll2, emp2, sl2) and p2(width - n, false) is
+      MkPrettyRep(seq2_, ll2_, emp2_, sl2_) then
+        if
+          emp1 then p2(width, is_vert)
+          orL(ll1 <= n, sl2) then
+            MkPrettyRep(cAppend(seq1, cAppend(cCh(" "), cIndent(ll1 + 1, seq2))),
+              ll1 + 1 + ll2, false, andL(sl1, sl2))
+          else MkPrettyRep(cAppend(seq1, cAppend(cNL, cIndent(n, seq2_))), ll2_, false, false)
+//│ @ctml-search calls=10636 cuts=0
+//│ ppHang: ∀α, β, γ. (α → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: Bool}) ∧ {cseq: CSeq}) ∧ MkPrettyRep)) → Int → ((Int → Bool → (((({n: Int} ∧ {b2: Bool}) ∧ {b1: ⊤}) ∧ {cseq: CSeq}) ∧ MkPrettyRep)) ∧ (Int → Bool → (((({n: Int} ∧ {b2: ⊤}) ∧ {b1: ⊤}) ∧ {cseq: CSeq}) ∧ MkPrettyRep)) ∧ (α → β → γ)) → α → ({α ≤ Int} ⟹ β → (((((MkPrettyRep ∧ {cseq: CAppend}) ∧ {n: Int}) ∧ {b1: Bool}) ∧ {b2: Bool}) ∨ γ))
+
+:fixme // FIXME: ppShow has no inferred type.
+/** Render the three source documents and add the trailing newline. */
+fun testPretty_nofib() =
+  /** Print one repeated word. */
+  fun pp_word(a, b) = ppStr(nofibStringToList("xxxxx"), a, b)
+  let pp_words = replicate(50, pp_word)
+  /** Stack the three sections of the source document. */
+  fun pretty_stuff(a, b) =
+    let first = ppBesides(LCons((a, b) => ppInt(0 - 42, a, b),
+      LCons((a, b) => ppChar("@", a, b),
+        LCons((a, b) => ppStr(nofibStringToList("This is a string"), a, b), LNil()))))
+    /** Hang the repeated words from the label. */
+    fun third(a, b) = ppHang(
+      (a, b) => ppStr(nofibStringToList("This is the label"), a, b), 8, ppCat(pp_words), a, b)
+    ppAboves(LCons(first, LCons((a, b) => pp_SP(a, b), LCons(third, LNil()))), a, b)
+  append(ppShow(80, pretty_stuff), nofibStringToList("\n"))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'ppShow' has no type.
+
+:fixme // FIXME: testPretty_nofib has no inferred type.
+/** Join the source output's character list into a string. */
+fun main() = nofibListToString(testPretty_nofib())
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testPretty_nofib' has no type.

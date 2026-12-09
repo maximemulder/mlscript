@@ -206,6 +206,26 @@ extension (type_ : Type)
         search.bound(v, rule, !pol).flatMap(t => TNeg(t).split(rule, pol, distribution,
           Some(search.copy(visited = search.visited + v))))
 
+      // A closed class denotes exactly the union of its declared nominal variants.
+      // Expand tags only, leaving recursive field declarations behind the variant tags.
+      case ClassType(tag, arguments) if rule == SplitRule.All && pol == Polarity.Negative =>
+        lookup.flatMap: search =>
+          val family = search.ctx.getClassDef(tag)
+          if arguments.nonEmpty && family.parameters.size != arguments.size then None
+          else
+            val cases = family.variants.map: variant =>
+              val params = search.ctx.getClassDef(variant).parameters
+              ClassType(variant, if params.isEmpty then Nil else arguments)
+            cases match
+              case first :: rest =>
+                val remaining =
+                  rest.reduceOption(TJointType(JointMode.Union, _, _)).getOrElse(TBot)
+                Some(first, remaining)
+              case Nil => None
+
+      case TNeg(cls @ ClassType(_, _)) =>
+        cls.split(rule, !pol, distribution, lookup).map((left, right) => (TNeg(left), TNeg(right)))
+
       case TNeg(TNeg(body)) =>
         body.split(rule, pol, distribution, lookup)
 

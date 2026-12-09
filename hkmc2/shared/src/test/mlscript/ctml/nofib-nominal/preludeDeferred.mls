@@ -1,0 +1,369 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Infer the source implementations of helpers whose contracts are supplied by NofibPrelude.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Source map preserves list order and applies f once per element. */
+fun map(f, xs) = if xs is
+  LCons(x, tail) then LCons(f(x), map(f, tail))
+  LNil() then LNil()
+//│ @ctml-search calls=20001 cuts=9
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Source take returns empty for nonpositive counts and preserves shorter lists. */
+fun take(n, ls) = if ls is
+  LNil() then LNil()
+  LCons(h, t) then
+    if n <= 0 then LNil() else LCons(h, take(n - 1, t))
+//│ @ctml-search calls=20001 cuts=8
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Source filter preserves the order of elements satisfying the predicate. */
+fun filter(f, ls) = if ls is
+  LNil() then LNil()
+  LCons(h, t) then
+    if f(h) then LCons(h, filter(f, t)) else filter(f, t)
+//│ @ctml-search calls=20001 cuts=4
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Test membership using source strict equality. */
+fun inList(x, ls) = if ls is
+  LCons(h, t) and
+    x === h then true
+    else inList(x, t)
+  LNil() then false
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Append the second list to the first. */
+fun append(xs, ys) = if xs is
+  LNil() then ys
+  LCons(x, xs) then LCons(x, append(xs, ys))
+//│ @ctml-search calls=20001 cuts=7
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Skip up to n elements, returning the original list for nonpositive counts. */
+fun leave(n, ls) = if ls is
+  LNil() then LNil()
+  LCons(h, t) and
+    n <= 0 then ls
+    else leave(n - 1, t)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Reverse a list with the source accumulator traversal. */
+fun reverse(ls) =
+  /** Move each remaining element onto the front of the accumulator. */
+  fun loop(acc, rest) = if rest is
+    LCons(x, xs) then loop(LCons(x, acc), xs)
+    else acc
+  loop(LNil(), ls)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Count list elements using the source accumulator traversal. */
+fun listLen(ls) =
+  /** Count the remaining elements starting from the supplied offset. */
+  fun loop(rest, n) = if rest is
+    LNil() then n
+    LCons(h, t) then loop(t, n + 1)
+  loop(ls, 0)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Pair successive elements of two lists, stopping when either ends. */
+fun zip(xs, ys) = if xs is
+  LCons(x, xs_) and ys is LCons(y, ys_) then LCons([x, y], zip(xs_, ys_))
+  else LNil()
+//│ @ctml-search calls=20001 cuts=23
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the 20,000-call solver budget.
+/** Delay the search for the next node satisfying the predicate. */
+fun filterLz(p, ls) = delay(() =>
+  if force(ls) is
+    LzNil() then LzNil()
+    LzCons(h, t) and
+      p(h) then LzCons(h, filterLz(p, t))
+      else force(filterLz(p, t))
+)
+//│ @ctml-search calls=20001 cuts=14
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Keep the first occurrence of each element under the supplied equality. */
+fun nubByLz(eq, ls) = delay(() =>
+  if force(ls) is
+    LzNil() then LzNil()
+    LzCons(h, t) then LzCons(h, nubByLz(eq, filterLz(y => if eq(h, y) then false else true, t)))
+)
+//│ @ctml-search calls=33 cuts=0
+//│ ═══[TYPE ERROR] Variable 'filterLz' has no type.
+
+:fixme // FIXME: nubByLz has no inferred type.
+/** Keep the first occurrence of each element under source equality. */
+fun nubLz(ls) = nubByLz((x, y) => x == y, ls)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'nubByLz' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Take up to n elements without forcing another node when the count is exhausted. */
+fun takeLz(n, ls) = if
+  0 < n and force(ls) is
+    LzNil() then LNil()
+    LzCons(h, t) then LCons(h, takeLz(n - 1, t))
+  else LNil()
+//│ @ctml-search calls=20001 cuts=20
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Compare lists element by element using source equality. */
+fun listEq(xs, ys) = if
+  xs is LNil() and ys is LNil() then true
+  xs is LCons(hx, tx) and ys is LCons(hy, ty) and hx == hy then listEq(tx, ty)
+  else false
+//│ @ctml-search calls=20001 cuts=23
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Skip the longest prefix satisfying the predicate. */
+fun leaveWhile(f, ls) = if ls is
+  LNil() then LNil()
+  LCons(h, t) and
+    f(h) then leaveWhile(f, t)
+    else LCons(h, t)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Fold the integer maximum from the first element; this is partial on empty lists. */
+fun maximumInt(ls) =
+  /** Fold the remaining elements from left to right. */
+  fun loop(acc, rest) = if rest is
+    LNil() then acc
+    LCons(h, t) then loop(if h < acc then acc else h, t)
+  if ls is LCons(h, t) then loop(h, t)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Compare lists element by element using the supplied equality. */
+fun listEqBy(eq, xs, ys) = if
+  xs is LNil() and ys is LNil() then true
+  xs is LCons(x, xt) and ys is LCons(y, yt) then
+    if eq(x, y) then listEqBy(eq, xt, yt) else false
+  else false
+//│ @ctml-search calls=20001 cuts=43
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Fold the list from left to right. */
+fun foldl(f, a, xs) = if xs is
+  LNil() then a
+  LCons(h, t) then foldl(f, f(a, h), t)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Fold a strict list from the right. */
+fun foldr(f, z, ls) = if ls is
+  LNil() then z
+  LCons(h, t) then f(h, foldr(f, z, t))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the 20,000-call solver budget.
+/** Apply f to the elements of a lazy list as each result node is forced. */
+fun mapLz(f, ls) = delay(() =>
+  if force(ls) is
+    LzNil() then LzNil()
+    LzCons(h, t) then LzCons(f(h), mapLz(f, t))
+)
+//│ @ctml-search calls=20001 cuts=18
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Zip a lazy list and a strict list in force order, stopping at the shorter input. */
+fun zipLzNl(xs, ys) = if
+  force(xs) is LzCons(x, xt) and ys is LCons(y, yt) then
+    LCons([x, y], zipLzNl(xt, yt))
+  else LNil()
+//│ @ctml-search calls=20001 cuts=27
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Append a lazy suffix to a strict prefix, delaying the prefix nodes. */
+fun appendNlLz(xs, ys) = if xs is
+  LNil() then ys
+  LCons(h, t) then delay(() => LzCons(h, appendNlLz(t, ys)))
+//│ @ctml-search calls=20001 cuts=7
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Zip three lists into nested pairs, stopping at the shortest list. */
+fun zip3(xs, ys, zs) = if
+  xs is LCons(hx, tx) and ys is LCons(hy, ty) and zs is LCons(hz, tz) then
+    LCons([hx, [hy, hz]], zip3(tx, ty, tz))
+  else LNil()
+//│ @ctml-search calls=20001 cuts=48
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** List the initial accumulator and every subsequent left-fold result. */
+fun scanl(f, q, ls) = if ls is
+  LNil() then LCons(q, LNil())
+  LCons(x, xs) then LCons(q, scanl(f, f(q, x), xs))
+//│ @ctml-search calls=20001 cuts=9
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Fold a nonempty list from the right, using its final element as the seed. */
+fun foldr1(f, ls) = if ls is
+  LCons(x, LNil()) then x
+  LCons(x, xs) then f(x, foldr1(f, xs))
+//│ @ctml-search calls=20001 cuts=10
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Combine elements pairwise, stopping at the shorter list. */
+fun zipWith(f, xss, yss) = if
+  xss is LCons(x, xs) and yss is LCons(y, ys) then LCons(f(x, y), zipWith(f, xs, ys))
+  else LNil()
+//│ @ctml-search calls=20001 cuts=59
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Join a strict list of strings using source string concatenation. */
+fun nofibListToString(ls) = if ls is
+  LNil() then ""
+  LCons(h, t) then h ++ nofibListToString(t)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: reverse has no inferred type.
+/** Collect the two projections in their original order. */
+fun unzip(ls) =
+  /** Accumulate both projections in reverse order. */
+  fun loop(rest, xs, ys) = if rest is
+    LNil() then [reverse(xs), reverse(ys)]
+    LCons([x, y], t) then loop(t, LCons(x, xs), LCons(y, ys))
+  loop(ls, LNil(), LNil())
+//│ @ctml-search calls=23 cuts=0
+//│ ═══[TYPE ERROR] Variable 'reverse' has no type.
+
+:fixme // FIXME: unzip has no inferred type.
+/** Transpose rows, skipping empty rows while retaining all elements of ragged input. */
+fun transpose(xss) =
+  /** Extract the head and tail of each nonempty row. */
+  fun splitRows(ls) = if ls is
+    LNil() then LNil()
+    LCons(h, t) and h is
+      LCons(hd, tl) then LCons([hd, tl], splitRows(t))
+      else splitRows(t)
+  /** Emit one column and transpose the remaining rows. */
+  fun combine(y, h, ys, t) = LCons(LCons(y, h), transpose(LCons(ys, t)))
+  if xss is
+    LNil() then LNil()
+    LCons(LNil(), rows) then transpose(rows)
+    LCons(LCons(x, xs), rows) and unzip(splitRows(rows)) is [hds, tls] then combine(x, hds, xs, tls)
+//│ @ctml-search calls=207 cuts=0
+//│ ═══[TYPE ERROR] Variable 'unzip' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Delay a prefix and stop without forcing a node when the count is exhausted. */
+fun takeLzLz(n, ls) = delay(() =>
+  if
+    0 < n and force(ls) is
+      LzNil() then LzNil()
+      LzCons(h, t) then LzCons(h, takeLzLz(n - 1, t))
+    else LzNil()
+)
+//│ @ctml-search calls=20001 cuts=20
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Split at the first element satisfying the predicate, leaving it in the suffix. */
+fun break_(p, ls) = if ls is
+  LNil() then [LNil(), LNil()]
+  LCons(x, xs) and
+    p(x) then [LNil(), LCons(x, xs)]
+    break_(p, xs) is [ys, zs] then [LCons(x, ys), zs]
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Drop a prefix of a lazy stream, returning the original handle for nonpositive counts. */
+fun leaveLz(n, ls) = if
+  n <= 0 then ls
+  force(ls) is
+    LzNil() then delay(() => LzNil())
+    LzCons(h, t) then leaveLz(n - 1, t)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Test the predicate on each element, stopping at the first false result. */
+fun all(p, ls) = if ls is
+  LNil() then true
+  LCons(h, t) then if p(h) then all(p, t) else false
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Sum integers with the source accumulator traversal. */
+fun sum(xs) =
+  /** Add the remaining elements from left to right. */
+  fun go(rest, a) = if rest is
+    LNil() then a
+    LCons(h, t) then go(t, a + h)
+  go(xs, 0)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Concatenate two lazy lists when the next node is demanded. */
+fun appendLzLz(xs, ys) = delay(() =>
+  if force(xs) is
+    LzNil() then force(ys)
+    LzCons(h, t) then LzCons(h, appendLzLz(t, ys))
+)
+//│ @ctml-search calls=13517 cuts=6
+//│ appendLzLz: ∀α, β, γ, δ, ε, ζ. {α ≤ ¬({β ≤ Delayed[δ], γ ≤ LzNil} ⟹ ⊥) ∨ ¬({α ≤ ¬({β ≤ Delayed[δ], γ ≤ LzNil} ⟹ ⊥) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ¬(ε → β → Delayed[NofibLazyNode[ζ]])), β ≤ ¬({γ ≤ LzNil} ⟹ ¬Delayed[δ]) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ⊥), γ ≤ (¬({β ≤ Delayed[δ]} ⟹ ¬LzNil) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ⊥)) ∧ (LzCons ∧ {tail: ε}) ∧ {head: ζ} ∧ LzCons, δ ≤ NofibLazyNode[ζ], δ ≥ LzCons[ζ], ε ≤ Delayed[γ]} ⟹ ¬(¬({β ≤ Delayed[δ], γ ≤ LzNil} ⟹ ⊥) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ¬(ε → β → Delayed[NofibLazyNode[ζ]])))), ε ≤ ¬({β ≤ Delayed[δ], γ ≤ LzNil} ⟹ ⊥) ∨ ¬({α ≤ ¬({β ≤ Delayed[δ], γ ≤ LzNil} ⟹ ⊥) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ¬(ε → β → Delayed[NofibLazyNode[ζ]])), β ≤ ¬({γ ≤ LzNil} ⟹ ¬Delayed[δ]) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ⊥), γ ≤ (¬({β ≤ Delayed[δ]} ⟹ ¬LzNil) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ⊥)) ∧ (LzCons ∧ {tail: ε}) ∧ {head: ζ} ∧ LzCons, δ ≤ NofibLazyNode[ζ], δ ≥ LzCons[ζ]} ⟹ ¬Delayed[γ]), δ ≤ ¬({β ≤ Delayed[δ], γ ≤ LzNil} ⟹ ⊥) ∨ ¬({α ≤ ¬({β ≤ Delayed[δ], γ ≤ LzNil} ⟹ ⊥) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ¬(ε → β → Delayed[NofibLazyNode[ζ]])), β ≤ ¬({γ ≤ LzNil} ⟹ ¬Delayed[δ]) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ⊥), γ ≤ (¬({β ≤ Delayed[δ]} ⟹ ¬LzNil) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ⊥)) ∧ (LzCons ∧ {tail: ε}) ∧ {head: ζ} ∧ LzCons, δ ≥ LzCons[ζ], ε ≤ Delayed[γ]} ⟹ ¬NofibLazyNode[ζ]), γ ≤ (¬({β ≤ Delayed[δ]} ⟹ ¬LzNil) ∨ ¬({α ≤ ¬({β ≤ Delayed[δ], γ ≤ LzNil} ⟹ ⊥) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ¬(ε → β → Delayed[NofibLazyNode[ζ]])), β ≤ ¬({γ ≤ LzNil} ⟹ ¬Delayed[δ]) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ⊥), δ ≤ NofibLazyNode[ζ], δ ≥ LzCons[ζ], ε ≤ Delayed[γ]} ⟹ ¬((¬({β ≤ Delayed[δ]} ⟹ ¬LzNil) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ⊥)) ∧ (LzCons ∧ {tail: ε}) ∧ {head: ζ} ∧ LzCons))) ∧ (¬({β ≤ Delayed[δ]} ⟹ ¬LzNil) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]], δ ≥ LzCons[ζ]} ⟹ ¬((LzCons ∧ {tail: ε}) ∧ {head: ζ} ∧ LzCons))), β ≤ ¬({γ ≤ LzNil} ⟹ ¬Delayed[δ]) ∨ ¬({α ≤ ¬({β ≤ Delayed[δ], γ ≤ LzNil} ⟹ ⊥) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ¬(ε → β → Delayed[NofibLazyNode[ζ]])), γ ≤ (¬({β ≤ Delayed[δ]} ⟹ ¬LzNil) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ⊥)) ∧ (LzCons ∧ {tail: ε}) ∧ {head: ζ} ∧ LzCons, δ ≤ NofibLazyNode[ζ], δ ≥ LzCons[ζ], ε ≤ Delayed[γ]} ⟹ ¬(¬({γ ≤ LzNil} ⟹ ¬Delayed[δ]) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ⊥))), δ ≥ (({β ≤ Delayed[δ], γ ≤ LzNil} ⟹ ⊥) ∧ ({α ≤ ¬({β ≤ Delayed[δ], γ ≤ LzNil} ⟹ ⊥) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ¬(ε → β → Delayed[NofibLazyNode[ζ]])), β ≤ ¬({γ ≤ LzNil} ⟹ ¬Delayed[δ]) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ⊥), γ ≤ (¬({β ≤ Delayed[δ]} ⟹ ¬LzNil) ∨ ¬({α ≤ ε → β → Delayed[NofibLazyNode[ζ]]} ⟹ ⊥)) ∧ (LzCons ∧ {tail: ε}) ∧ {head: ζ} ∧ LzCons, δ ≤ NofibLazyNode[ζ], ε ≤ Delayed[γ]} ⟹ LzCons[ζ])) ∨ (({β ≤ Delayed[δ], γ ≤ LzNil} ⟹ ⊥) ∧ ({α ≤ ε → β → Delayed[NofibLazyNode[ζ]], γ ≤ (LzCons ∧ {tail: ε}) ∧ {head: ζ} ∧ LzCons} ⟹ LzCons[ζ])), α ≥ Delayed[γ] → β → Delayed[δ]} ⟹ α
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Delete the first element that matches x. */
+fun deleteBy(eq, x, ys) = if ys is
+  LNil() then LNil()
+  LCons(y, zs) then if eq(x, y) then zs else LCons(y, deleteBy(eq, x, zs))
+//│ @ctml-search calls=20001 cuts=11
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: filter has no inferred type.
+/** Remove later equal entries using the source predicate order. */
+fun nubBy(eq, ls) = if ls is
+  LNil() then LNil()
+  LCons(h, t) then LCons(h, nubBy(eq, filter(y => if eq(h, y) then false else true, t)))
+//│ @ctml-search calls=33 cuts=0
+//│ ═══[TYPE ERROR] Variable 'filter' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Compare proper lists lexicographically with the given less-than and greater-than tests. */
+fun ltList(xs, ys, lt, gt) = if xs is
+  LNil() and ys is LNil() then false
+  LNil() then true
+  LCons(_, _) and ys is LNil() then false
+  LCons(x, xs) and ys is LCons(y, ys) then
+    if lt(x, y) then true
+    else if gt(x, y) then false
+    else ltList(xs, ys, lt, gt)
+//│ @ctml-search calls=20001 cuts=110
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls

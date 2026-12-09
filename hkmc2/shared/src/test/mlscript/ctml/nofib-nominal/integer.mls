@@ -1,0 +1,155 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/integer.mls.
+// Lists use LNil() and LCons. Both arithmetic passes keep the source progression and order.
+
+/** Build an inclusive progression from the start and step used by both passes. */
+fun integerRange(start, step, limit) = enumFromThenTo(start, start + step, limit)
+//│ @ctml-search calls=77 cuts=0
+//│ integerRange: Int → Int → Int → (LNil ∨ LCons[Int])
+
+// The benchmark's inclusive progression produces integers when it is nonempty.
+(if integerRange(0 - 2100000000, 700000001, 2100000000) is
+  LNil() then 0
+  LCons(first, rest) then first) as Int
+//│ @ctml-search calls=848 cuts=0
+//│ Int
+
+/** Add two integers. */
+fun z_add(a, b) = a + b
+//│ @ctml-search calls=24 cuts=0
+//│ z_add: Int → Int → Int
+
+/** Subtract the second integer from the first. */
+fun z_sub(a, b) = a - b
+//│ @ctml-search calls=24 cuts=0
+//│ z_sub: Int → Int → Int
+
+/** Multiply two integers. */
+fun z_mul(a, b) = a * b
+//│ @ctml-search calls=24 cuts=0
+//│ z_mul: Int → Int → Int
+
+/** Divide with the source floor quotient. */
+fun z_div(a, b) = intDiv(a, b)
+//│ @ctml-search calls=24 cuts=0
+//│ z_div: Int → Int → Int
+
+/** Compute the remainder with the source floor quotient. */
+fun z_mod(a, b) = intMod(a, b)
+//│ @ctml-search calls=24 cuts=0
+//│ z_mod: Int → Int → Int
+
+/** Compare equality. */
+fun z_equal(a, b) = a == b
+//│ @ctml-search calls=36 cuts=0
+//│ z_equal: ⊤ → ⊤ → Bool
+
+/** Compare strict ascending order. */
+fun z_lt(a, b) = a < b
+//│ @ctml-search calls=24 cuts=0
+//│ z_lt: Int → Int → Bool
+
+/** Compare ascending order including equality. */
+fun z_leq(a, b) = a <= b
+//│ @ctml-search calls=24 cuts=0
+//│ z_leq: Int → Int → Bool
+
+/** Compare strict descending order. */
+fun z_gt(a, b) = b < a
+//│ @ctml-search calls=19 cuts=0
+//│ z_gt: Int → Int → Bool
+
+/** Compare descending order including equality. */
+fun z_geq(a, b) = b <= a
+//│ @ctml-search calls=19 cuts=0
+//│ z_geq: Int → Int → Bool
+
+// Check the result of every operation at the source input magnitude.
+let lo = 0 - 2100000000
+let hi = 2100000000
+[z_add(lo, hi) as Int, z_sub(lo, hi) as Int]
+[z_mul(lo, hi) as Int, z_div(lo, hi) as Int]
+[z_mod(lo, hi) as Int, z_equal(lo, hi) as Bool]
+[z_lt(lo, hi) as Bool, z_leq(lo, hi) as Bool]
+[z_gt(lo, hi) as Bool, z_geq(lo, hi) as Bool]
+//│ @ctml-search calls=12 cuts=0
+//│ lo: Int
+//│ @ctml-search calls=0 cuts=0
+//│ hi: Int
+//│ @ctml-search calls=30 cuts=0
+//│ ⟨Int, Int⟩
+//│ @ctml-search calls=30 cuts=0
+//│ ⟨Int, Int⟩
+//│ @ctml-search calls=30 cuts=0
+//│ ⟨Int, Bool⟩
+//│ @ctml-search calls=30 cuts=0
+//│ ⟨Bool, Bool⟩
+//│ @ctml-search calls=30 cuts=0
+//│ ⟨Bool, Bool⟩
+
+:te
+z_geq("not an integer", 0)
+//│ @ctml-search calls=2 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → Int → Bool ≤ Str → α.
+//│ Typing error tree:
+//│   Int → Int → Bool ≤ Str → α
+//│     Str ≤ Int
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Collect op results in source order over the two progressions. */
+fun integerbench(op, astart, astep, alim, bstart, bstep, blim) =
+  /** Advance the first progression after exhausting the current second progression. */
+  fun lscomp1(ls) = if ls is
+    LNil() then LNil()
+    LCons(a, t1) then
+      /** Apply op to a and each element in the second progression. */
+      fun lscomp2(ls) = if ls is
+        LNil() then lscomp1(t1)
+        LCons(b, t2) then LCons(op(a, b), lscomp2(t2))
+      lscomp2(integerRange(bstart, bstep, blim))
+  lscomp1(integerRange(astart, astep, alim))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: integerbench has no inferred type.
+/**
+ * Evaluate the two passes in order. The source uses the first progression for both operands
+ * and gives both passes the same traversal body.
+ */
+fun runbench(jop, iop, _opstr, astart, astep, alim, _bstart, _bstep, _blim) =
+  let _intResults = integerbench(iop, astart, astep, alim, astart, astep, alim)
+  integerbench(jop, astart, astep, alim, astart, astep, alim)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'integerbench' has no type.
+
+:fixme // FIXME: runbench has no inferred type.
+/** Evaluate the nine arithmetic and comparison pairs in source order. */
+fun runalltests(astart, astep, alim, _bstart, _bstep, _blim) =
+  let _add = runbench(z_add, (a, b) => a + b, "(+)", astart, astep, alim, astart, astep, alim)
+  let _sub = runbench(z_sub, (a, b) => a - b, "(-)", astart, astep, alim, astart, astep, alim)
+  let _mul = runbench(z_mul, (a, b) => a * b, "(*)", astart, astep, alim, astart, astep, alim)
+  let _div = runbench(z_div, intDiv, "div", astart, astep, alim, astart, astep, alim)
+  let _mod = runbench(z_mod, intMod, "mod", astart, astep, alim, astart, astep, alim)
+  let _eq = runbench(z_equal, (a, b) => a == b, "(==)", astart, astep, alim, astart, astep, alim)
+  let _lt = runbench(z_lt, (a, b) => a < b, "(<)", astart, astep, alim, astart, astep, alim)
+  let _le = runbench(z_leq, (a, b) => a <= b, "(<=)", astart, astep, alim, astart, astep, alim)
+  let _gt = runbench(z_gt, (a, b) => b < a, "(>)", astart, astep, alim, astart, astep, alim)
+  runbench(z_geq, (a, b) => b <= a, "(>=)", astart, astep, alim, astart, astep, alim)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'runbench' has no type.
+
+:fixme // FIXME: runalltests has no inferred type.
+/** Run the source limits with the supplied step. */
+fun testInteger_nofib(n) =
+  runalltests(0 - 2100000000, n, 2100000000, 0 - 2100000000, n, 0 - 2100000000)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'runalltests' has no type.
+
+:fixme // FIXME: testInteger_nofib has no inferred type.
+/** Render the last pass for the adapted MLscript benchmark input. */
+fun main() = testInteger_nofib(700000001).toString()
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testInteger_nofib' has no type.

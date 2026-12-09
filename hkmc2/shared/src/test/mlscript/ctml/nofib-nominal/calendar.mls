@@ -1,0 +1,246 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/calendar.mls.
+// Pictures are lists of character rows. Month triples use nested pairs.
+// The source runtime reference renders the year 1993 for the adapted input 0.
+
+/** Apply the Gregorian century and quadrennial leap-year rules. */
+fun leap(year) = if
+  intMod(year, 100) == 0 then intMod(year, 400) == 0
+  else intMod(year, 4) == 0
+//│ @ctml-search calls=152 cuts=0
+//│ leap: Int → Bool
+
+/** List the month lengths in order, with February set by the leap-year rule. */
+fun monthLengths(year) =
+  let feb = if leap(year) then 29 else 28
+  let octToDec = LCons(31, LCons(30, LCons(31, LNil())))
+  let julToDec = LCons(31, LCons(31, LCons(30, octToDec)))
+  let aprToDec = LCons(30, LCons(31, LCons(30, julToDec)))
+  LCons(31, LCons(feb, LCons(31, aprToDec)))
+//│ @ctml-search calls=899 cuts=0
+//│ monthLengths: Int → LCons[Int]
+
+:ctml-budget 600000
+/** Spell each month name as a list of characters. */
+val monthNames =
+  let january = nofibStringToList("January")
+  let february = nofibStringToList("February")
+  let march = nofibStringToList("March")
+  let april = nofibStringToList("April")
+  let may = nofibStringToList("May")
+  let june = nofibStringToList("June")
+  let july = nofibStringToList("July")
+  let august = nofibStringToList("August")
+  let september = nofibStringToList("September")
+  let october = nofibStringToList("October")
+  let november = nofibStringToList("November")
+  let december = nofibStringToList("December")
+  let octToDec = LCons(october, LCons(november, LCons(december, LNil())))
+  let julToDec = LCons(july, LCons(august, LCons(september, octToDec)))
+  let aprToDec = LCons(april, LCons(may, LCons(june, julToDec)))
+  LCons(january, LCons(february, LCons(march, aprToDec)))
+//│ @ctml-search calls=12673 cuts=0
+//│ monthNames: LCons[LNil ∨ LCons[Str]]
+
+/** Compute the weekday of January 1, with Sunday represented by zero. */
+fun jan1st(year) =
+  let last = year - 1
+  intMod(year + intDiv(last, 4) - intDiv(last, 100) + intDiv(last, 400), 7)
+//│ @ctml-search calls=129 cuts=0
+//│ jan1st: Int → Int
+
+/** Keep the weekday for the first day of each of the twelve months. */
+fun firstDays(year) =
+  take(12, map(x => intMod(x, 7), scanl((a, b) => a + b, jan1st(year), monthLengths(year))))
+//│ @ctml-search calls=158 cuts=0
+//│ firstDays: Int → NofibList[Int]
+
+firstDays(1993) as (LNil | (LCons & {head: Int}))
+//│ @ctml-search calls=43 cuts=0
+//│ LNil ∨ (LCons ∧ {head: Int})
+
+/** Construct a blank picture of the given height and width. */
+fun emptyPic(hw) = if hw is [h, w] then replicate(h, replicate(w, " "))
+//│ @ctml-search calls=118 cuts=0
+//│ emptyPic: ⟨Int, Int⟩ → (LCons[LCons[Str] ∨ LNil] ∨ LNil)
+
+leap(1900) as Bool
+leap(2000) as Bool
+jan1st(1993) as Int
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+//│ @ctml-search calls=8 cuts=0
+//│ Int
+
+:fixme // FIXME: The declared tail type can include an empty list.
+monthLengths(2000).tail.head as Int
+//│ @ctml-search calls=14 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ {head: β}.
+//│ Typing error tree:
+//│   α ≤ {head: β}
+//│     NofibList[Int] ≤ {head: β}
+//│       LNil ≤ {head: β}
+
+:te
+jan1st("1993")
+//│ @ctml-search calls=2 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → Int ≤ Str → α.
+//│ Typing error tree:
+//│   Int → Int ≤ Str → α
+//│     Str ≤ Int
+
+emptyPic([1, 2]) as (LNil | (LCons & {head: LNil | (LCons & {head: Str})}))
+//│ @ctml-search calls=163 cuts=0
+//│ LNil ∨ (LCons ∧ {head: LNil ∨ (LCons ∧ {head: Str})})
+
+:te
+emptyPic([8, "wide"])
+//│ @ctml-search calls=4 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ⟨Int, Int⟩ → (LCons[LCons[Str] ∨ LNil] ∨ LNil) ≤ ⟨Int, Str⟩ → α.
+//│ Typing error tree:
+//│   ⟨Int, Int⟩ → (LCons[LCons[Str] ∨ LNil] ∨ LNil) ≤ ⟨Int, Str⟩ → α
+//│     ⟨Int, Str⟩ ≤ ⟨Int, Int⟩
+//│       Str ≤ Int
+
+/** Produce a row of n spaces. */
+fun space(n) = replicate(n, " ")
+//│ @ctml-search calls=20 cuts=0
+//│ space: Int → (LCons[Str] ∨ LNil)
+
+/** Pad a row with spaces on the right. */
+fun ljustify(n, s) = append(s, space(n - listLen(s)))
+//│ @ctml-search calls=87 cuts=0
+//│ ljustify: ∀α. {α ≥ Str} ⟹ Int → NofibList[α] → NofibList[α]
+
+/** Pad a row with spaces on the left. */
+fun rjustify(n, s) = append(space(n - listLen(s)), s)
+//│ @ctml-search calls=121 cuts=0
+//│ rjustify: ∀α. {α ≥ Str} ⟹ Int → NofibList[α] → NofibList[α]
+
+/** Center a row, putting any odd extra space on the right. */
+fun cjustify(n, s) =
+  let m = n - listLen(s)
+  let halfm = intDiv(m, 2)
+  append(space(halfm), append(s, space(m - halfm)))
+//│ @ctml-search calls=262 cuts=0
+//│ cjustify: ∀α. {α ≥ Str} ⟹ Int → NofibList[α] → NofibList[α]
+
+// Deferred calendar formatting stages use the inferred justification functions.
+// /** Render an in-month day as a right-aligned cell and an out-of-month day as blanks. */
+// fun date(ml, d) = if
+//   (d < 1) || (ml < d) then LCons(nofibStringToList("   "), LNil())
+//   else LCons(rjustify(3, nofibStringToList(stringOfInt(d))), LNil())
+
+// The dates table depends on the deferred date formatter.
+// /** Render the 42 cells of a six-week grid, including days outside of the month. */
+// fun dates(fd, ml) = map(d => date(ml, d), enumFromTo(1 - fd, 42 - fd))
+
+// FIXME: Flattening depends on the disabled concat.
+// /** Flatten the rows, appending a newline to each. */
+// fun unlines(ls) = concat(map(x => append(x, LCons("\n", LNil())), ls))
+
+/** Count the rows in the picture. */
+fun height(p) = listLen(p)
+//│ @ctml-search calls=7 cuts=0
+//│ height: NofibList[⊤] → Int
+
+/** Count the columns in the first row of a nonempty picture. */
+fun width(p) = listLen(head(p))
+//│ @ctml-search calls=32 cuts=0
+//│ width: (LCons ∧ {head: NofibList[⊤]}) → Int
+
+/** A nonempty two-row picture for the dimension checks. */
+val picture = LCons(LCons("a", LCons("b", LNil())), LCons(LCons("c", LCons("d", LNil())), LNil()))
+//│ @ctml-search calls=368 cuts=0
+//│ picture: LCons[LCons[Str]]
+
+height(LNil()) as Int
+height(picture) as Int
+width(picture) as Int
+//│ @ctml-search calls=18 cuts=0
+//│ Int
+//│ @ctml-search calls=9 cuts=0
+//│ Int
+//│ @ctml-search calls=12 cuts=0
+//│ Int
+
+:te
+width(LNil())
+//│ @ctml-search calls=9 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment (LCons ∧ {head: NofibList[⊤]}) → Int ≤ α → β.
+//│ Typing error tree:
+//│   (LCons ∧ {head: NofibList[⊤]}) → Int ≤ α → β
+//│     α ≤ LCons ∧ {head: NofibList[⊤]}
+//│       LNil ≤ LCons ∧ {head: NofibList[⊤]}
+//│         LNil ≤ LCons
+
+// FIXME: These picture operations depend on disabled shared list traversals.
+// /** Stack a nonempty list of pictures vertically. */
+// fun stack(ls) = foldr1(append, ls)
+//
+// /** Place a nonempty list of pictures side by side. */
+// fun spread(ls) = foldr1((a, b) => zipWith(append, a, b), ls)
+//
+// FIXME: With a temporary leave contract, inference only accepts the empty list.
+// /** Split a list into successive blocks of n elements. */
+// fun groop(n, xs) = if xs is
+//   LNil() then LNil()
+//   else LCons(take(n, xs), groop(n, leave(n, xs)))
+//
+// /** Lay out each group horizontally and stack the resulting rows. */
+// fun block(n, t) = stack(map(spread, groop(n, t)))
+//
+// /** Stack within each group and then stack the resulting pictures. */
+// fun blockT(n, t) = stack(map(stack, groop(n, t)))
+//
+// /** Add blank columns to the right and blank rows below. */
+// fun lframe(mn, p) = if mn is [m, n] then
+//   let h = height(p)
+//   let w = width(p)
+//   append(zipWith(append, p, emptyPic([h, n - w])), emptyPic([m - h, n]))
+
+// FIXME: Calendar assembly depends on disabled formatting and picture traversals.
+// /** Assemble the twelve months and the year banner, keeping source row and column sizes. */
+// fun cal(year) =
+//   let side = emptyPic([8, 2])
+//   let bottom = emptyPic([1, 25])
+//   let daynames = LCons(nofibStringToList(" Su Mo Tu We Th Fr Sa"), LNil())
+//
+//   /** Center the year and add a blank row. */
+//   fun banner(yr) = LCons(cjustify(75, nofibStringToList(stringOfInt(yr))), emptyPic([1, 75]))
+//
+//   /** Center a month name above a 21-column grid. */
+//   fun title(mn) = LCons(cjustify(21, mn), LNil())
+//
+//   /** Group the date cells into seven-day rows. */
+//   fun entries(fd, ml) = block(7, dates(fd, ml))
+//
+//   /** Add the weekday labels to the month grid. */
+//   fun table(fd, ml) = append(daynames, entries(fd, ml))
+//
+//   /** Combine a month name, first weekday, and length into a picture. */
+//   fun pic(mnfdml) = if mnfdml is [mn, [fd, ml]] then append(title(mn), table(fd, ml))
+//
+//   /** Add the side margins and bottom row. */
+//   fun pad(p) = append(zipWith(append, zipWith(append, side, p), side), bottom)
+//
+//   /** Pair each month name with its starting weekday and length. */
+//   fun months(yr) = zip3(monthNames, firstDays(yr), monthLengths(yr))
+//
+//   /** Place three padded months in each row. */
+//   fun body(yr) = block(3, map(x => pad(pic(x)), months(yr)))
+//
+//   unlines(append(banner(year), body(year)))
+
+// FIXME: The inclusive year traversal depends on the disabled cal definition.
+// /** Render the years from 1993 through 1993 + n, inclusive. */
+// fun testCalendar_nofib(n) = map(x => cal(x), enumFromTo(1993, 1993 + n))
+
+// FIXME: The driver depends on the disabled year traversal and concatenation.
+// /** Render the calendar for the source benchmark's adapted input. */
+// fun main() = nofibListToString(concat(testCalendar_nofib(0)))

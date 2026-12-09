@@ -28,8 +28,8 @@ case class ELam(val param: Option[LambdaParam], val body: Expr) extends Expr
 /** A lambda parameter with an optional domain annotation. */
 case class LambdaParam(variable: TermVar, annotation: Option[Type])
 
-/** A nonrecursive constructor whose parameters are its immutable public fields. */
-case class ConstructorDecl(variable: TermVar, fields: List[LambdaParam]):
+/** A constructor whose parameters are its immutable public fields. */
+case class ConstructorDecl(variable: TermVar, fields: List[LambdaParam], nominal: Boolean):
   require(fields.map(_.variable.name).distinct.size == fields.size)
 
   /** Build the constructor using ordinary annotated lambdas and record introduction. */
@@ -37,6 +37,14 @@ case class ConstructorDecl(variable: TermVar, fields: List[LambdaParam]):
     val record = ERecord(tag, fields.map(field => (field.variable.name, EVar(field.variable))))
     if fields.isEmpty then ELam(None, record)
     else fields.foldRight(record: Expr)((field, body) => ELam(Some(field), body))
+
+  /** A nominal constructor exports its tag and checks each field at its declared type. */
+  def signature(declaration: ClassDecl): Type =
+    val result = ClassType(ClassVar(declaration.name), declaration.parameters.map(TVar(_)))
+    val function = if fields.isEmpty then TLam(TClass(ClassVar("Unit")), result)
+    else fields.foldRight(result): (field, body) =>
+      TLam(declaration.fields(field.variable.name), body)
+    declaration.parameters.foldRight(function: Type)(TUniv.apply)
 
 /** A lambda application. */
 case class EApp(val lam: Expr, val arg: Expr) extends Expr

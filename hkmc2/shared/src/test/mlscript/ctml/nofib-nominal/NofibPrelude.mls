@@ -1,0 +1,534 @@
+:ctml
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/NofibPrelude.mls.
+// Shared definitions for the CTML Nofib ports.
+
+/** Trusted source strict equality, distinct from structural equality on arrays and data fields. */
+val (===): Top -> Top -> Bool
+//│ ===: ⊤ → ⊤ → Bool
+
+/** Trusted model of `throw Error(message)`. A runtime implementation must raise without returning. */
+declare fun raiseError: Str -> Bot
+//│ raiseError: Str → ⊥
+
+/** Trusted JavaScript Error message coercion, with the empty message for undefined. */
+declare fun errorMessage: Top -> Str
+//│ errorMessage: ⊤ → Str
+
+declare fun fst[A, B]: ([A, B]) -> A
+declare fun snd[A, B]: ([A, B]) -> B
+//│ fst: ∀A, B. ⟨A, B⟩ → A
+//│ snd: ∀A, B. ⟨A, B⟩ → B
+
+val (*): Int -> Int -> Int
+//│ *: Int → Int → Int
+
+// Integer division truncates toward zero, as in the source Nofib prelude.
+declare fun intQuot: Int -> Int -> Int
+//│ intQuot: Int → Int → Int
+
+/** Source fractional division of two integer counts, modeled as a numeric result. */
+declare fun divideToNum: Int -> Int -> Num
+//│ divideToNum: Int → Int → Num
+
+/** Trusted floating-point addition using the source + operation. */
+declare fun numAdd: Num -> Num -> Num
+/** Trusted floating-point multiplication using the source * operation. */
+declare fun numMul: Num -> Num -> Num
+//│ numAdd: Num → Num → Num
+//│ numMul: Num → Num → Num
+
+/** Trusted source floating-point subtraction. */
+declare fun numSub: Num -> Num -> Num
+//│ numSub: Num → Num → Num
+
+/** Trusted source floating-point division. */
+declare fun numDiv: Num -> Num -> Num
+//│ numDiv: Num → Num → Num
+
+/** Trusted integer-to-floating-point conversion using JavaScript Number. */
+declare fun numFromInt: Int -> Num
+//│ numFromInt: Int → Num
+
+/** Trusted source floating-point greater-than comparison. */
+declare fun numGt: Num -> Num -> Bool
+//│ numGt: Num → Num → Bool
+
+/** Trusted JavaScript Math.max on two floating-point arguments. */
+declare fun numMax: Num -> Num -> Num
+//│ numMax: Num → Num → Num
+
+/** Trusted JavaScript Math.sqrt, including NaN for negative arguments. */
+declare fun numSqrt: Num -> Num
+//│ numSqrt: Num → Num
+
+fun intRem(a, b) = a - (b * intQuot(a, b))
+//│ @ctml-search calls=66 cuts=0
+//│ intRem: Int → Int → Int
+
+fun quotRem(a, b) = [intQuot(a, b), intRem(a, b)]
+//│ @ctml-search calls=50 cuts=0
+//│ quotRem: Int → Int → ⟨Int, Int⟩
+
+/** Integer comparisons used by the source range and maximum helpers. */
+val (<): Int -> Int -> Bool
+/** Integer less-than-or-equal comparison for inclusive ranges. */
+val (<=): Int -> Int -> Bool
+//│ <: Int → Int → Bool
+//│ <=: Int → Int → Bool
+
+/** Integer absolute value, implementing the source Math.abs operation. */
+fun abs(x) = if x < 0 then 0 - x else x
+//│ @ctml-search calls=81 cuts=0
+//│ abs: Int → Int
+
+/** Floor division agrees with truncation except for nonintegral quotients with opposite signs. */
+fun intDiv(a, b) =
+  let q = intQuot(a, b)
+  let r = a - (b * q)
+  if r == 0 then q else if (a < 0) == (b < 0) then q else q - 1
+//│ @ctml-search calls=301 cuts=0
+//│ intDiv: Int → Int → Int
+
+/** Source remainder uses the floor quotient, including when operands have opposite signs. */
+fun intMod(a, b) = a - (b * intDiv(a, b))
+//│ @ctml-search calls=66 cuts=0
+//│ intMod: Int → Int → Int
+
+/** Pair the source floor quotient with its corresponding remainder. */
+fun divMod(a, b) = [intDiv(a, b), intMod(a, b)]
+//│ @ctml-search calls=50 cuts=0
+//│ divMod: Int → Int → ⟨Int, Int⟩
+
+/** The strict list type used in the nominal Nofib benchmarks. */
+abstract class NofibList[out A]: LNil | LCons[A]
+/** Empty list constructor; source Nil is represented by LNil(). */
+data class LNil() extends NofibList[Bot]
+/** A head and the remaining strict list. */
+data class LCons[out A](head: A, tail: NofibList[A]) extends NofibList[A]
+//│ LNil: Unit → LNil
+//│ LCons: ∀α. α → NofibList[α] → LCons[α]
+
+/** Opaque handle whose parameter is the result of its memoized initializer. */
+class Delayed[out A]
+
+/** Store an unevaluated initializer in a fresh handle. */
+declare fun delay[A]: (() -> A) -> (Delayed[A])
+//│ delay: ∀A. (Unit → A) → Delayed[A]
+
+/** Return the cached value, or run the initializer and cache its successful result. */
+declare fun force[A]: (Delayed[A]) -> A
+//│ force: ∀A. Delayed[A] → A
+
+/** One step of a forced lazy list. */
+abstract class NofibLazyNode[out A]: LzNil | LzCons[A]
+/** Empty lazy-list node, returned after forcing the enclosing handle. */
+data class LzNil() extends NofibLazyNode[Bot]
+/** Lazy-list cell; its tail is delayed separately from the node. */
+data class LzCons[out A](head: A, tail: Delayed[NofibLazyNode[A]]) extends NofibLazyNode[A]
+//│ LzNil: Unit → LzNil
+//│ LzCons: ∀α. α → Delayed[NofibLazyNode[α]] → LzCons[α]
+
+/**
+ * Trusted takeLz contract. The recursive input carries a delayed node at every tail,
+ * and the result is a strict list with the same element type. preludeDeferred.mls
+ * checks translation of the unannotated implementation.
+ */
+declare fun takeLz[A]: Int -> Delayed[NofibLazyNode[A]] -> NofibList[A]
+//│ takeLz: ∀A. Int → Delayed[NofibLazyNode[A]] → NofibList[A]
+
+/** Source head is partial on empty lists. */
+fun head(l) = if l is LCons(h, t) then h
+//│ @ctml-search calls=124 cuts=0
+//│ head: ∀α. (LCons ∧ {head: α}) → α
+
+/** Source null_ returns false for every value other than the empty-list tag. */
+fun null_(ls) = if ls is
+  LNil() then true
+  else false
+//│ @ctml-search calls=53 cuts=0
+//│ null_: ⊤ → Bool
+
+/** Inclusive source range, empty when a > b. */
+fun enumFromTo(a, b) =
+  if a <= b then LCons(a, enumFromTo(a + 1, b)) else LNil()
+//│ @ctml-search calls=343 cuts=0
+//│ enumFromTo: Int → Int → (LNil ∨ LCons[Int])
+
+/**
+ * Trusted map contract. preludeDeferred.mls checks translation of the unannotated implementation.
+ * ../ctmlRecursiveLists.mls checks a fixed-point implementation for rigid element types.
+ * This declaration does not check the source implementation.
+ */
+declare fun map[A, B]: (A -> B) -> NofibList[A] -> NofibList[B]
+//│ map: ∀A, B. (A → B) → NofibList[A] → NofibList[B]
+
+/**
+ * Trusted take contract. preludeDeferred.mls checks translation of the unannotated implementation.
+ */
+declare fun take[A]: Int -> NofibList[A] -> NofibList[A]
+//│ take: ∀A. Int → NofibList[A] → NofibList[A]
+
+/**
+ * Trusted filter contract. preludeDeferred.mls checks translation of the unannotated implementation.
+ */
+declare fun filter[A]: (A -> Bool) -> NofibList[A] -> NofibList[A]
+//│ filter: ∀A. (A → Bool) → NofibList[A] → NofibList[A]
+
+/**
+ * Trusted append contract. Both inputs and the result are proper lists with a common
+ * element type. ../ctmlRecursiveLists.mls checks the recursion with a rigid element type.
+ * preludeDeferred.mls checks translation of the unannotated implementation.
+ */
+declare fun append[A]: NofibList[A] -> NofibList[A] -> NofibList[A]
+//│ append: ∀A. NofibList[A] → NofibList[A] → NofibList[A]
+
+/** Compose functions in the order f(g(x)). */
+fun compose(f, g) = x => f(g(x))
+//│ @ctml-search calls=57 cuts=0
+//│ compose: ∀α, β, γ. (β → γ) → (α → β) → α → γ
+
+/** Integer specialization of the source Math.max helper. */
+fun intMax(a, b) = if a < b then b else a
+//│ @ctml-search calls=130 cuts=0
+//│ intMax: ∀α, β. {β ≤ Int} ⟹ α → ({α ≤ Int} ⟹ β → (α ∨ β))
+
+/** Inclusive source progression with first two terms a and t. */
+fun enumFromThenTo(a, t, b) =
+  if a <= b then LCons(a, enumFromThenTo(t, 2 * t - a, b)) else LNil()
+//│ @ctml-search calls=480 cuts=0
+//│ enumFromThenTo: Int → Int → Int → (LNil ∨ LCons[Int])
+
+/**
+ * Trusted listLen contract. The count is independent of the elements' types.
+ * ../ctmlRecursiveLists.mls checks the accumulator traversal with a rigid element type.
+ * preludeDeferred.mls checks translation of the unannotated implementation.
+ */
+declare fun listLen: NofibList[Top] -> Int
+//│ listLen: NofibList[⊤] → Int
+
+/** Repeat x n times in a strict list. */
+fun replicate(n, x) = if n == 0 then LNil() else LCons(x, replicate(n - 1, x))
+//│ @ctml-search calls=311 cuts=0
+//│ replicate: ∀α. Int → α → (LCons[α] ∨ LNil)
+
+/** Delay the stream of successive applications of f starting from x. */
+fun iterate(f, x) = delay(() => LzCons(x, iterate(f, f(x))))
+//│ @ctml-search calls=245 cuts=0
+//│ iterate: ∀α. (α → α) → α → Delayed[LzCons[α]]
+
+/** Enumerate successive integers starting at a. */
+fun enumFrom(a) = delay(() => LzCons(a, enumFrom(a + 1)))
+//│ @ctml-search calls=177 cuts=0
+//│ enumFrom: ∀α. {α ≥ Int} ⟹ Int → Delayed[LzCons[α]]
+
+/** Trusted integer-to-string conversion corresponding to the source x + "". */
+declare fun stringOfInt: Int -> Str
+//│ stringOfInt: Int → Str
+
+/** Trusted source stringOfFloat implements JavaScript number-to-string conversion. */
+declare fun stringOfFloat: Num -> Str
+//│ stringOfFloat: Num → Str
+
+/**
+ * Trusted string-list join, also used for source stringListConcat.
+ * preludeDeferred.mls checks translation of the unannotated implementation.
+ */
+declare fun nofibListToString: NofibList[Str] -> Str
+//│ nofibListToString: NofibList[Str] → Str
+
+/** Trusted source primitive. Return the number of UTF-16 code units in a source string. */
+declare fun nofibStringLength: Str -> Int
+//│ nofibStringLength: Str → Int
+
+/** Trusted charAt returns one UTF-16 code unit or an empty string for an invalid index. */
+declare fun nofibCharAt: Str -> Int -> Str
+//│ nofibCharAt: Str → Int → Str
+
+/**
+ * Trusted first UTF-16 code unit, with -1 for an empty string. The sentinel is outside
+ * every character range tested by Banner and preserves its fallthrough on empty input.
+ */
+declare fun nofibCharCode: Str -> Int
+//│ nofibCharCode: Str → Int
+
+/** Split a string into its successive UTF-16 code units, as in the source charAt traversal. */
+fun nofibStringToList(s) =
+  /** Collect the characters starting at index i. */
+  fun go(i) =
+    if i < nofibStringLength(s) then LCons(nofibCharAt(s, i), go(i + 1)) else LNil()
+  go(0)
+//│ @ctml-search calls=353 cuts=0
+//│ nofibStringToList: Str → (LNil ∨ LCons[Str])
+
+/**
+ * Trusted flattening contract. preludeTests.mls checks the unannotated implementation
+ * separately and records its failure on nonempty input.
+ */
+declare fun concat[A]: (NofibList[NofibList[A]]) -> NofibList[A]
+//│ concat: ∀A. NofibList[NofibList[A]] → NofibList[A]
+
+/**
+ * Trusted line assembly contract. Each input row is followed by one newline.
+ * preludeTests.mls records the inference failure of the unannotated implementation.
+ */
+declare fun unlines: (NofibList[NofibList[Str]]) -> NofibList[Str]
+//│ unlines: NofibList[NofibList[Str]] → NofibList[Str]
+
+/** Trusted reversal contract. preludeDeferred.mls checks translation of the source traversal. */
+declare fun reverse[A]: NofibList[A] -> NofibList[A]
+//│ reverse: ∀A. NofibList[A] → NofibList[A]
+
+/** Trusted left fold over a proper list. The unannotated body is in preludeDeferred.mls. */
+declare fun foldl[A, B]: (B -> A -> B) -> B -> NofibList[A] -> B
+//│ foldl: ∀A, B. (B → A → B) → B → NofibList[A] → B
+
+/** Trusted right fold contract. preludeDeferred.mls checks translation of the source traversal. */
+declare fun foldr[A, B]: (A -> B -> B) -> B -> NofibList[A] -> B
+//│ foldr: ∀A, B. (A → B → B) → B → NofibList[A] → B
+
+/** Trusted fold without a seed. The input is nonempty. See preludeDeferred.mls for the body. */
+declare fun foldr1[A]: (A -> A -> A) -> LCons[A] -> A
+//│ foldr1: ∀A. (A → A → A) → LCons[A] → A
+
+/** Trusted ragged transpose. preludeDeferred.mls checks translation of the source traversal. */
+declare fun transpose[A]: (NofibList[NofibList[A]]) -> (NofibList[NofibList[A]])
+//│ transpose: ∀A. NofibList[NofibList[A]] → NofibList[NofibList[A]]
+
+/** Trusted lazy map contract. The body in preludeDeferred.mls checks through translation. */
+declare fun mapLz[A, B]: (A -> B) -> Delayed[NofibLazyNode[A]] -> Delayed[NofibLazyNode[B]]
+//│ mapLz: ∀A, B. (A → B) → Delayed[NofibLazyNode[A]] → Delayed[NofibLazyNode[B]]
+
+/** Trusted delayed prefix contract. The source traversal is checked in preludeDeferred.mls. */
+declare fun takeLzLz[A]: Int -> Delayed[NofibLazyNode[A]] -> Delayed[NofibLazyNode[A]]
+//│ takeLzLz: ∀A. Int → Delayed[NofibLazyNode[A]] → Delayed[NofibLazyNode[A]]
+
+/**
+ * Trusted scanl contract. The result always starts with the initial accumulator.
+ * ../ctmlRecursiveLists.mls checks the supplied invariant for rigid element types.
+ * preludeDeferred.mls checks translation of the unannotated implementation.
+ */
+declare fun scanl[A, B]: (B -> A -> B) -> B -> NofibList[A] -> LCons[B]
+//│ scanl: ∀A, B. (B → A → B) → B → NofibList[A] → LCons[B]
+
+/** Trusted predicate split of a proper list, with the first matching element in the suffix.
+ * The unannotated implementation is in preludeDeferred.mls. */
+declare fun break_[A]: (A -> Bool) -> NofibList[A] -> [NofibList[A], NofibList[A]]
+//│ break_: ∀A. (A → Bool) → NofibList[A] → ⟨NofibList[A], NofibList[A]⟩
+
+/** Trusted lazy prefix drop, returning the original handle for a nonpositive count.
+ * The unannotated implementation is in preludeDeferred.mls. */
+declare fun leaveLz[A]: Int -> Delayed[NofibLazyNode[A]] -> Delayed[NofibLazyNode[A]]
+//│ leaveLz: ∀A. Int → Delayed[NofibLazyNode[A]] → Delayed[NofibLazyNode[A]]
+
+/** Trusted source membership contract. Strict equality can compare values of different types.
+  * The recursive list traversal is retained in preludeDeferred.mls and is not checked here.
+  */
+declare fun inList: Top -> NofibList[Top] -> Bool
+//│ inList: ⊤ → NofibList[⊤] → Bool
+
+/** Trusted source universal predicate contract. The unannotated recursive implementation
+  * in preludeDeferred.mls is not checked by this declaration.
+  */
+declare fun all[A]: (A -> Bool) -> NofibList[A] -> Bool
+//│ all: ∀A. (A → Bool) → NofibList[A] → Bool
+
+/** Trusted integer sum contract, with zero for the empty list. Its unannotated accumulator
+  * traversal in preludeDeferred.mls is not checked by this declaration.
+  */
+declare fun sum: NofibList[Int] -> Int
+//│ sum: NofibList[Int] → Int
+
+/** Return the tail of a nonempty list, preserving its inferred type. */
+fun tail(ls) = if ls is LCons(h, t) then t
+//│ @ctml-search calls=121 cuts=0
+//│ tail: ∀α. (LCons ∧ {tail: α}) → α
+
+/**
+ * Trusted prefix drop on proper lists. A nonpositive count returns the input.
+ * The unannotated traversal in preludeDeferred.mls is unchecked by this declaration.
+ */
+declare fun leave[A]: Int -> NofibList[A] -> NofibList[A]
+//│ leave: ∀A. Int → NofibList[A] → NofibList[A]
+
+/**
+ * Trusted predicate drop on proper lists. It keeps the first element failing the predicate.
+ * The unannotated traversal in preludeDeferred.mls is unchecked by this declaration.
+ */
+declare fun leaveWhile[A]: (A -> Bool) -> NofibList[A] -> NofibList[A]
+//│ leaveWhile: ∀A. (A → Bool) → NofibList[A] → NofibList[A]
+
+/** Split at the given count using the source take and drop operations. */
+fun splitAt(n, ls) = [take(n, ls), leave(n, ls)]
+//│ @ctml-search calls=96 cuts=0
+//│ splitAt: ∀α, β. Int → (NofibList[α] ∧ NofibList[β]) → ⟨NofibList[α], NofibList[β]⟩
+
+/**
+ * Trusted elementwise equality on proper lists, using source structural equality at each head.
+ * The unannotated traversal in preludeDeferred.mls is unchecked by this declaration.
+ */
+declare fun listEq: NofibList[Top] -> NofibList[Top] -> Bool
+//│ listEq: NofibList[⊤] → NofibList[⊤] → Bool
+
+/** Minimum on the integer arguments used by the source layout. */
+fun intMin(a, b) = if a < b then a else b
+//│ @ctml-search calls=130 cuts=0
+//│ intMin: ∀α, β. {β ≤ Int} ⟹ α → ({α ≤ Int} ⟹ β → (β ∨ α))
+
+/**
+ * Trusted zero-based indexing on a nonempty proper list. A negative index or an index past
+ * the end raises the source match error. preludeTests.mls checks the unannotated traversal
+ * separately and records its failure on a concrete singleton.
+ */
+declare fun atIndex[A]: Int -> LCons[A] -> A
+//│ atIndex: ∀A. Int → LCons[A] → A
+
+/**
+ * Trusted concatenation of two proper lazy lists, with the source forcing order.
+ * The unannotated traversal in preludeDeferred.mls is unchecked by this declaration.
+ */
+declare fun appendLzLz[A]: Delayed[NofibLazyNode[A]] -> Delayed[NofibLazyNode[A]] -> Delayed[NofibLazyNode[A]]
+//│ appendLzLz: ∀A. Delayed[NofibLazyNode[A]] → Delayed[NofibLazyNode[A]] → Delayed[NofibLazyNode[A]]
+
+/** Trusted JavaScript String.prototype.toUpperCase on user input. */
+declare fun toUpper: Str -> Str
+//│ toUpper: Str → Str
+
+/** Compare both fields of two pairs using source structural equality. */
+fun eqTup2(ab, cd) = if ab is [a, b] and cd is [c, d] then (a == c) && (b == d)
+//│ @ctml-search calls=210 cuts=0
+//│ eqTup2: ⟨⊤, ⊤⟩ → ⟨⊤, ⊤⟩ → Bool
+
+/** Produce n delayed copies of a value. */
+fun replicateLz(n, x) = if n == 0 then delay(() => LzNil())
+  else delay(() => LzCons(x, replicateLz(n - 1, x)))
+//│ @ctml-search calls=423 cuts=0
+//│ replicateLz: ∀α. Int → α → (Delayed[LzCons[α]] ∨ Delayed[LzNil])
+
+/** Trusted zip contract. Pair elements until either proper list ends. See preludeDeferred.mls. */
+declare fun zip[A, B]: NofibList[A] -> NofibList[B] -> NofibList[[A, B]]
+//│ zip: ∀A, B. NofibList[A] → NofibList[B] → NofibList[⟨A, B⟩]
+
+/** Trusted zipWith contract. Combine elements until either list ends. See preludeDeferred.mls. */
+declare fun zipWith[A, B, C]: (A -> B -> C) -> NofibList[A] -> NofibList[B] -> NofibList[C]
+//│ zipWith: ∀A, B, C. (A → B → C) → NofibList[A] → NofibList[B] → NofibList[C]
+
+/** Trusted maximum contract for nonempty integer lists. See preludeDeferred.mls. */
+declare fun maximumInt: LCons[Int] -> Int
+//│ maximumInt: LCons[Int] → Int
+
+/** Trusted lazy filter contract. Every tail stays delayed. See preludeDeferred.mls. */
+declare fun filterLz[A]: (A -> Bool) -> Delayed[NofibLazyNode[A]] -> Delayed[NofibLazyNode[A]]
+//│ filterLz: ∀A. (A → Bool) → Delayed[NofibLazyNode[A]] → Delayed[NofibLazyNode[A]]
+
+/** Trusted list equality with an element comparator. See preludeDeferred.mls. */
+declare fun listEqBy[A, B]: (A -> B -> Bool) -> NofibList[A] -> NofibList[B] -> Bool
+//│ listEqBy: ∀A, B. (A → B → Bool) → NofibList[A] → NofibList[B] → Bool
+
+/** Trusted JavaScript string ordering by UTF-16 code units. */
+declare fun strLt: Str -> Str -> Bool
+//│ strLt: Str → Str → Bool
+
+/** Trusted rendering of one string as a JSON string literal in a source list. */
+declare fun renderStringLiteral: Str -> Str
+//│ renderStringLiteral: Str → Str
+
+/** Render the bracketed list format used by source coercion. */
+fun renderStringList(ls) =
+  /** Prepend one quoted string with a comma when the suffix has elements. */
+  fun step(s, rest) =
+    let quoted = renderStringLiteral(s)
+    if rest === "" then quoted else quoted ++ "," ++ rest
+  "[" ++ foldr(step, "", ls) ++ "]"
+//│ @ctml-search calls=187 cuts=0
+//│ renderStringList: NofibList[Str] → Str
+
+/** Trusted deletion of the first element matching the comparator. The implementation is in
+  * preludeDeferred.mls. */
+declare fun deleteBy[A, B]: (A -> B -> Bool) -> A -> NofibList[B] -> NofibList[B]
+//│ deleteBy: ∀A, B. (A → B → Bool) → A → NofibList[B] → NofibList[B]
+
+/** Trusted removal of later matching elements. The implementation is in preludeDeferred.mls. */
+declare fun nubBy[A]: (A -> A -> Bool) -> NofibList[A] -> NofibList[A]
+//│ nubBy: ∀A. (A → A → Bool) → NofibList[A] → NofibList[A]
+
+/** Trusted lexicographic comparison using separate less-than and greater-than predicates.
+  * The implementation is in preludeDeferred.mls. */
+declare fun ltList[A, B]: NofibList[A] -> NofibList[B] -> (A -> B -> Bool) -> (A -> B -> Bool) -> Bool
+//│ ltList: ∀A, B. NofibList[A] → NofibList[B] → (A → B → Bool) → (A → B → Bool) → Bool
+
+/** Trusted UTF-8 fixture read, corresponding to readFileSync(path).toString(). */
+declare fun nofibReadText: Str -> Str
+//│ nofibReadText: Str → Str
+
+/** Trusted codePointAt(0), returning -1 when the string is empty. */
+declare fun nofibCodePoint: Str -> Int
+//│ nofibCodePoint: Str → Int
+
+/** Trusted source floating-point less-than-or-equal comparison, including NaN. */
+declare fun numLe: Num -> Num -> Bool
+//│ numLe: Num → Num → Bool
+
+/** Trusted JavaScript Math.tan on a radian argument. */
+declare fun numTan: Num -> Num
+//│ numTan: Num → Num
+
+/** Trusted JavaScript exponentiation on two floating-point arguments. */
+declare fun numPow: Num -> Num -> Num
+//│ numPow: Num → Num → Num
+
+/** Trusted Math.round followed by an integer conversion, partial on nonfinite inputs. */
+declare fun numRoundToInt: Num -> Int
+//│ numRoundToInt: Num → Int
+
+/** Trusted Math.ceil followed by an integer conversion, partial on nonfinite inputs. */
+declare fun numCeilToInt: Num -> Int
+//│ numCeilToInt: Num → Int
+
+/** Trusted JavaScript BigInt construction from an integer or a numeric string. */
+declare fun bigIntFrom: (Int | Str) -> BigInt
+//│ bigIntFrom: (Int ∨ Str) → BigInt
+
+/** Trusted addition of two JavaScript bigints. */
+declare fun bigIntAdd: BigInt -> BigInt -> BigInt
+//│ bigIntAdd: BigInt → BigInt → BigInt
+
+/** Trusted subtraction of two JavaScript bigints. */
+declare fun bigIntSub: BigInt -> BigInt -> BigInt
+//│ bigIntSub: BigInt → BigInt → BigInt
+
+/** Trusted multiplication of two JavaScript bigints. */
+declare fun bigIntMul: BigInt -> BigInt -> BigInt
+//│ bigIntMul: BigInt → BigInt → BigInt
+
+/** Trusted bigint division, which truncates toward zero and is partial at zero. */
+declare fun bigIntQuot: BigInt -> BigInt -> BigInt
+//│ bigIntQuot: BigInt → BigInt → BigInt
+
+/** Trusted bigint remainder, with the sign of the dividend and partial at zero. */
+declare fun bigIntRem: BigInt -> BigInt -> BigInt
+//│ bigIntRem: BigInt → BigInt → BigInt
+
+/** Trusted decimal rendering, corresponding to source bigint + "". */
+declare fun stringOfBigInt: BigInt -> Str
+//│ stringOfBigInt: BigInt → Str
+
+/** Trusted JavaScript TypeError with no normal result. */
+declare fun raiseTypeError: Str -> Bot
+//│ raiseTypeError: Str → ⊥
+
+/** Convert the first code point to a bigint, with the source failure on empty input. */
+fun nofibCodePointBigInt(c) =
+  let code = nofibCodePoint(c)
+  if code === (0 - 1) then raiseTypeError("Cannot convert undefined to a BigInt")
+  else bigIntFrom(code)
+//│ @ctml-search calls=104 cuts=0
+//│ nofibCodePointBigInt: Str → BigInt
+
+/** Trusted JavaScript String.fromCharCode conversion of a single UTF-16 code unit. */
+declare fun nofibFromCharCode: Int -> Str
+//│ nofibFromCharCode: Int → Str
+
+/** Trusted JavaScript parseInt with automatic radix selection and NaN for an invalid prefix. */
+declare fun nofibParseInt: Str -> Num
+//│ nofibParseInt: Str → Num

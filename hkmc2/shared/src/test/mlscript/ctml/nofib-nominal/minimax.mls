@@ -1,0 +1,522 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/minimax.mls.
+// The tree parameter distinguishes a tree of board positions from a tree of evaluations.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Test the conjunction of a list of Boolean values. */
+fun andd(ls) = if ls is
+  LNil() then true
+  LCons(b, bs) then b && andd(bs)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** The contents of one board square. */
+abstract class Piece: X | O | Empty
+/** The first player's piece. */
+data class X() extends Piece
+/** The second player's piece. */
+data class O() extends Piece
+/** An unoccupied square. */
+data class Empty() extends Piece
+//│ X: Unit → X
+//│ O: Unit → O
+//│ Empty: Unit → Empty
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Test whether two squares contain the same piece. */
+fun eqPiece(p1, p2) = if p1 is
+  X() and p2 is X() then true
+  O() and p2 is O() then true
+  Empty() and p2 is Empty() then true
+  else false
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** A winning position or a numerical score. */
+abstract class Evaluation: XWin | OWin | Score
+/** The first player's winning evaluation. */
+data class XWin() extends Evaluation
+/** The second player's winning evaluation. */
+data class OWin() extends Evaluation
+/** The numeric evaluation of a position without a winner. */
+data class Score(i: Int) extends Evaluation
+//│ XWin: Unit → XWin
+//│ OWin: Unit → OWin
+//│ Score: Int → Score
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Test equality of two positional evaluations. */
+fun evaluationEq(x, y) = if x is
+  XWin() and y is XWin() then true
+  OWin() and y is OWin() then true
+  Score(i) and y is Score(j) and i === j then true
+  else false
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** A game-tree position and the list of positions one move away. */
+data class Branch[out A](a: A, cs: NofibList[Branch[A]])
+//│ Branch: ∀α. α → NofibList[Branch[α]] → Branch[α]
+
+:ctml-budget 600000
+/** Render the winning side or the numeric evaluation. */
+fun showEvaluation(e) = if e is
+  XWin() then nofibStringToList("XWin")
+  OWin() then nofibStringToList("OWin")
+  Score(i) then append(nofibStringToList("Score "), nofibStringToList(stringOfInt(i)))
+//│ @ctml-search calls=4066 cuts=13
+//│ showEvaluation: ∀α, β. {β ≥ ({α ≤ XWin} ⟹ LNil ∨ LCons[Str]) ∧ ({α ≤ ¬({β ≥ LNil ∨ LCons[Str]} ⟹ ¬OWin) ∨ ¬({β ≥ NofibList[Str]} ⟹ ¬Score)} ⟹ ({α ≤ OWin} ⟹ LNil ∨ LCons[Str]) ∧ ({α ≤ Score} ⟹ NofibList[Str])), α ≤ XWin ∨ ¬({β ≥ ({α ≤ OWin} ⟹ LNil ∨ LCons[Str]) ∧ ({α ≤ Score} ⟹ NofibList[Str])} ⟹ ¬(OWin ∨ Score))} ⟹ α → β
+
+/** The character-list result shared by the three evaluation constructors. */
+type CharList = NofibList[Str]
+//│ CharList = NofibList[Str]
+
+showEvaluation(XWin()) as CharList
+//│ @ctml-search calls=165 cuts=0
+//│ CharList
+
+:ctml-budget 600000
+showEvaluation(OWin()) as CharList
+//│ @ctml-search calls=725 cuts=0
+//│ CharList
+
+:ctml-budget 600000
+showEvaluation(Score(3)) as CharList
+//│ @ctml-search calls=735 cuts=0
+//│ CharList
+
+:te
+showEvaluation(XWin()) as Int
+//│ @ctml-search calls=38 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int.
+//│ Typing error tree:
+//│   α ≤ Int
+//│     ({β ≤ XWin} ⟹ LNil ∨ LCons[Str]) ∧ ({β ≤ ¬({γ ≥ LNil ∨ LCons[Str]} ⟹ ¬OWin) ∨ ¬({γ ≥ NofibList[Str]} ⟹ ¬Score)} ⟹ ({β ≤ OWin} ⟹ LNil ∨ LCons[Str]) ∧ ({β ≤ Score} ⟹ NofibList[Str])) ≤ Int
+//│       (LNil ∨ LCons[Str]) ∧ ({β ≤ ¬({γ ≥ LNil ∨ LCons[Str]} ⟹ ¬OWin) ∨ ¬({γ ≥ NofibList[Str]} ⟹ ¬Score)} ⟹ ({β ≤ OWin} ⟹ LNil ∨ LCons[Str]) ∧ ({β ≤ Score} ⟹ NofibList[Str])) ≤ Int
+//│         LNil ∧ ({β ≤ ¬({γ ≥ LNil ∨ LCons[Str]} ⟹ ¬OWin) ∨ ¬({γ ≥ NofibList[Str]} ⟹ ¬Score)} ⟹ ({β ≤ OWin} ⟹ LNil ∨ LCons[Str]) ∧ ({β ≤ Score} ⟹ NofibList[Str])) ≤ Int
+//│           (({β ≤ OWin} ⟹ LNil ∨ LCons[Str]) ∧ ({β ≤ Score} ⟹ NofibList[Str])) ∧ LNil ≤ Int
+//│             (LNil ∨ LCons[Str]) ∧ ({β ≤ Score} ⟹ NofibList[Str]) ∧ LNil ≤ Int
+//│               LNil ∧ ({β ≤ Score} ⟹ NofibList[Str]) ∧ LNil ≤ Int
+//│                 NofibList[Str] ∧ LNil ≤ Int
+//│                   LNil ∧ LNil ≤ Int
+//│                     LNil ≤ Int
+//│                     LNil ≤ Int
+
+/** Assemble three pieces or three rows in order. */
+fun triple(a, b, c) = LCons(a, LCons(b, LCons(c, LNil())))
+//│ @ctml-search calls=508 cuts=0
+//│ triple: ∀α, β, γ. α → β → γ → LCons[(γ ∨ β) ∨ α]
+
+/** The first horizontal winning mask. */
+val win1 = triple(triple(1, 1, 1), triple(0, 0, 0), triple(0, 0, 0))
+//│ @ctml-search calls=219 cuts=0
+//│ win1: LCons[LCons[Int]]
+
+/** The second horizontal winning mask. */
+val win2 = triple(triple(0, 0, 0), triple(1, 1, 1), triple(0, 0, 0))
+//│ @ctml-search calls=219 cuts=0
+//│ win2: LCons[LCons[Int]]
+
+/** The third horizontal winning mask. */
+val win3 = triple(triple(0, 0, 0), triple(0, 0, 0), triple(1, 1, 1))
+//│ @ctml-search calls=219 cuts=0
+//│ win3: LCons[LCons[Int]]
+
+/** The first vertical winning mask. */
+val win4 = triple(triple(1, 0, 0), triple(1, 0, 0), triple(1, 0, 0))
+//│ @ctml-search calls=219 cuts=0
+//│ win4: LCons[LCons[Int]]
+
+/** The second vertical winning mask. */
+val win5 = triple(triple(0, 1, 0), triple(0, 1, 0), triple(0, 1, 0))
+//│ @ctml-search calls=219 cuts=0
+//│ win5: LCons[LCons[Int]]
+
+/** The third vertical winning mask. */
+val win6 = triple(triple(0, 0, 1), triple(0, 0, 1), triple(0, 0, 1))
+//│ @ctml-search calls=219 cuts=0
+//│ win6: LCons[LCons[Int]]
+
+/** The descending diagonal winning mask. */
+val win7 = triple(triple(1, 0, 0), triple(0, 1, 0), triple(0, 0, 1))
+//│ @ctml-search calls=219 cuts=0
+//│ win7: LCons[LCons[Int]]
+
+/** The ascending diagonal winning mask. */
+val win8 = triple(triple(0, 0, 1), triple(0, 1, 0), triple(1, 0, 0))
+//│ @ctml-search calls=219 cuts=0
+//│ win8: LCons[LCons[Int]]
+
+/** The winning masks in the source scoring order. */
+val wins = LCons(win1, LCons(win2, LCons(win3, LCons(win4,
+  LCons(win5, LCons(win6, LCons(win7, LCons(win8, LNil()))))))))
+//│ @ctml-search calls=1488 cuts=0
+//│ wins: LCons[LCons[LCons[Int]]]
+
+:ctml-budget 600000
+/** Render one square as a single display character. */
+fun showPiece(p) = if p is
+  X() then nofibStringToList("X")
+  O() then nofibStringToList("O")
+  Empty() then nofibStringToList(" ")
+//│ @ctml-search calls=3030 cuts=17
+//│ showPiece: ∀α, β. {β ≥ ({α ≤ X} ⟹ LNil ∨ LCons[Str]) ∧ ({α ≤ O ∨ Empty} ⟹ ({α ≤ O} ⟹ LNil ∨ LCons[Str]) ∧ ({α ≤ Empty} ⟹ LNil ∨ LCons[Str])), α ≤ X ∨ ¬({β ≥ ({α ≤ O} ⟹ LNil ∨ LCons[Str]) ∧ ({α ≤ Empty} ⟹ LNil ∨ LCons[Str])} ⟹ ¬(O ∨ Empty))} ⟹ α → β
+
+:fixme // FIXME: The inferred showPiece result does not instantiate the append contract.
+/** Render one three-square row with column separators. */
+fun showRow(ps) = if ps is LCons(p1, LCons(p2, LCons(p3, LNil()))) then
+  append(showPiece(p1), append(nofibStringToList("|"),
+    append(showPiece(p2), append(nofibStringToList("|"), showPiece(p3)))))
+//│ @ctml-search calls=20001 cuts=86
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: showRow has no inferred type.
+/** Render a three-row board with row separators and a trailing blank line. */
+fun showBoard(rs) = if rs is LCons(r1, LCons(r2, LCons(r3, LNil()))) then
+  append(showRow(r1), append(nofibStringToList("\n------\n"),
+    append(showRow(r2), append(nofibStringToList("\n------\n"),
+      append(showRow(r3), nofibStringToList("\n\n"))))))
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'showRow' has no type.
+
+/** Replace the piece at a one-based column within a row. */
+fun insert(p, ps, i) = if ps is LCons(p1, LCons(p2, LCons(p3, LNil()))) then
+  if
+    i === 1 then triple(p, p2, p3)
+    i === 2 then triple(p1, p, p3)
+    i === 3 then triple(p1, p2, p)
+    else raiseError("match error")
+//│ @ctml-search calls=3879 cuts=0
+//│ insert: ∀α, β, γ, δ. α → (({tail: ({tail: (LCons ∧ {tail: LNil}) ∧ {head: δ}} ∧ LCons) ∧ {head: γ}} ∧ LCons) ∧ {head: β}) → ⊤ → ((LCons[(α ∨ γ) ∨ β] ∨ LCons[(δ ∨ α) ∨ β]) ∨ LCons[(δ ∨ γ) ∨ α])
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Test whether column x of a row is empty. */
+fun empty_(x, r) = if
+  x === 1 and r is LCons(Empty(), LCons(_, LCons(_, LNil()))) then true
+  x === 2 and r is LCons(_, LCons(Empty(), LCons(_, LNil()))) then true
+  x === 3 and r is LCons(_, LCons(_, LCons(Empty(), LNil()))) then true
+  else false
+//│ @ctml-search calls=20001 cuts=8
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: empty_ has no inferred type.
+/** Test whether a one-based row and column identify an empty square. */
+fun empty(pos, board) = if board is LCons(r1, LCons(r2, LCons(r3, LNil()))) and
+  pos is [row, x] then
+    if
+      row === 1 then empty_(x, r1)
+      row === 2 then empty_(x, r2)
+      row === 3 then empty_(x, r3)
+      else raiseError("match error")
+//│ @ctml-search calls=14 cuts=0
+//│ ═══[TYPE ERROR] Variable 'empty_' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Enumerate the single resulting board for a legal placement, or no boards. */
+fun placePiece(p, board, pos) =
+  if empty(pos, board) then
+    if board is LCons(r1, LCons(r2, LCons(r3, LNil()))) and pos is [row, x] then
+      if
+        row === 1 then LCons(triple(insert(p, r1, x), r2, r3), LNil())
+        row === 2 then LCons(triple(r1, insert(p, r2, x), r3), LNil())
+        row === 3 then LCons(triple(r1, r2, insert(p, r3, x)), LNil())
+        else raiseError("match error")
+  else LNil()
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: andd has no inferred type.
+/** Test whether every square on the board is occupied. */
+fun fullBoard(b) = andd(map(x => if eqPiece(x, Empty()) then false else true, concat(b)))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'andd' has no type.
+
+:fixme // FIXME: placePiece has no inferred type.
+/** Generate the legal boards in row-major order. */
+fun newPositions(piece, board) =
+  /** Generate the positions for the remaining rows. */
+  fun lscomp1(ls) = if ls is
+    LNil() then LNil()
+    LCons(x, xs) then
+      /** Generate positions in this row before proceeding to the remaining rows. */
+      fun lscomp2(ls) = if ls is
+        LNil() then lscomp1(xs)
+        LCons(y, ys) then LCons([x, y], lscomp2(ys))
+      lscomp2(triple(1, 2, 3))
+  concat(map(pos => placePiece(piece, board, pos), lscomp1(triple(1, 2, 3))))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'placePiece' has no type.
+
+/** The source empty starting board. */
+val initialBoard = replicate(3, replicate(3, Empty()))
+//│ @ctml-search calls=43 cuts=0
+//│ initialBoard: LCons[LCons[Empty] ∨ LNil] ∨ LNil
+
+/** Interpret the two winning scores, keeping other scores as numbers. */
+fun eval(x) = if
+  x === 3 then XWin()
+  x === (0 - 3) then OWin()
+  else Score(x)
+//│ @ctml-search calls=211 cuts=0
+//│ eval: Int → ((Score ∨ OWin) ∨ XWin)
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Accumulate scores and stop at the first winning evaluation. */
+fun interpret(x, l) = if l is
+  LNil() then Score(x)
+  LCons(Score(y), ls) then interpret(x + y, ls)
+  LCons(XWin(), _) then XWin()
+  LCons(OWin(), _) then OWin()
+//│ @ctml-search calls=20001 cuts=12
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Weight the square positively for X, negatively for O, and zero for empty. */
+fun scorePiece(p, score) = if p is
+  X() then score
+  Empty() then 0
+  O() then 0 - score
+//│ @ctml-search calls=3485 cuts=13
+//│ scorePiece: ∀α, β, γ. {β ≤ ¬({α ≤ X, γ ≥ β} ⟹ ⊥) ∨ ¬({α ≤ Empty ∨ ¬({β ≤ Int} ⟹ ¬O), γ ≥ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int)} ⟹ ¬(¬({α ≤ Empty} ⟹ ⊥) ∨ ¬({α ≤ O} ⟹ ¬Int))), α ≤ ¬({γ ≥ β} ⟹ ¬X) ∨ ¬({β ≤ ¬({α ≤ Empty} ⟹ ⊥) ∨ ¬({α ≤ O} ⟹ ¬Int), γ ≥ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int)} ⟹ ¬(Empty ∨ ¬({β ≤ Int} ⟹ ¬O))), γ ≥ ({α ≤ X} ⟹ β) ∧ ({β ≤ ¬({α ≤ Empty} ⟹ ⊥) ∨ ¬({α ≤ O} ⟹ ¬Int), α ≤ Empty ∨ ¬({β ≤ Int} ⟹ ¬O)} ⟹ ({α ≤ Empty} ⟹ Int) ∧ ({β ≤ Int, α ≤ O} ⟹ Int))} ⟹ α → β → γ
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Combine successive elements until either list ends. */
+fun map2(f, xs, ys) = if xs is
+  LNil() then LNil()
+  LCons(x, rest) and ys is
+    LCons(y, right) then LCons(f(x, y), map2(f, rest, right))
+    LNil() then LNil()
+//│ @ctml-search calls=20001 cuts=7
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: map2 has no inferred type.
+/** Score a board against one winning mask. */
+fun score(board, win) = eval(sum(map(sum, map2((x, y) => map2(scorePiece, x, y), board, win))))
+//│ @ctml-search calls=12 cuts=0
+//│ ═══[TYPE ERROR] Variable 'map2' has no type.
+
+:fixme // FIXME: interpret has no inferred type.
+/** Combine the board's scores over the eight winning masks. */
+fun static(board) = interpret(0, map(x => score(board, x), wins))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'interpret' has no type.
+
+/** Generate the game tree, alternating the two move generators at each level. */
+fun repTree(f, g, a) = Branch(a, map(x => repTree(g, f, x), f(a)))
+//│ @ctml-search calls=379 cuts=0
+//│ repTree: ∀α. (α → NofibList[α]) → (α → NofibList[α]) → α → Branch[α]
+
+/** Transform every game-tree payload, preserving the tree structure. */
+fun mapTree(f, t) = if t is Branch(a, l) then Branch(f(a), map(x => mapTree(f, x), l))
+//│ @ctml-search calls=729 cuts=0
+//│ mapTree: ∀α, β, γ. {γ ≤ (Branch ∧ {a: α}) ∧ Branch ∧ {cs: NofibList[γ]}} ⟹ (α → β) → ((Branch ∧ {a: α}) ∧ Branch ∧ {cs: NofibList[γ]}) → Branch[β]
+
+/** Keep nodes down to depth n, or raise the source error on a negative depth. */
+fun prune(n, t) = if t is Branch(a, l) then
+  if
+    n === 0 then Branch(a, LNil())
+    n < 0 then raiseError("Tree.prune: < 0")
+    else Branch(a, map(x => prune(n - 1, x), l))
+//│ @ctml-search calls=960 cuts=0
+//│ prune: ∀α, β. {β ≤ (Branch ∧ {a: α}) ∧ Branch ∧ {cs: NofibList[β]}} ⟹ Int → ((Branch ∧ {a: α}) ∧ Branch ∧ {cs: NofibList[β]}) → Branch[α]
+
+/** Return the other player, raising the source error for an empty square. */
+fun opposite(p) = if p is
+  X() then O()
+  O() then X()
+  else raiseError("opposite")
+//│ @ctml-search calls=1608 cuts=0
+//│ opposite: ∀α, β. {β ≥ ({α ≤ X} ⟹ O) ∧ ({α ≤ ¬({β ≥ X} ⟹ ¬O) ∨ (¬O ∧ ¬X)} ⟹ ({α ≤ O} ⟹ X) ∧ ({α ≤ ¬O} ⟹ ⊥)), α ≤ ¬({β ≥ O} ⟹ ¬X) ∨ ¬({β ≥ X} ⟹ ¬O) ∨ (¬O ∧ ¬X)} ⟹ α → β
+
+:fixme // FIXME: evaluationEq has no inferred type.
+/** Choose the best paired board and score, preserving the first result on a tie. */
+fun best(f, bs, ss) = if bs is LCons(b, boards) and ss is LCons(s, scores) then
+  /** Replace the current choice only when the scoring function prefers the new score. */
+  fun best_(b, s, ls1, ls2) = if ls1 is
+    LNil() and ls2 is LNil() then [b, s]
+    LCons(b_, bs) and ls2 is LCons(s_, ss) then
+      if evaluationEq(s, f(s, s_)) then best_(b, s, bs, ss) else best_(b_, s_, bs, ss)
+  best_(b, s, boards, scores)
+//│ @ctml-search calls=127 cuts=0
+//│ ═══[TYPE ERROR] Variable 'evaluationEq' has no type.
+
+:fixme // FIXME: The inferred evaluation text does not instantiate the append contract.
+/** Render a move's evaluation followed by its board. */
+fun showMove(m) = if m is [b, e] then
+  append(showEvaluation(e), append(nofibStringToList("\n"), showBoard(b)))
+//│ @ctml-search calls=1205 cuts=0
+//│ ═══[TYPE ERROR] Variable 'showBoard' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Prefer an X win, then a numeric score, then an O win. */
+fun max_(e1, e2) = if
+  e1 is XWin() then XWin()
+  e2 is XWin() then XWin()
+  e2 is OWin() then e1
+  e1 is OWin() then e2
+  e1 is Score(x) and e2 is Score(y) then if y < x then Score(x) else Score(y)
+//│ @ctml-search calls=20001 cuts=14
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Prefer an O win, then a numeric score, then an X win. */
+fun min_(e1, e2) = if
+  e1 is OWin() then OWin()
+  e2 is OWin() then OWin()
+  e2 is XWin() then e1
+  e1 is XWin() then e2
+  e1 is Score(x) and e2 is Score(y) then if x < y then Score(x) else Score(y)
+//│ @ctml-search calls=20001 cuts=14
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:ctml-budget 600000
+:fixme // FIXME: Inferring the recursive evaluator revisits an unsupported flexible bound.
+/** Evaluate the tree with alternating minimization and maximization. */
+fun mise(f, g, t) = if t is
+  Branch(a, LNil()) then a
+  Branch(_, l) then foldr(f, g(OWin(), XWin()), map(x => mise(g, f, x), l))
+//│ @ctml-search calls=6081 cuts=30
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: a repeated flexible goal has no matching bound
+
+/** A leaf has the same evaluation type as its payload. */
+type LeafMise = [A] -> Top -> Top -> (({a: A} & Branch) & {cs: LNil}) -> A
+//│ LeafMise = ∀A. ⊤ → ⊤ → (({a: A} ∧ Branch) ∧ {cs: LNil}) → A
+
+:ctml-budget 600000
+/** Check the complete recursive evaluator with the leaf scheme supplied explicitly. */
+val checkedMise = fix[LeafMise]((self: LeafMise) => (f, g, t) => if t is
+  Branch(a, LNil()) then a
+  Branch(_, l) then foldr(f, g(OWin(), XWin()), map(x => self(g, f, x), l)))
+//│ @ctml-search calls=9464 cuts=31
+//│ checkedMise: LeafMise
+
+:fixme // FIXME: newPositions has no inferred type.
+/** Generate a search tree and limit it to five moves. */
+fun searchTree(p, board) =
+  prune(5, repTree(x => newPositions(p, x), x => newPositions(opposite(p), x), board))
+//│ @ctml-search calls=10 cuts=0
+//│ ═══[TYPE ERROR] Variable 'newPositions' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Stop expanding each branch at its first winning evaluation. */
+fun cropTree(t) = if t is
+  Branch(a, LNil()) then Branch(a, LNil())
+  Branch(Score(x), l) then Branch(Score(x), map(cropTree, l))
+  Branch(x, l) then Branch(x, LNil())
+//│ @ctml-search calls=20001 cuts=32
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: mise has no inferred type.
+/** Get the minimax evaluation of a position for the supplied player. */
+fun bestMove(p, f, g, b) =
+  mise(f, g, cropTree(mapTree(static, searchTree(p, b))))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mise' has no type.
+
+:fixme // FIXME: best has no inferred type.
+/** Play consecutive best moves until the board is full or a player wins. */
+fun alternate(player, f, g, board) = if
+  fullBoard(board) then LNil()
+  evaluationEq(static(board), XWin()) then LNil()
+  evaluationEq(static(board), OWin()) then LNil()
+  let opposition = opposite(player)
+  let possibles = newPositions(player, board)
+  let scores = map(x => bestMove(opposition, g, f, x), possibles)
+  let boardd_eval = best(f, possibles, scores)
+  boardd_eval is [boardd, eval] then
+    LCons([boardd, eval], alternate(opposition, g, f, boardd))
+//│ @ctml-search calls=206 cuts=0
+//│ ═══[TYPE ERROR] Variable 'best' has no type.
+
+:fixme // FIXME: showMove has no inferred type.
+/** Play and render the source game from its two occupied squares. */
+fun prog(input) =
+  let testBoard = triple(
+    triple(Empty(), O(), Empty()),
+    triple(Empty(), X(), Empty()),
+    triple(Empty(), Empty(), Empty())
+  )
+  /** Preserve the source branch for its unused input sentinel. */
+  fun board(x) = if x === "doesn't happen" then append(testBoard, testBoard) else testBoard
+  let game = alternate(X(), max_, min_, board(input))
+  append(nofibStringToList("OXO\n"), concat(map(showMove, game)))
+//│ @ctml-search calls=19 cuts=0
+//│ ═══[TYPE ERROR] Variable 'showMove' has no type.
+
+:fixme // FIXME: prog has no inferred type.
+/** Render the source workload using its original input string. */
+fun main() = nofibListToString(prog("180000"))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'prog' has no type.
+
+eval(3) as Evaluation
+scorePiece(O(), 2) as Int
+//│ @ctml-search calls=17 cuts=0
+//│ Evaluation
+//│ @ctml-search calls=1414 cuts=0
+//│ Int
+
+:fixme // FIXME: The list type does not retain the three-cell shape required by the pattern.
+insert(X(), triple(Empty(), O(), Empty()), 1) as LCons
+//│ @ctml-search calls=74 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
+//│ Typing error tree:
+//│   α ≤ β → γ
+//│     (({tail: ({tail: (LCons ∧ {tail: LNil}) ∧ {head: δ}} ∧ LCons) ∧ {head: ε}} ∧ LCons) ∧ {head: ζ}) → ⊤ → ((LCons[(η ∨ ε) ∨ ζ] ∨ LCons[(δ ∨ η) ∨ ζ]) ∨ LCons[(δ ∨ ε) ∨ η]) ≤ β → γ
+//│       β ≤ ({tail: ({tail: (LCons ∧ {tail: LNil}) ∧ {head: δ}} ∧ LCons) ∧ {head: ε}} ∧ LCons) ∧ {head: ζ}
+//│         LCons[(θ ∨ ι) ∨ κ] ≤ ({tail: ({tail: (LCons ∧ {tail: LNil}) ∧ {head: δ}} ∧ LCons) ∧ {head: ε}} ∧ LCons) ∧ {head: ζ}
+//│           LCons[(θ ∨ ι) ∨ κ] ≤ {tail: ({tail: (LCons ∧ {tail: LNil}) ∧ {head: δ}} ∧ LCons) ∧ {head: ε}} ∧ LCons
+//│             LCons[(θ ∨ ι) ∨ κ] ≤ {tail: ({tail: (LCons ∧ {tail: LNil}) ∧ {head: δ}} ∧ LCons) ∧ {head: ε}}
+//│               LCons[(θ ∨ ι) ∨ κ] ≤ {tail: {tail: (LCons ∧ {tail: LNil}) ∧ {head: δ}} ∧ LCons}
+//│                 LCons[(θ ∨ ι) ∨ κ] ≤ {tail: {tail: (LCons ∧ {tail: LNil}) ∧ {head: δ}}}
+//│                   LCons[(θ ∨ ι) ∨ κ] ≤ {tail: {tail: LCons ∧ {tail: LNil}}}
+//│                     LCons[(θ ∨ ι) ∨ κ] ≤ {tail: {tail: LCons}}
+//│                       NofibList[(θ ∨ ι) ∨ κ] ≤ {tail: LCons}
+//│                         LNil ≤ {tail: LCons}
+
+/** A leaf with a score and no children. */
+val scoredLeaf = Branch(Score(1), LNil())
+//│ @ctml-search calls=40 cuts=0
+//│ scoredLeaf: Branch[Score]
+
+prune(0, scoredLeaf) as Branch & {a: Score}
+//│ @ctml-search calls=130 cuts=0
+//│ Branch ∧ {a: Score}
+
+:fixme // FIXME: Unannotated mise has no inferred type.
+mise((x, y) => x, (x, y) => y, scoredLeaf) as Evaluation
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mise' has no type.
+
+:fixme // FIXME: The nominal branch type does not establish the empty child list.
+checkedMise((x, y) => x, (x, y) => y, scoredLeaf) as Evaluation
+//│ @ctml-search calls=31 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀A. (({a: A} ∧ Branch) ∧ {cs: LNil}) → A ≤ Branch[Score] → α.
+//│ Typing error tree:
+//│   ∀A. (({a: A} ∧ Branch) ∧ {cs: LNil}) → A ≤ Branch[Score] → α
+//│     (({a: β} ∧ Branch) ∧ {cs: LNil}) → β ≤ Branch[Score] → α
+//│       Branch[Score] ≤ ({a: β} ∧ Branch) ∧ {cs: LNil}
+//│         Branch[Score] ≤ {cs: LNil}
+//│           NofibList[Branch[Score]] ≤ LNil
+//│             LCons[Branch[Score]] ≤ LNil
+
+:fixme // FIXME: Mapping over empty children widens the inferred result to an arbitrary list.
+prune(0, scoredLeaf) as Branch & {a: Score} & {cs: LNil}
+//│ @ctml-search calls=53 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ (Branch ∧ {a: Score}) ∧ {cs: LNil}.
+//│ Typing error tree:
+//│   α ≤ (Branch ∧ {a: Score}) ∧ {cs: LNil}
+//│     Branch[β] ≤ (Branch ∧ {a: Score}) ∧ {cs: LNil}
+//│       Branch[β] ≤ {cs: LNil}
+//│         NofibList[Branch[β]] ≤ LNil
+//│           LCons[Branch[β]] ≤ LNil
+
+:te
+Score("bad")
+//│ @ctml-search calls=2 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment Int → Score ≤ Str → α.
+//│ Typing error tree:
+//│   Int → Score ≤ Str → α
+//│     Str ≤ Int

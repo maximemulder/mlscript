@@ -1,0 +1,402 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/cichelli.mls.
+// The source passes character lists into the key's s field. These lists use Str code units.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** The keywords in search order. */
+val keys =
+  let key_case = nofibStringToList("case")
+  let key_class = nofibStringToList("class")
+  let key_data = nofibStringToList("data")
+  let key_default = nofibStringToList("default")
+  let key_deriving = nofibStringToList("deriving")
+  let key_else = nofibStringToList("else")
+  let key_hiding = nofibStringToList("hiding")
+  let key_if = nofibStringToList("if")
+  let key_import = nofibStringToList("import")
+  let key_in = nofibStringToList("in")
+  let key_infix = nofibStringToList("infix")
+  let key_infixl = nofibStringToList("infixl")
+  let key_instance = nofibStringToList("instance")
+  let key_interface = nofibStringToList("interface")
+  let key_let = nofibStringToList("let")
+  let key_module = nofibStringToList("module")
+  let key_of = nofibStringToList("of")
+  let key_renaming = nofibStringToList("renaming")
+  let key_then = nofibStringToList("then")
+  let key_to = nofibStringToList("to")
+  let key_type = nofibStringToList("type")
+  let key_where = nofibStringToList("where")
+  let tail18 = LCons(key_then, LCons(key_to, LCons(key_type, LCons(key_where, LNil()))))
+  let tail14 = LCons(key_let, LCons(key_module, LCons(key_of, LCons(key_renaming, tail18))))
+  let tail10 = LCons(key_infix, LCons(key_infixl, LCons(key_instance, LCons(key_interface, tail14))))
+  let tail6 = LCons(key_hiding, LCons(key_if, LCons(key_import, LCons(key_in, tail10))))
+  let tail2 = LCons(key_data, LCons(key_default, LCons(key_deriving, LCons(key_else, tail6))))
+  LCons(key_case, LCons(key_class, tail2))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Produce a delayed integer range including both endpoints. */
+fun enumFromToLz(a, b) = delay(() =>
+  if a <= b then LzCons(a, enumFromToLz(a + 1, b)) else LzNil()
+)
+//│ @ctml-search calls=390 cuts=0
+//│ enumFromToLz: Int → Int → Delayed[LzNil ∨ LzCons[Int]]
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Return the last element, raising the source error on an empty list. */
+fun last(ls) =
+  /** Walk the remaining cells with the most recent head. */
+  fun go(h, t) = if t is
+    LNil() then h
+    LCons(next, rest) then go(next, rest)
+  if ls is LCons(h, t) then go(h, t) else raiseError("last: empty list")
+//│ @ctml-search calls=20001 cuts=9
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** A recursively proper list of string code units. */
+type Chars = NofibList[Str]
+//│ Chars = NofibList[Str]
+
+/** A recursively proper list of hash values. */
+type Hashes = NofibList[Int]
+//│ Hashes = NofibList[Int]
+
+/** A keyword, its first and last characters, and its length. */
+data class K(s: Chars, c1: Str, c2: Str, i: Int)
+/** An optional payload. */
+abstract class NofibOption[out A]: None | Some[A]
+/** A present value. */
+data class Some[out A](value: A) extends NofibOption[A]
+/** A missing value. */
+data class None() extends NofibOption[Bot]
+//│ @ctml-search calls=620 cuts=0
+//│ K: ∀α, β, γ, δ. {β ≤ Str, δ ≤ Int, γ ≤ Str, α ≤ Chars} ⟹ α → β → γ → δ → ((((K ∧ {s: α}) ∧ {c1: β}) ∧ {c2: γ}) ∧ {i: δ})
+//│ Some: ∀ε. ε → Some[ε]
+//│ None: Unit → None
+
+/** An optional integer bound on the hashes. */
+type Bound = NofibOption[Int]
+//│ Bound = NofibOption[Int]
+
+/** The minimum, maximum, and set of hashes already assigned. */
+data class H(f: Bound, s: Bound, ls: Hashes)
+//│ @ctml-search calls=405 cuts=0
+//│ H: ∀α, β, γ. {β ≤ Bound, γ ≤ Hashes, α ≤ Bound} ⟹ α → β → γ → (((H ∧ {f: α}) ∧ {s: β}) ∧ {ls: γ})
+
+/** Produce the first and last characters in order, including duplicates. */
+fun ends(k) = if k is K(_, a, z, _) then LCons(a, LCons(z, LNil()))
+//│ @ctml-search calls=710 cuts=0
+//│ ends: ∀α, β. (((({c2: β} ∧ {c1: α}) ∧ K) ∧ {s: ⊤}) ∧ {i: ⊤}) → LCons[β ∨ α]
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Find the value paired with x or raise the source error. */
+fun assoc(x, yz) = if yz is
+  LCons([y, z], yzs) then if x === y then z else assoc(x, yzs)
+  else raiseError("assoc: not found")
+//│ @ctml-search calls=20001 cuts=3
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Find the value paired with x and return an option. */
+fun assocm(x, yz) = if yz is
+  LCons([y, z], yzs) then if x === y then Some(z) else assocm(x, yzs)
+  else None()
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Increment an existing histogram entry or append a new one. */
+fun histins(x, yns) = if yns is
+  LCons([y, n], rest) then
+    if x === y then LCons([y, n + 1], rest) else LCons([y, n], histins(x, rest))
+  else LCons([x, 1], LNil())
+//│ @ctml-search calls=20001 cuts=46
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: histins has no inferred type.
+/** Count occurrences with the source right fold. */
+fun histo(ls) = foldr(histins, LNil(), ls)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'histins' has no type.
+
+/** Test whether every element of xs is in ys. */
+fun subset(xs, ys) = all(x => inList(x, ys), xs)
+//│ @ctml-search calls=44 cuts=0
+//│ subset: NofibList[⊤] → NofibList[⊤] → Bool
+
+// The element type occurs only in an input list. The inferred function accepts the lists
+// directly and has no outer type parameter.
+subset(LNil(), LNil()) as Bool
+//│ @ctml-search calls=35 cuts=0
+//│ Bool
+
+:te
+subset[Int](LNil(), LNil())
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Cannot apply a type argument to non-universal type NofibList[⊤] → NofibList[⊤] → Bool.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Append the members of ys that do not occur in xs. */
+fun union(xs, ys) =
+  /** Collect the elements of ys absent from xs, in order. */
+  fun lscomp(ls) = if ls is
+    LNil() then LNil()
+    LCons(h, t) then if inList(h, xs) then lscomp(t) else LCons(h, lscomp(t))
+  append(xs, lscomp(ys))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: last has no inferred type.
+/** Attach the characters and length used for hashing each key. */
+fun attribkeys(ks) = map(k => K(k, head(k), last(k), listLen(k)), ks)
+//│ @ctml-search calls=59 cuts=0
+//│ ═══[TYPE ERROR] Variable 'last' has no type.
+
+:fixme // FIXME: keys has no inferred type.
+/** The number of keywords in the source table. */
+val numberofkeys = listLen(keys)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'keys' has no type.
+
+/** Take the smaller value, treating a missing bound as y. */
+fun minm(x, y) = if x is
+  None() then y
+  Some(value) then if value < y then value else y
+//│ @ctml-search calls=2011 cuts=0
+//│ minm: ∀α, β, γ. {β ≤ ¬({α ≤ None} ⟹ ⊥) ∨ ¬({α ≤ {value: γ ∧ Int} ∧ Some} ⟹ ¬Int), α ≤ None ∨ ¬({β ≤ Int} ⟹ ¬({value: γ ∧ Int} ∧ Some)), γ ≥ ({α ≤ None} ⟹ β) ∧ ({β ≤ Int, α ≤ {value: γ ∧ Int} ∧ Some} ⟹ β)} ⟹ α → β → γ
+
+/** Take the larger value, treating a missing bound as y. */
+fun maxm(x, y) = if x is
+  None() then y
+  Some(value) then intMax(value, y)
+//│ @ctml-search calls=1988 cuts=0
+//│ maxm: ∀α, β, γ. {β ≤ ¬({α ≤ None} ⟹ ⊥) ∨ ¬({α ≤ {value: γ ∧ Int} ∧ Some} ⟹ ¬Int), α ≤ None ∨ ¬({β ≤ Int} ⟹ ¬({value: γ ∧ Int} ∧ Some)), γ ≥ ({α ≤ None} ⟹ β) ∧ ({β ≤ Int, α ≤ {value: γ ∧ Int} ∧ Some} ⟹ β)} ⟹ α → β → γ
+
+:fixme // FIXME: assoc has no inferred type.
+/** Hash a keyword using its length and the values of its end characters. */
+fun hash(cvs, k) = if k is K(_, a, z, n) then n + assoc(a, cvs) + assoc(z, cvs)
+//│ @ctml-search calls=10 cuts=0
+//│ ═══[TYPE ERROR] Variable 'assoc' has no type.
+
+/** Prepend x to the matching partition. */
+fun select(p, x, ts_fs) = if ts_fs is [ts, fs] then
+  if p(x) then [LCons(x, ts), fs] else [ts, LCons(x, fs)]
+//│ @ctml-search calls=599 cuts=0
+//│ select: ∀α, β, γ, δ, ε. {β ≤ NofibList[δ], δ ≥ α, ε ≥ α, γ ≤ NofibList[ε]} ⟹ (α → Bool) → α → ⟨β, γ⟩ → (⟨LCons[δ], γ⟩ ∨ ⟨β, LCons[ε]⟩)
+
+/** Partition a list while preserving order within each partition. */
+fun partition_(p, ls) = foldr((x, y) => select(p, x, y), [LNil(), LNil()], ls)
+//│ @ctml-search calls=677 cuts=0
+//│ partition_: ∀α. (α → Bool) → NofibList[α] → ((⟨LCons[α], LNil ∨ LCons[α]⟩ ∨ ⟨LNil ∨ LCons[α], LCons[α]⟩) ∨ ⟨LNil, LNil⟩)
+
+/** Preserve the source benchmark's identity frequency ordering. */
+fun freqsorted(x) = x
+//│ @ctml-search calls=4 cuts=0
+//│ freqsorted: ∀α. α → α
+
+:fixme // FIXME: union has no inferred type.
+/** Group keys whose end characters are already determined. */
+fun blocked_(ds, ls) = if ls is
+  LNil() then LNil()
+  LCons(k, ks) then
+    let ds_ = union(ds, ends(k))
+    if partition_(x => subset(ends(x), ds_), ks) is [det, rest] then
+      LCons(k, append(det, blocked_(ds_, rest)))
+//│ @ctml-search calls=498 cuts=0
+//│ ═══[TYPE ERROR] Variable 'union' has no type.
+
+:fixme // FIXME: blocked_ has no inferred type.
+/** Group keys with no characters determined initially. */
+fun blocked(ls) = blocked_(LNil(), ls)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'blocked_' has no type.
+
+:fixme // FIXME: histo has no inferred type.
+/** Count the first and last character occurrences across all keywords. */
+val freqtab = histo(concat(map(ends, attribkeys(keys))))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'histo' has no type.
+
+:fixme // FIXME: freqtab has no inferred type.
+/** The inclusive upper bound for a character's assigned hash value. */
+val maxval = listLen(freqtab)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'freqtab' has no type.
+
+/** An unsuccessful search or its result. */
+abstract class Status: NotEver | YesIts
+/** An unsuccessful search with its leaf count. */
+data class NotEver(i: Int) extends Status
+/** A successful search with its leaf count and result. */
+data class YesIts(
+  i: Int,
+  t: NofibList[[Str, Int]]
+) extends Status
+//│ NotEver: Int → NotEver
+//│ YesIts: Int → NofibList[⟨Str, Int⟩] → YesIts
+
+:fixme // FIXME: numberofkeys has no inferred type.
+/** Insert h if it stays unique and the hash range still fits the keywords. */
+fun hinsert(h, hh) = if hh is H(lo, hi, hs) then
+  let lo_ = minm(lo, h)
+  let hi_ = maxm(hi, h)
+  if inList(h, hs) || numberofkeys < 1 + hi_ - lo_
+  then None()
+  else Some(H(Some(lo_), Some(hi_), LCons(h, hs)))
+//│ @ctml-search calls=360 cuts=0
+//│ ═══[TYPE ERROR] Variable 'numberofkeys' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Find the first success, adding the leaves visited in preceding attempts. */
+fun first(k, ls) = if force(ls) is
+  LzNil() then NotEver(k)
+  LzCons(a, l) and a is
+    YesIts(leaves, y) then YesIts(k + leaves, y)
+    NotEver(leaves) then first(k + leaves, l)
+//│ @ctml-search calls=20001 cuts=22
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: first has no inferred type.
+/** Map each attempt lazily and stop at the first success. */
+fun firstSuccess(f, possibles) = first(0, mapLz(f, possibles))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'first' has no type.
+
+:fixme // FIXME: firstSuccess has no inferred type.
+/** Search for character assignments that give distinct, contiguous keyword hashes. */
+fun findhash_(keyHashSet, charAssocs, ks) = if ks is
+  LNil() then YesIts(1, charAssocs)
+  LCons(K(s, a, z, n), rest) then
+    /** Try the additional assignments and recurse if the new hash fits. */
+    fun tryy(newAssocs) =
+      let newCharAssocs = append(newAssocs, charAssocs)
+      if hinsert(hash(newCharAssocs, K(s, a, z, n)), keyHashSet) is
+        None() then NotEver(1)
+        Some(newKeyHashSet) then findhash_(newKeyHashSet, newCharAssocs, rest)
+    if [assocm(a, charAssocs), assocm(z, charAssocs)] is
+      [None(), None()] and
+        a === z then firstSuccess(m => tryy(LCons([a, m], LNil())), enumFromToLz(0, maxval))
+        else
+          /** Enumerate the outer character values in ascending order. */
+          fun lscomp1(ls1) = delay(() =>
+            if force(ls1) is
+              LzNil() then LzNil()
+              LzCons(m, ms) then
+                /** Enumerate the inner values and advance the outer stream on exhaustion. */
+                fun lscomp2(ls2) = if force(ls2) is
+                  LzNil() then lscomp1(ms)
+                  LzCons(n, ns) then delay(() => LzCons([m, n], lscomp2(ns)))
+                force(lscomp2(enumFromToLz(0, maxval)))
+          )
+          firstSuccess(
+            pair => if pair is [m, n] then tryy(LCons([a, m], LCons([z, n], LNil()))),
+            lscomp1(enumFromToLz(0, maxval))
+          )
+      [None(), Some(_)] then firstSuccess(m => tryy(LCons([a, m], LNil())), enumFromToLz(0, maxval))
+      [Some(_), None()] then firstSuccess(n => tryy(LCons([z, n], LNil())), enumFromToLz(0, maxval))
+      [Some(_), Some(_)] then tryy(LNil())
+//│ @ctml-search calls=41 cuts=0
+//│ ═══[TYPE ERROR] Variable 'firstSuccess' has no type.
+
+:fixme // FIXME: findhash_ has no inferred type.
+/** Search without any initial hashes or character assignments. */
+fun findhash(keys) = findhash_(H(None(), None(), LNil()), LNil(), keys)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'findhash_' has no type.
+
+:fixme // FIXME: assoc has no inferred type.
+/** Look up a character's frequency. */
+fun freq(c) = assoc(c, freqtab)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'assoc' has no type.
+
+:fixme // FIXME: freq has no inferred type.
+/** Compare the combined end-character frequencies of two keys. */
+fun morefreq(k1, k2) = if k1 is K(_, a, x, _) and k2 is K(_, b, y, _) then
+  freq(b) + freq(y) < freq(a) + freq(x)
+//│ @ctml-search calls=6 cuts=0
+//│ ═══[TYPE ERROR] Variable 'freq' has no type.
+
+:fixme // FIXME: findhash has no inferred type.
+/** Build and group the source key list before searching. */
+fun cichelli_(n) =
+  let attribkeys_ = attribkeys(append(keys, take(intMod(n, 2), keys)))
+  let hashkeys = blocked(freqsorted(attribkeys_))
+  findhash(hashkeys)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'findhash' has no type.
+
+:fixme // FIXME: cichelli_ has no inferred type.
+/** Run the search on the supplied input. */
+fun prog(n) = cichelli_(n)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'cichelli_' has no type.
+
+:fixme // FIXME: prog has no inferred type.
+/** Render the result of the source workload. */
+fun main() = prog(6).toString()
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'prog' has no type.
+
+// Representative keys use the same proper character-list field as the source table.
+ends(K(LCons("i", LCons("f", LNil())), "i", "f", 2)) as Chars
+H(None(), Some(2), LCons(2, LNil())) as H
+//│ @ctml-search calls=378 cuts=0
+//│ Chars
+//│ @ctml-search calls=246 cuts=0
+//│ H
+
+:te
+K("if", "i", "f", 2)
+//│ @ctml-search calls=20 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ. {β ≤ Str, δ ≤ Int, γ ≤ Str, α ≤ Chars} ⟹ α → β → γ → δ → ((((K ∧ {s: α}) ∧ {c1: β}) ∧ {c2: γ}) ∧ {i: δ}) ≤ Str → ε.
+//│ Typing error tree:
+//│   ∀α, β, γ, δ. {β ≤ Str, δ ≤ Int, γ ≤ Str, α ≤ Chars} ⟹ α → β → γ → δ → ((((K ∧ {s: α}) ∧ {c1: β}) ∧ {c2: γ}) ∧ {i: δ}) ≤ Str → ε
+//│     {η ≤ Str, ι ≤ Int, θ ≤ Str, ζ ≤ Chars} ⟹ ζ → η → θ → ι → ((((K ∧ {s: ζ}) ∧ {c1: η}) ∧ {c2: θ}) ∧ {i: ι}) ≤ Str → ε
+//│       {ι ≤ Int, θ ≤ Str, ζ ≤ Chars} ⟹ ζ → η → θ → ι → ((((K ∧ {s: ζ}) ∧ {c1: η}) ∧ {c2: θ}) ∧ {i: ι}) ≤ Str → ε
+//│         {θ ≤ Str, ζ ≤ Chars} ⟹ ζ → η → θ → ι → ((((K ∧ {s: ζ}) ∧ {c1: η}) ∧ {c2: θ}) ∧ {i: ι}) ≤ Str → ε
+//│           {ζ ≤ Chars} ⟹ ζ → η → θ → ι → ((((K ∧ {s: ζ}) ∧ {c1: η}) ∧ {c2: θ}) ∧ {i: ι}) ≤ Str → ε
+//│             ζ → η → θ → ι → ((((K ∧ {s: ζ}) ∧ {c1: η}) ∧ {c2: θ}) ∧ {i: ι}) ≤ Str → ε
+//│               Str ≤ ζ
+//│                 Str ≤ Chars
+//│                   Str ≤ NofibList[Str]
+
+:te
+H(None(), Some("bad"), LNil())
+//│ @ctml-search calls=45 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
+//│ Typing error tree:
+//│   α ≤ β → γ
+//│     δ → ε → (((H ∧ {f: ζ}) ∧ {s: δ}) ∧ {ls: ε}) ≤ β → γ
+//│       β ≤ δ
+//│         β ≤ Bound
+//│           Some[η] ≤ Bound
+//│             Some[η] ≤ NofibOption[Int]
+//│               η ≤ Int
+//│                 Str ≤ Int
+
+// A forced range can be empty or expose a first integer and a delayed remainder.
+val shortRange = enumFromToLz(4, 5)
+force(shortRange) as LzNil | (LzCons & {head: Int} & {tail: Delayed})
+//│ @ctml-search calls=14 cuts=0
+//│ shortRange: Delayed[LzNil ∨ LzCons[Int]]
+//│ @ctml-search calls=74 cuts=0
+//│ LzNil ∨ (LzCons ∧ {head: Int})
+
+subset(LCons("e", LNil()), LCons("a", LCons("e", LNil()))) as Bool
+//│ @ctml-search calls=149 cuts=0
+//│ Bool
+
+subset(LNil(), LCons("e", LNil())) as Bool
+minm(None(), 0) as Int
+maxm(Some(2), 0) as Int
+//│ @ctml-search calls=62 cuts=0
+//│ Bool
+//│ @ctml-search calls=216 cuts=0
+//│ Int
+//│ @ctml-search calls=489 cuts=0
+//│ Int

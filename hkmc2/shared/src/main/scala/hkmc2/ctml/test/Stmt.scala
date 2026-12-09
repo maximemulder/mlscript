@@ -7,8 +7,11 @@ sealed trait Stmt
 
 /** A class declaration. */
 case class StmtClassDecl(
-  name: String, parent: Option[ClassVar], constructor: Option[ConstructorDecl],
+  declaration: ClassDecl, constructor: Option[ConstructorDecl],
 ) extends Stmt
+
+/** A closed abstract class introduced together with all of its concrete variants. */
+case class StmtClosedClass(family: StmtClassDecl, variants: List[StmtClassDecl]) extends Stmt
 
 /** A type variable declaration. */
 case class StmtTypeDecl(name: String, kind: TypeVarKind) extends Stmt

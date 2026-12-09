@@ -1,0 +1,126 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/atom.mls.
+// Decimal arithmetic and rendering use the prelude's Num primitives. Lazy lists use delay/force.
+
+/** Recursive numeric vectors, used for both State fields in the source. */
+type NumList = NofibList[Num]
+//│ NumList = NofibList[Num]
+
+/** One simulation state with its position and velocity vectors. */
+data class State(position: NumList, velocity: NumList)
+//│ @ctml-search calls=183 cuts=0
+//│ State: ∀α, β. {β ≤ NumList, α ≤ NumList} ⟹ α → β → ((State ∧ {position: α}) ∧ {velocity: β})
+
+State(LCons(1.0, LNil()), LCons(0.0, LNil())).position.head as Num
+//│ @ctml-search calls=187 cuts=0
+//│ Num
+
+:te
+State(LCons("bad", LNil()), LNil())
+//│ @ctml-search calls=38 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β. {β ≤ NumList, α ≤ NumList} ⟹ α → β → ((State ∧ {position: α}) ∧ {velocity: β}) ≤ γ → δ.
+//│ Typing error tree:
+//│   ∀α, β. {β ≤ NumList, α ≤ NumList} ⟹ α → β → ((State ∧ {position: α}) ∧ {velocity: β}) ≤ γ → δ
+//│     {ζ ≤ NumList, ε ≤ NumList} ⟹ ε → ζ → ((State ∧ {position: ε}) ∧ {velocity: ζ}) ≤ γ → δ
+//│       {ε ≤ NumList} ⟹ ε → ζ → ((State ∧ {position: ε}) ∧ {velocity: ζ}) ≤ γ → δ
+//│         ε → ζ → ((State ∧ {position: ε}) ∧ {velocity: ζ}) ≤ γ → δ
+//│           γ ≤ ε
+//│             γ ≤ NumList
+//│               LCons[η] ≤ NumList
+//│                 LCons[η] ≤ NofibList[Num]
+//│                   η ≤ Num
+//│                     Str ≤ Num
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Add vectors componentwise, keeping the unpaired suffix of the longer vector. */
+fun dotPlus(fs, gs) = if
+  fs is LNil() then gs
+  gs is LNil() then fs
+  fs is LCons(f, ft) and gs is LCons(g, gt) then LCons(numAdd(f, g), dotPlus(ft, gt))
+//│ @ctml-search calls=20001 cuts=26
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Multiply corresponding components, stopping as soon as either vector ends. */
+fun dotMult(fs, gs) = if
+  fs is LCons(f, ft) and gs is LCons(g, gt) then LCons(numMul(f, g), dotMult(ft, gt))
+  else LNil()
+//│ @ctml-search calls=20001 cuts=79
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Scale each component by c. */
+fun scalarMut(c, fs) = if fs is
+  LNil() then LNil()
+  LCons(f, ft) then LCons(numMul(c, f), scalarMut(c, ft))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: dotMult has no inferred type.
+/** Delay each force vector until the corresponding state is demanded. */
+fun testforce(k, ss) = delay(() =>
+  if force(ss) is LzCons(State(pos, vel), atoms) then
+    // The integer minus and fractional division produce the source constant -1.0 exactly.
+    let minusOne = divideToNum(0 - 1, 1)
+    LzCons(dotMult(scalarMut(minusOne, k), pos), testforce(k, atoms))
+)
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'dotMult' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Render the current position with a tab after every component. */
+fun show(s) =
+  /** Render the components of a position vector in order. */
+  fun lscomp(ls) = if ls is
+    LNil() then LNil()
+    LCons(component, t) then LCons(stringOfFloat(component) ++ "\t", lscomp(t))
+  if s is State(pos, vel) then nofibListToString(lscomp(pos))
+//│ @ctml-search calls=20001 cuts=10
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: dotPlus has no inferred type.
+/** Advance position and velocity by one time step. */
+fun propagate(dt, aforce, state) = if state is State(pos, vel) then
+  State(dotPlus(pos, scalarMut(dt, vel)), dotPlus(vel, scalarMut(dt, aforce)))
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'dotPlus' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Delay a pairwise combination of two lazy lists, stopping at the shorter list. */
+fun zipWithLzLz(f, xss, yss) = delay(() =>
+  if force(xss) is LzCons(x, xs) and force(yss) is LzCons(y, ys) then
+    LzCons(f(x, y), zipWithLzLz(f, xs, ys))
+  else LzNil()
+)
+//│ @ctml-search calls=20001 cuts=79
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: zipWithLzLz has no inferred type.
+/** Tie the simulation stream through the delayed force-law and state computations. */
+fun runExperiment(law, dt, param, init) = delay(() =>
+  let stream = runExperiment(law, dt, param, init)
+  LzCons(init, zipWithLzLz((x, y) => propagate(dt, x, y), law(param, stream), stream))
+)
+//│ @ctml-search calls=10 cuts=0
+//│ ═══[TYPE ERROR] Variable 'zipWithLzLz' has no type.
+
+:fixme // FIXME: runExperiment has no inferred type.
+/** Render the first n states of the source one-dimensional experiment. */
+fun testAtom_nofib(n) =
+  /** Append a newline after each rendered state. */
+  fun lscomp(ls) = if ls is
+    LNil() then LNil()
+    LCons(state, t) then LCons(show(state) ++ "\n", lscomp(t))
+  let init = State(LCons(1.0, LNil()), LCons(0.0, LNil()))
+  nofibListToString(lscomp(takeLz(n, runExperiment(testforce, 0.02, LCons(1.0, LNil()), init))))
+//│ @ctml-search calls=8 cuts=0
+//│ ═══[TYPE ERROR] Variable 'runExperiment' has no type.
+
+:fixme // FIXME: testAtom_nofib has no inferred type.
+/** Use the source test input of 20 states. The original benchmark uses 1000. */
+fun main() = testAtom_nofib(20)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testAtom_nofib' has no type.

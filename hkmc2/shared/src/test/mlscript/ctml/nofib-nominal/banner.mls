@@ -1,0 +1,187 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/banner.mls.
+// Glyphs remain five rows of UTF-16 code units, in source order.
+
+/** Build a glyph from its five source row strings. */
+fun glyph(a, b, c, d, e) =
+  let row1 = nofibStringToList(a)
+  let row2 = nofibStringToList(b)
+  let row3 = nofibStringToList(c)
+  let row4 = nofibStringToList(d)
+  let row5 = nofibStringToList(e)
+  LCons(row1, LCons(row2, LCons(row3, LCons(row4, LCons(row5, LNil())))))
+//│ @ctml-search calls=2117 cuts=0
+//│ glyph: Str → Str → Str → Str → Str → LCons[LNil ∨ LCons[Str]]
+
+/** The space glyph. */
+val blank = glyph("     ", "     ", "     ", "     ", "     ")
+//│ @ctml-search calls=35 cuts=0
+//│ blank: LCons[LNil ∨ LCons[Str]]
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Uppercase glyphs in alphabetic order. */
+val alphas =
+  let alphas0 = glyph("  A  ", " A A ", "AAAAA", "A   A", "A   A")
+  let alphas1 = glyph("BBBB ", "B   B", "BBBB ", "B   B", "BBBB ")
+  let alphas2 = glyph(" CCCC", "C    ", "C    ", "C    ", " CCCC")
+  let alphas3 = glyph("DDDD ", "D   D", "D   D", "D   D", "DDDD ")
+  let alphas4 = glyph("EEEEE", "E    ", "EEEEE", "E    ", "EEEEE")
+  let alphas5 = glyph("FFFFF", "F    ", "FFFF ", "F    ", "F    ")
+  let alphas6 = glyph(" GGGG", "G    ", "G  GG", "G   G", " GGG ")
+  let alphas7 = glyph("H   H", "H   H", "HHHHH", "H   H", "H   H")
+  let alphas8 = glyph("IIIII", "  I  ", "  I  ", "  I  ", "IIIII")
+  let alphas9 = glyph("JJJJJ", "   J ", "   J ", "J  J ", " JJ  ")
+  let alphas10 = glyph("K   K", "K  K ", "KKK  ", "K  K ", "K   K")
+  let alphas11 = glyph("L    ", "L    ", "L    ", "L    ", "LLLLL")
+  let alphas12 = glyph("M   M", "MM MM", "M M M", "M   M", "M   M")
+  let alphas13 = glyph("N   N", "NN  N", "N N N", "N  NN", "N   N")
+  let alphas14 = glyph(" OOO ", "O   O", "O   O", "O   O", " OOO ")
+  let alphas15 = glyph("PPPP ", "P   P", "PPPP ", "P    ", "P    ")
+  let alphas16 = glyph(" QQQ ", "Q   Q", "Q Q Q", "Q  Q ", " QQ Q")
+  let alphas17 = glyph("RRRR ", "R   R", "RRRR ", "R  R ", "R   R")
+  let alphas18 = glyph(" SSSS", "S    ", " SSS ", "    S", "SSSS ")
+  let alphas19 = glyph("TTTTT", "  T  ", "  T  ", "  T  ", "  T  ")
+  let alphas20 = glyph("U   U", "U   U", "U   U", "U   U", " UUU ")
+  let alphas21 = glyph("V   V", "V   V", "V   V", " V V ", "  V  ")
+  let alphas22 = glyph("W   W", "W   W", "W   W", "W W W", " W W ")
+  let alphas23 = glyph("X   X", " X X ", "  X  ", " X X ", "X   X")
+  let alphas24 = glyph("Y   Y", " Y Y ", "  Y  ", "  Y  ", "  Y  ")
+  let alphas25 = glyph("ZZZZZ", "   Z ", "  Z  ", " Z   ", "ZZZZZ")
+  let tail24 = LCons(alphas24, LCons(alphas25, LNil()))
+  let tail20 = LCons(alphas20, LCons(alphas21, LCons(alphas22, LCons(alphas23, tail24))))
+  let tail16 = LCons(alphas16, LCons(alphas17, LCons(alphas18, LCons(alphas19, tail20))))
+  let tail12 = LCons(alphas12, LCons(alphas13, LCons(alphas14, LCons(alphas15, tail16))))
+  let tail8 = LCons(alphas8, LCons(alphas9, LCons(alphas10, LCons(alphas11, tail12))))
+  let tail4 = LCons(alphas4, LCons(alphas5, LCons(alphas6, LCons(alphas7, tail8))))
+  let tail0 = LCons(alphas0, LCons(alphas1, LCons(alphas2, LCons(alphas3, tail4))))
+  tail0
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** The slash glyph. Reversing its rows draws the source equals glyph. */
+val slant = glyph("    ", "   ", "  ", " ", "")
+//│ @ctml-search calls=35 cuts=0
+//│ slant: LCons[LNil ∨ LCons[Str]]
+
+/** Punctuation glyphs with their lookup keys. */
+val punct =
+  let punct0 = [".", glyph("     ", "     ", "     ", "  .. ", "  .. ")]
+  let punct1 = ["?", glyph(" ??? ", "?   ?", "   ? ", "  ?  ", "  .  ")]
+  let punct2 = ["!", glyph("  !  ", "  !  ", "  !  ", "  !  ", "  .  ")]
+  let punct3 = ["-", glyph("     ", "     ", "-----", "     ", "     ")]
+  let punct4 = ["+", glyph("  +  ", "  +  ", "+++++", "  +  ", "  +  ")]
+  let punct5 = [":", glyph("     ", "  :: ", "     ", "  :: ", "     ")]
+  let punct6 = [";", glyph("     ", "  ;; ", "     ", "  ;; ", " ;;  ")]
+  let tail4 = LCons(punct4, LCons(punct5, LCons(punct6, LNil())))
+  let tail0 = LCons(punct0, LCons(punct1, LCons(punct2, LCons(punct3, tail4))))
+  tail0
+//│ @ctml-search calls=1831 cuts=0
+//│ punct: LCons[⟨Str, LCons[LNil ∨ LCons[Str]]⟩]
+
+/** Digit glyphs in numeric order. */
+val digits =
+  let digits0 = glyph(" OOO ", "0  00", "0 0 0", "00  0", " 000 ")
+  let digits1 = glyph("  1  ", " 11  ", "  1  ", "  1  ", "11111")
+  let digits2 = glyph(" 222 ", "2   2", "   2 ", "  2  ", "22222")
+  let digits3 = glyph("3333 ", "    3", " 333 ", "    3", "3333 ")
+  let digits4 = glyph("   4 ", "  44 ", " 4 4 ", "44444", "   4 ")
+  let digits5 = glyph("55555", "5    ", "5555 ", "    5", "5555 ")
+  let digits6 = glyph("   66", "  6  ", " 666 ", "6   6", " 666 ")
+  let digits7 = glyph("77777", "    7", "   7 ", "   7 ", "  7  ")
+  let digits8 = glyph(" 888 ", "8   8", " 888 ", "8   8", " 888 ")
+  let digits9 = glyph(" 999 ", "9   9", " 999 ", "  9  ", "99   ")
+  let tail8 = LCons(digits8, LCons(digits9, LNil()))
+  let tail4 = LCons(digits4, LCons(digits5, LCons(digits6, LCons(digits7, tail8))))
+  let tail0 = LCons(digits0, LCons(digits1, LCons(digits2, LCons(digits3, tail4))))
+  tail0
+//│ @ctml-search calls=3262 cuts=0
+//│ digits: LCons[LCons[LNil ∨ LCons[Str]]]
+
+/** Join glyph rows with a two-character space. */
+fun join(ls) =
+  let gap = LCons(" ", LCons(" ", LNil()))
+  foldr1((xs, ys) => append(xs, append(gap, ys)), ls)
+//│ @ctml-search calls=324 cuts=0
+//│ join: ∀α. {α ≥ Str} ⟹ LCons[NofibList[α]] → NofibList[α]
+
+/** Test for an ASCII uppercase character. */
+fun isUpper(c) =
+  let n = nofibCharCode(c)
+  (65 <= n) && (n <= 90)
+//│ @ctml-search calls=63 cuts=0
+//│ isUpper: Str → Bool
+
+/** Test for an ASCII lowercase character. */
+fun isLower(c) =
+  let n = nofibCharCode(c)
+  (97 <= n) && (n <= 122)
+//│ @ctml-search calls=63 cuts=0
+//│ isLower: Str → Bool
+
+/** Test for an ASCII digit. */
+fun isDigit(c) =
+  let n = nofibCharCode(c)
+  (48 <= n) && (n <= 57)
+//│ @ctml-search calls=63 cuts=0
+//│ isDigit: Str → Bool
+
+/** Test for the ASCII space character. */
+fun isSpace(c) = nofibCharCode(c) == 32
+//│ @ctml-search calls=27 cuts=0
+//│ isSpace: Str → Bool
+
+isUpper("I") as Bool
+isLower("s") as Bool
+isDigit("1") as Bool
+isSpace("") as Bool
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+
+:fixme // FIXME: alphas has no inferred type.
+/** Select a glyph, with an empty row as the default for unsupported characters. */
+fun picChar(c) =
+  /** Collect the punctuation glyphs whose key matches this character. */
+  fun lscomp(ls) = if ls is
+    LNil() then LNil()
+    LCons([key, letter], t) and
+      key === c then LCons(letter, lscomp(t))
+      else lscomp(t)
+  if
+    isUpper(c) then atIndex(nofibCharCode(c) - nofibCharCode("A"), alphas)
+    isLower(c) then atIndex(nofibCharCode(c) - nofibCharCode("a"), alphas)
+    isSpace(c) then blank
+    isDigit(c) then atIndex(nofibCharCode(c) - nofibCharCode("0"), digits)
+    c === "/" then slant
+    c === "=" then reverse(slant)
+    else head(append(lscomp(punct), LCons(LNil(), LCons(LNil(), LNil()))))
+//│ @ctml-search calls=44 cuts=0
+//│ ═══[TYPE ERROR] Variable 'alphas' has no type.
+
+:fixme // FIXME: picChar has no inferred type.
+/** Lay out glyphs side by side and prepend the source leading newline. */
+fun say(s) = LCons("\n", unlines(map(join, transpose(map(picChar, s)))))
+//│ @ctml-search calls=25 cuts=0
+//│ ═══[TYPE ERROR] Variable 'picChar' has no type.
+
+:fixme // FIXME: say has no inferred type.
+/** Render n copies of the source sentence. */
+fun testBanner_nofib(n) =
+  let x = nofibStringToList("Is this not a great banner?")
+  say(concat(replicate(n, x)))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'say' has no type.
+
+:fixme // FIXME: testBanner_nofib has no inferred type.
+/** Join the characters of the one-copy banner into a string. */
+fun main() = nofibListToString(testBanner_nofib(1))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testBanner_nofib' has no type.

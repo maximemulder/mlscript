@@ -1,0 +1,668 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/knights.mls.
+// Directions use nullary tags. Board positions are pairs of integers, and the oldest
+// position stays delayed. The driver supplies ASCII digit lists split into UTF-16 units.
+
+/** Test whether the first character represents an ASCII digit. */
+fun myIsDigit(c) =
+  let n = nofibCharCode(c)
+  (48 <= n) && (n <= 57)
+//│ @ctml-search calls=63 cuts=0
+//│ myIsDigit: Str → Bool
+
+/** Compare two integer pairs lexicographically. */
+fun intintComp(ab, cd) = if ab is [a, b] and cd is [c, d] then
+  (a < c) || ((a === c) && (b < d))
+//│ @ctml-search calls=276 cuts=0
+//│ intintComp: ⟨Int, Int⟩ → ⟨Int, Int⟩ → Bool
+
+/** Compare two weighted boards by their weights. */
+fun intChessSetComp(ab, cd) = if ab is [a, b] and cd is [c, d] then a < c
+//│ @ctml-search calls=158 cuts=0
+//│ intChessSetComp: ⟨Int, ⊤⟩ → ⟨Int, ⊤⟩ → Bool
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Drop the last entry of a nonempty list. */
+fun myInit(xs) = if xs is
+  LCons(a, LNil()) then LNil()
+  LCons(a, t) then LCons(a, myInit(t))
+//│ @ctml-search calls=20001 cuts=20
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Read the last entry of a nonempty list. */
+fun myLast(xs) =
+  /** Carry the preceding element until the remainder is empty. */
+  fun go(h, t) = if t is
+    LNil() then h
+    LCons(x, rest) then go(x, rest)
+  if xs is LCons(a, t) then go(a, t)
+//│ @ctml-search calls=20001 cuts=9
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Sort the numbered squares using the two source partitions. */
+fun quickSortIntInt(xs) = if xs is
+  LNil() then LNil()
+  LCons(x, rest) then
+    /** Keep pairs strictly below the pivot. */
+    fun lscomp1(ls) = if ls is
+      LNil() then LNil()
+      LCons(h, t) and
+        intintComp(h, x) then LCons(h, lscomp1(t))
+        else lscomp1(t)
+    /** Keep pairs at or above the pivot. */
+    fun lscomp2(ls) = if ls is
+      LNil() then LNil()
+      LCons(h, t) and
+        intintComp(h, x) then lscomp2(t)
+        else LCons(h, lscomp2(t))
+    append(quickSortIntInt(lscomp1(rest)), LCons(x, quickSortIntInt(lscomp2(rest))))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Sort by number of onward moves, delaying the pivot and following partition. */
+fun quickSortIntChessSet(xs) = if force(xs) is
+  LzNil() then delay(() => LzNil())
+  LzCons(x, rest) then
+    /** Keep boards with fewer onward moves than the pivot. */
+    fun lscomp1(ls) = if force(ls) is
+      LzNil() then delay(() => LzNil())
+      LzCons(h, t) and
+        intChessSetComp(h, x) then delay(() => LzCons(h, lscomp1(t)))
+        else lscomp1(t)
+    /** Keep boards with at least as many onward moves as the pivot. */
+    fun lscomp2(ls) = if force(ls) is
+      LzNil() then delay(() => LzNil())
+      LzCons(h, t) and
+        intChessSetComp(h, x) then lscomp2(t)
+        else delay(() => LzCons(h, lscomp2(t)))
+    appendLzLz(quickSortIntChessSet(lscomp1(rest)),
+      delay(() => LzCons(x, quickSortIntChessSet(lscomp2(rest)))))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Count entries in a strict queue. */
+fun sizeQueue(xs) = listLen(xs)
+//│ @ctml-search calls=7 cuts=0
+//│ sizeQueue: NofibList[⊤] → Int
+
+/** Compare the strict queue with the empty list. */
+fun emptyQueue(x) = listEq(x, LNil())
+//│ @ctml-search calls=24 cuts=0
+//│ emptyQueue: NofibList[⊤] → Bool
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Remove the final entry of a nonempty strict queue. */
+fun removeBack(xs) = if xs is
+  LCons(x, LNil()) then LNil()
+  LCons(x, rest) then LCons(x, removeBack(rest))
+//│ @ctml-search calls=20001 cuts=20
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Remove the first entry of a nonempty strict queue. */
+fun removeFront(xs) = if xs is LCons(h, t) then t
+//│ @ctml-search calls=121 cuts=0
+//│ removeFront: ∀α. (LCons ∧ {tail: α}) → α
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Read the last entry of a nonempty strict queue. */
+fun inquireBack(xs) = if xs is
+  LCons(x, LNil()) then x
+  LCons(x, rest) then inquireBack(rest)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Read the first entry of a nonempty strict queue. */
+fun inquireFront(xs) = head(xs)
+//│ @ctml-search calls=33 cuts=0
+//│ inquireFront: ∀α. (LCons ∧ {head: α}) → α
+
+/** Append a list to the back of a strict queue. */
+fun addAllBack(list, q) = append(q, list)
+//│ @ctml-search calls=31 cuts=0
+//│ addAllBack: ∀α. NofibList[α] → NofibList[α] → NofibList[α]
+
+/** Prepend a list to the front of a strict queue. */
+fun addAllFront(list, q) = append(list, q)
+//│ @ctml-search calls=38 cuts=0
+//│ addAllFront: ∀α. NofibList[α] → NofibList[α] → NofibList[α]
+
+/** Add an entry at the back of a strict queue. */
+fun addBack(x, q) = append(q, LCons(x, LNil()))
+//│ @ctml-search calls=99 cuts=0
+//│ addBack: ∀α. α → NofibList[α] → NofibList[α]
+
+listLen(addBack(2, LCons(1, LNil()))) as Int
+//│ @ctml-search calls=105 cuts=0
+//│ Int
+
+:te
+addBack(1, 42)
+//│ @ctml-search calls=11 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ Int → β.
+//│ Typing error tree:
+//│   α ≤ Int → β
+//│     NofibList[γ] → NofibList[γ] ≤ Int → β
+//│       Int ≤ NofibList[γ]
+
+/** Add an entry at the front of a strict queue. */
+fun addFront(x, q) = LCons(x, q)
+//│ @ctml-search calls=53 cuts=0
+//│ addFront: ∀α. α → NofibList[α] → LCons[α]
+
+/** The empty strict queue. */
+val createQueue = LNil()
+//│ @ctml-search calls=5 cuts=0
+//│ createQueue: LNil
+
+/** A list of board coordinates in newest-first order. */
+type Trail = NofibList[[Int, Int]]
+//│ Trail = NofibList[⟨Int, Int⟩]
+
+/** Board size, number of visited squares, delayed first square, and trail. */
+data class Board(a: Int, b: Int, c: Delayed[[Int, Int]], d: Trail)
+//│ @ctml-search calls=615 cuts=0
+//│ Board: ∀α, β, γ, δ. {β ≤ Int, δ ≤ Trail, γ ≤ Delayed[⟨Int, Int⟩], α ≤ Int} ⟹ α → β → γ → δ → ((((Board ∧ {a: α}) ∧ {b: β}) ∧ {c: γ}) ∧ {d: δ})
+
+/** Start the trail at the given square. */
+fun createBoard(x, t) = Board(x, 1, delay(() => t), LCons(t, LNil()))
+//│ @ctml-search calls=625 cuts=0
+//│ createBoard: ∀α, β. {β ≤ ⟨Int, Int⟩} ⟹ α → ({α ≤ Int} ⟹ β → ((((Board ∧ {a: α}) ∧ {b: Int}) ∧ {c: Delayed[β]}) ∧ {d: LCons[β]}))
+
+/** Read the board size. */
+fun sizeBoard(b) = if b is Board(a, count, first, trail) then a
+//│ @ctml-search calls=1298 cuts=0
+//│ sizeBoard: ∀α. (((({b: ⊤} ∧ {d: ⊤}) ∧ {c: ⊤}) ∧ {a: α}) ∧ Board) → α
+
+/** Count the squares in the current trail. */
+fun noPieces(b) = if b is Board(size, n, first, trail) then n
+//│ @ctml-search calls=1342 cuts=0
+//│ noPieces: ∀α. (((({b: α} ∧ {d: ⊤}) ∧ {c: ⊤}) ∧ {a: ⊤}) ∧ Board) → α
+
+:ctml-budget 600000
+/** Extend the trail with one square. */
+fun addPiece(t, b) = if b is Board(s, n, f, ts) then Board(s, n + 1, f, LCons(t, ts))
+//│ @ctml-search calls=2485 cuts=0
+//│ addPiece: ∀α, β, γ. {γ ≤ ⟨Int, Int⟩, β ≤ Delayed[⟨Int, Int⟩], α ≤ Int} ⟹ γ → (((({b: Int} ∧ {d: NofibList[γ]}) ∧ {c: β}) ∧ {a: α}) ∧ Board) → ((((Board ∧ {a: α}) ∧ {b: Int}) ∧ {c: β}) ∧ {d: LCons[γ]})
+
+:fixme // FIXME: myLast has no inferred type.
+/** Remove the starting square and delay finding the new starting square. */
+fun deleteFirst(b) = if b is Board(s, n, f, ts) then
+  let ts_ = myInit(ts)
+  Board(s, n - 1, delay(() => myLast(ts_)), ts_)
+//│ @ctml-search calls=56 cuts=0
+//│ ═══[TYPE ERROR] Variable 'myLast' has no type.
+
+/** Fetch the square visited on move x. */
+fun positionPiece(x, b) = if b is Board(size, n, first, ts) then atIndex(n - x, ts)
+//│ @ctml-search calls=1532 cuts=0
+//│ positionPiece: ∀α. Int → (((({b: Int} ∧ {d: LCons[α]}) ∧ {c: ⊤}) ∧ {a: ⊤}) ∧ Board) → α
+
+/** Fetch the most recently visited square. */
+fun lastPiece(b) = if b is Board(size, count, first, LCons(t, ts)) then t
+//│ @ctml-search calls=2521 cuts=0
+//│ lastPiece: ∀α. (((({b: ⊤} ∧ {d: LCons ∧ {head: α}}) ∧ {c: ⊤}) ∧ {a: ⊤}) ∧ Board) → α
+
+/** Fetch the starting square by forcing its handle. */
+fun firstPiece(b) = if b is Board(size, count, f, trail) then force(f)
+//│ @ctml-search calls=1393 cuts=0
+//│ firstPiece: ∀α. (((({b: ⊤} ∧ {d: ⊤}) ∧ {c: Delayed[α]}) ∧ {a: ⊤}) ∧ Board) → α
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Read the move number for a previously visited square. */
+fun pieceAtTile(x, b) = if b is Board(size, count, first, ts) then
+  /** Search the trail and count from the end. */
+  fun find(x, xs) = if xs is
+    LNil() then raiseError("Tile not used")
+    LCons(y, rest) then if eqTup2(x, y) then 1 + listLen(rest) else find(x, rest)
+  find(x, ts)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Test whether the trail contains a given square. */
+fun tup2InList(y, xs) = if xs is
+  LNil() then false
+  LCons(x, rest) and
+    eqTup2(y, x) then true
+    else tup2InList(y, rest)
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: tup2InList has no inferred type.
+/** Test whether the square has yet to be visited. */
+fun isSquareFree(x, b) = if b is Board(size, count, first, ts) then tup2InList(x, ts) == false
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'tup2InList' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Pair every visited square's linear index with its move number. */
+fun assignMoveNo(t, size, z) = if t is
+  LNil() then LNil()
+  LCons([x, y], rest) then LCons([(y - 1) * size + x, z], assignMoveNo(rest, size, z - 1))
+//│ @ctml-search calls=20001 cuts=1
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Pad a rendered move number to the width of the board's largest number. */
+fun spaces(s, y) =
+  /** Count decimal digits by dividing by ten. */
+  fun logTen(x) = if x === 0 then 0 else 1 + logTen(intDiv(x, 10))
+  replicate((logTen(s) - logTen(y)) + 1, " ")
+//│ @ctml-search calls=283 cuts=0
+//│ spaces: Int → Int → (LCons[Str] ∨ LNil)
+
+:fixme // FIXME: Closing the recursive board formatter exceeds the solver budget.
+/** Render occupied and unoccupied squares in row order. */
+fun printBoard(s, n, xs) = if xs is
+  LNil() and
+    (s * s) < n then LNil()
+    (intMod(n, s) == 0) == false then
+      LCons("*", append(spaces(s * s, 1), printBoard(s, n + 1, LNil())))
+    intMod(n, s) === 0 then
+      append(nofibStringToList("*\n"), printBoard(s, n + 1, LNil()))
+    else raiseError("printBoard empty list error")
+  LCons([i, j], rest) and
+    i === n and intMod(n, s) === 0 then
+      append(nofibStringToList(stringOfInt(j)),
+        append(nofibStringToList("\n"), printBoard(s, n + 1, rest)))
+    i === n and (intMod(n, s) == 0) == false then
+      append(nofibStringToList(stringOfInt(j)), append(spaces(s * s, j), printBoard(s, n + 1, rest)))
+    (intMod(n, s) == 0) == false then
+      LCons("*", append(spaces(s * s, 1), printBoard(s, n + 1, LCons([i, j], rest))))
+    intMod(n, s) === 0 then
+      append(nofibStringToList("*\n"), printBoard(s, n + 1, LCons([i, j], rest)))
+    else raiseError("printBoard non-empty list error")
+//│ @ctml-search calls=20001 cuts=157
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** One of the eight knight moves. */
+abstract class Direction: UL | UR | DL | DR | LU | LD | RU | RD
+/** Move up two rows and left one column. */
+data class UL() extends Direction
+/** Move up two rows and right one column. */
+data class UR() extends Direction
+/** Move down two rows and left one column. */
+data class DL() extends Direction
+/** Move down two rows and right one column. */
+data class DR() extends Direction
+/** Move left two columns and up one row. */
+data class LU() extends Direction
+/** Move left two columns and down one row. */
+data class LD() extends Direction
+/** Move right two columns and up one row. */
+data class RU() extends Direction
+/** Move right two columns and down one row. */
+data class RD() extends Direction
+//│ UL: Unit → UL
+//│ UR: Unit → UR
+//│ DL: Unit → DL
+//│ DR: Unit → DR
+//│ LU: Unit → LU
+//│ LD: Unit → LD
+//│ RU: Unit → RU
+//│ RD: Unit → RD
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Compute the square reached by a move. */
+fun move(d, xy) = if xy is [x, y] and d is
+  UL() then [x - 1, y - 2]
+  UR() then [x + 1, y - 2]
+  DL() then [x - 1, y + 2]
+  DR() then [x + 1, y + 2]
+  LU() then [x - 2, y - 1]
+  LD() then [x - 2, y + 1]
+  RU() then [x + 2, y - 1]
+  RD() then [x + 2, y + 1]
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Start a tour on an even-sized board. */
+fun startTour(st, size) =
+  if intMod(size, 2) === 0 then createBoard(size, st)
+  else raiseError("Tour doesnt exist for odd size board")
+//│ @ctml-search calls=489 cuts=0
+//│ startTour: ∀α, β. {β ≤ Int} ⟹ α → ({α ≤ ⟨Int, Int⟩} ⟹ β → ((((Board ∧ {a: β}) ∧ {b: Int}) ∧ {c: Delayed[α]}) ∧ {d: LCons[α]}))
+
+:fixme // FIXME: move has no inferred type.
+/** Extend the board by moving from its most recent square. */
+fun moveKnight(board, dir) = addPiece(move(dir, lastPiece(board)), board)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'move' has no type.
+
+:fixme // FIXME: isSquareFree has no inferred type.
+/** Check the board bounds and whether the target square is free. */
+fun canMoveTo(xy, board) = if xy is [x, y] then
+  let sze = sizeBoard(board)
+  if (1 <= x) && (x <= sze) && (1 <= y) && (y <= sze) then isSquareFree(xy, board)
+  else false
+//│ @ctml-search calls=11 cuts=0
+//│ ═══[TYPE ERROR] Variable 'isSquareFree' has no type.
+
+:fixme // FIXME: canMoveTo has no inferred type.
+/** Test whether a move from the current square is legal. */
+fun canMove(board, dir) = canMoveTo(move(dir, lastPiece(board)), board)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'canMoveTo' has no type.
+
+:fixme // FIXME: canMoveTo has no inferred type.
+/** Test whether the tour can jump back to its starting square. */
+fun canJumpFirst(board) = canMoveTo(firstPiece(board), deleteFirst(board))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'canMoveTo' has no type.
+
+:fixme // FIXME: canJumpFirst has no inferred type.
+/** A completed tour visits every square and jumps back to the start. */
+fun tourFinished(board) =
+  let sze = sizeBoard(board)
+  if noPieces(board) === (sze * sze) then canJumpFirst(board) else false
+//│ @ctml-search calls=8 cuts=0
+//│ ═══[TYPE ERROR] Variable 'canJumpFirst' has no type.
+
+:fixme // FIXME: canMove has no inferred type.
+/** Enumerate the legal moves using the source direction order. */
+fun possibleMoves(board) =
+  /** Filter the remaining directions. */
+  fun lscomp(ls) = if ls is
+    LNil() then LNil()
+    LCons(x, t) and
+      canMove(board, x) then LCons(x, lscomp(t))
+      else lscomp(t)
+  lscomp(LCons(UL(), LCons(UR(), LCons(DL(), LCons(DR(),
+    LCons(LU(), LCons(LD(), LCons(RU(), LCons(RD(), LNil())))))))))
+//│ @ctml-search calls=18795 cuts=461
+//│ ═══[TYPE ERROR] Variable 'canMove' has no type.
+
+:fixme // FIXME: possibleMoves has no inferred type.
+/** Test whether the current square has any legal moves. */
+fun deadEnd(board) = listLen(possibleMoves(board)) === 0
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'possibleMoves' has no type.
+
+:fixme // FIXME: moveKnight has no inferred type.
+/** Build successor boards in the order returned by possibleMoves. */
+fun allDescend(board) = map(b => moveKnight(board, b), possibleMoves(board))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'moveKnight' has no type.
+
+:fixme // FIXME: allDescend has no inferred type.
+/** Delay pairing each successor with the number of legal moves from its shortened trail. */
+fun descAndNo(board) =
+  /** Produce the next weighted board on demand. */
+  fun lscomp(ls) = if ls is
+    LNil() then delay(() => LzNil())
+    LCons(x, t) then delay(() =>
+      LzCons([listLen(possibleMoves(deleteFirst(x))), x], lscomp(t)))
+  lscomp(allDescend(board))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'allDescend' has no type.
+
+:fixme // FIXME: descAndNo has no inferred type.
+/** Find all successor boards with just one onward move. */
+fun singleDescend(board) =
+  /** Keep forced successors with weight one. */
+  fun lscomp(ls) = if force(ls) is
+    LzNil() then LNil()
+    LzCons([y, x], t) and
+      y === 1 then LCons(x, lscomp(t))
+      else lscomp(t)
+  lscomp(descAndNo(board))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'descAndNo' has no type.
+
+:fixme // FIXME: quickSortIntChessSet has no inferred type.
+/** Reject a dead-end cycle, prefer a forced move, or sort the possible successors. */
+fun descendents(board) =
+  if canJumpFirst(board) and deadEnd(addPiece(firstPiece(board), board)) then delay(() => LzNil())
+  else
+    let singles = singleDescend(board)
+    let scrut = listLen(singles)
+    if
+      scrut === 0 then mapLz(snd, quickSortIntChessSet(descAndNo(board)))
+      scrut === 1 then
+        if singles is LCons(h, LNil()) then delay(() => LzCons(h, delay(() => LzNil())))
+        else raiseError("unreachable")
+      else delay(() => LzNil())
+//│ @ctml-search calls=64 cuts=0
+//│ ═══[TYPE ERROR] Variable 'quickSortIntChessSet' has no type.
+
+:fixme // FIXME: printBoard has no inferred type.
+/** Render the numbered tour sorted into ascending square order. */
+fun showChessSet(b) = if b is Board(sze, n, first, ts) then
+  let sortedTrail = quickSortIntInt(assignMoveNo(ts, sze, n))
+  printBoard(sze, 1, sortedTrail)
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'printBoard' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Force both heads before returning a delay that pairs them. */
+fun zipLzLz(xs, ys) = if
+  force(xs) is LzCons(x, xt) and force(ys) is LzCons(y, yt) then
+    delay(() => LzCons([x, y], zipLzLz(xt, yt)))
+  else delay(() => LzNil())
+//│ @ctml-search calls=20001 cuts=53
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Wait until demanded to force the next heads and combine them. */
+fun zipWithLzLz(f, xs, ys) = delay(() =>
+  if force(xs) is LzCons(x, xt) and force(ys) is LzCons(y, yt) then
+    LzCons(f(x, y), zipWithLzLz(f, xt, yt))
+  else LzNil()
+)
+//│ @ctml-search calls=20001 cuts=79
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** Produce an infinite lazy list of one repeated value. */
+fun repeat(x) = delay(() => LzCons(x, repeat(x)))
+//│ @ctml-search calls=152 cuts=0
+//│ repeat: ∀α. α → Delayed[LzCons[α]]
+
+:fixme // FIXME: zipLzLz has no inferred type.
+/** Enumerate the starting tours, each with the starting backtracking count. */
+fun root(sze) =
+  /** Advance through the first coordinate. */
+  fun lscomp1(ls) = if ls is
+    LNil() then delay(() => LzNil())
+    LCons(h1, t1) then
+      /** Advance through the second coordinate before returning to the outer loop. */
+      fun lscomp2(inner) = if inner is
+        LNil() then lscomp1(t1)
+        LCons(h2, t2) then delay(() => LzCons([h1, h2], lscomp2(t2)))
+      lscomp2(enumFromTo(1, sze))
+  appendLzLz(
+    zipLzLz(
+      repeat(1 - (sze * sze)),
+      zipWithLzLz(startTour, lscomp1(enumFromTo(1, sze)), replicateLz(sze * sze, sze))
+    ),
+    delay(() => LzNil())
+  )
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'zipLzLz' has no type.
+
+:fixme // FIXME: zipLzLz has no inferred type.
+/** Extend one search entry and increment the backtracking count for its successors. */
+fun grow(xy) = if xy is [x, y] then zipLzLz(repeat(x + 1), descendents(y))
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'zipLzLz' has no type.
+
+:fixme // FIXME: tourFinished has no inferred type.
+/** Test whether the search entry's trail is a closed tour. */
+fun isFinished(xy) = if xy is [x, y] then tourFinished(y)
+//│ @ctml-search calls=3 cuts=0
+//│ ═══[TYPE ERROR] Variable 'tourFinished' has no type.
+
+/** Check the head of a lazy queue for emptiness. */
+fun emptyQueueLz(x) = if force(x) is LzNil() then true else false
+//│ @ctml-search calls=63 cuts=0
+//│ emptyQueueLz: Delayed[⊤] → Bool
+
+/** Return the delayed remainder of a nonempty queue. */
+fun removeFrontLz(xs) = if force(xs) is LzCons(h, t) then t
+//│ @ctml-search calls=125 cuts=0
+//│ removeFrontLz: ∀α. Delayed[LzCons ∧ {tail: α}] → α
+
+/** Read the first entry of a nonempty lazy queue. */
+fun inquireFrontLz(xs) = if force(xs) is LzCons(h, t) then h
+//│ @ctml-search calls=132 cuts=0
+//│ inquireFrontLz: ∀α. Delayed[LzCons ∧ {head: α}] → α
+
+/** Place all new entries before the remaining lazy queue. */
+fun addAllFrontLz(list, q) = appendLzLz(list, q)
+//│ @ctml-search calls=36 cuts=0
+//│ addAllFrontLz: ∀α. Delayed[NofibLazyNode[α]] → Delayed[NofibLazyNode[α]] → Delayed[NofibLazyNode[α]]
+
+/** Search depth-first, delaying the remainder after each completed tour. */
+fun depthSearch(q, growFn, finFn) = if force(q) is
+  LzNil() then delay(() => LzNil())
+  LzCons(entry, rest) then
+    if finFn(entry) then delay(() => LzCons(entry, depthSearch(rest, growFn, finFn)))
+    else depthSearch(addAllFrontLz(growFn(entry), rest), growFn, finFn)
+//│ @ctml-search calls=10186 cuts=13
+//│ depthSearch: ∀α, β. {β ≥ Delayed[LzNil], α ≤ LzNil} ⟹ Delayed[α] → ⊤ → ⊤ → β
+
+:fixme // FIXME: depthSearch has no inferred type.
+/** Parse the two arguments, take the requested tours, and render them. */
+fun printTour(ss) =
+  /** Accumulate the already validated decimal digits. */
+  fun strToInt(y, xs) = if xs is
+    LNil() then y
+    LCons(x, rest) then strToInt((10 * y) + (nofibCharCode(x) - 48), rest)
+  /** Render each tour with its backtracking count and board. */
+  fun pp(xs) = if xs is
+    LNil() then LNil()
+    LCons([x, y], rest) then
+      append(nofibStringToList("\nKnights tour with "),
+        append(nofibStringToList(stringOfInt(x)),
+          append(nofibStringToList(" backtracking moves\n"), append(showChessSet(y), pp(rest)))))
+  if map(x => strToInt(0, x), ss) is
+    LCons(size, LCons(number, LNil())) then pp(takeLz(number, depthSearch(root(size), grow, isFinished)))
+    else raiseError("printTour error")
+//│ @ctml-search calls=11 cuts=0
+//│ ═══[TYPE ERROR] Variable 'root' has no type.
+
+:fixme // FIXME: printTour has no inferred type.
+/** Check the source argument format before looking for tours. */
+fun testKnights_nofib(ss) =
+  let usageString = "\nUsage: knights <board size> <no solutions> \n"
+  /** Test each character of one argument. */
+  fun all_digits(s) = foldr((a, b) => myIsDigit(a) && b, true, s)
+  /** Require precisely two digit lists. */
+  fun argsOk(ss) = (listLen(ss) === 2) && foldr((a, b) => all_digits(a) && b, true, ss)
+  if argsOk(ss) then printTour(ss) else raiseError(usageString)
+//│ @ctml-search calls=8 cuts=0
+//│ ═══[TYPE ERROR] Variable 'printTour' has no type.
+
+:fixme // FIXME: testKnights_nofib has no inferred type.
+/** Request one tour of an eight-by-eight board. */
+fun main() = nofibListToString(testKnights_nofib(
+  LCons(nofibStringToList("8"), LCons(nofibStringToList("1"), LNil()))
+))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testKnights_nofib' has no type.
+
+:fixme // FIXME: main has no inferred type.
+main()
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'main' has no type.
+
+myIsDigit("8") as Bool
+myIsDigit("") as Bool
+intintComp([1, 2], [1, 3]) as Bool
+intChessSetComp([1, "first"], [2, true]) as Bool
+eqTup2([1, 2], [1, 2]) as Bool
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+//│ @ctml-search calls=15 cuts=0
+//│ Bool
+//│ @ctml-search calls=19 cuts=0
+//│ Bool
+//│ @ctml-search calls=19 cuts=0
+//│ Bool
+
+val started = startTour([1, 1], 8)
+sizeBoard(started) as Int
+noPieces(started) as Int
+firstPiece(started) as [Int, Int]
+lastPiece(started) as [Int, Int]
+//│ @ctml-search calls=125 cuts=0
+//│ started: (((Board ∧ {a: Int}) ∧ {b: Int}) ∧ {c: Delayed[⟨Int, Int⟩]}) ∧ {d: LCons[⟨Int, Int⟩]}
+//│ @ctml-search calls=64 cuts=0
+//│ Int
+//│ @ctml-search calls=62 cuts=0
+//│ Int
+//│ @ctml-search calls=61 cuts=0
+//│ ⟨Int, Int⟩
+//│ @ctml-search calls=73 cuts=0
+//│ ⟨Int, Int⟩
+
+val extended = addPiece([2, 3], started)
+positionPiece(2, extended) as [Int, Int]
+lastPiece(extended) as [Int, Int]
+firstPiece(extended) as [Int, Int]
+//│ @ctml-search calls=238 cuts=0
+//│ extended: (((Board ∧ {a: Int}) ∧ {b: Int}) ∧ {c: Delayed[⟨Int, Int⟩]}) ∧ {d: LCons[⟨Int, Int⟩]}
+//│ @ctml-search calls=57 cuts=0
+//│ ⟨Int, Int⟩
+//│ @ctml-search calls=73 cuts=0
+//│ ⟨Int, Int⟩
+//│ @ctml-search calls=61 cuts=0
+//│ ⟨Int, Int⟩
+
+:te
+createBoard(8, ["one", 1])
+//│ @ctml-search calls=21 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ ⟨Str, Int⟩ → β.
+//│ Typing error tree:
+//│   α ≤ ⟨Str, Int⟩ → β
+//│     {δ ≤ Int} ⟹ γ → ((((Board ∧ {a: δ}) ∧ {b: Int}) ∧ {c: Delayed[γ]}) ∧ {d: LCons[γ]}) ≤ ⟨Str, Int⟩ → β
+//│       γ → ((((Board ∧ {a: δ}) ∧ {b: Int}) ∧ {c: Delayed[γ]}) ∧ {d: LCons[γ]}) ≤ ⟨Str, Int⟩ → β
+//│         ⟨Str, Int⟩ ≤ γ
+//│           ⟨Str, Int⟩ ≤ ⟨Int, Int⟩
+//│             Str ≤ Int
+
+:te
+Board(8, 1, delay(() => [1, 1]), LCons([1, 1], LCons("not a square", LNil())))
+//│ @ctml-search calls=115 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment α ≤ β → γ.
+//│ Typing error tree:
+//│   α ≤ β → γ
+//│     δ → ((((Board ∧ {a: ε}) ∧ {b: ζ}) ∧ {c: η}) ∧ {d: δ}) ≤ β → γ
+//│       β ≤ δ
+//│         β ≤ Trail
+//│           LCons[θ] ≤ Trail
+//│             LCons[θ] ≤ NofibList[⟨Int, Int⟩]
+//│               θ ≤ ⟨Int, Int⟩
+//│                 ι ∨ ⟨Int, Int⟩ ≤ ⟨Int, Int⟩
+//│                   ι ≤ ⟨Int, Int⟩
+//│                     Str ≤ ⟨Int, Int⟩
+
+val repeatSq = repeat([1, 1])
+inquireFrontLz(repeatSq) as [Int, Int]
+//│ @ctml-search calls=8 cuts=0
+//│ repeatSq: Delayed[LzCons[⟨Int, Int⟩]]
+//│ @ctml-search calls=18 cuts=0
+//│ ⟨Int, Int⟩
+
+:fixme // FIXME: The declared lazy tail type admits the empty-node case.
+inquireFrontLz(removeFrontLz(repeatSq)) as [Int, Int]
+//│ @ctml-search calls=22 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α. Delayed[LzCons ∧ {head: α}] → α ≤ β → γ.
+//│ Typing error tree:
+//│   ∀α. Delayed[LzCons ∧ {head: α}] → α ≤ β → γ
+//│     Delayed[LzCons ∧ {head: δ}] → δ ≤ β → γ
+//│       β ≤ Delayed[LzCons ∧ {head: δ}]
+//│         Delayed[NofibLazyNode[⟨Int, Int⟩]] ≤ Delayed[LzCons ∧ {head: δ}]
+//│           NofibLazyNode[⟨Int, Int⟩] ≤ LzCons ∧ {head: δ}
+//│             LzNil ≤ LzCons ∧ {head: δ}
+//│               LzNil ≤ LzCons
+
+emptyQueueLz(delay(() => LzNil())) as Bool
+//│ @ctml-search calls=28 cuts=0
+//│ Bool

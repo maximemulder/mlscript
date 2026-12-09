@@ -29,16 +29,28 @@ def parseType(mlType: Term)(using scope: Scope): Type =
           TBot
         case name =>
           scope.get(name) match
-            case Some(DeclKind.Class(_)) =>
+            case Some(_: DeclKind.Class) =>
               TClass(ClassVar(name))
             case Some(DeclKind.Type) =>
               TVar(TypeVar(name))
+            case Some(DeclKind.ClassParameter(variable)) =>
+              TVar(variable)
             case None =>
               throw ParseError(mlType)
     case Term.FunTy(mlParams, mlRet, _) =>
       parseTypeLambda(mlParams, mlRet)
     case Term.TyApp(mlAbs, mlArgs) =>
-      parseTypeApp(mlAbs, mlArgs)
+      val applied = parseTypeApp(mlAbs, mlArgs)
+      applied match
+        case ClassType(tag, arguments) =>
+          scope.get(tag.name) match
+            case Some(kind @ DeclKind.Class(decl, _))
+                if kind.isClosedNominal && arguments.size != decl.parameters.size =>
+              throw ParseError(mlType, Some(
+                s"'${decl.name}' expects ${decl.parameters.size} type arguments."))
+            case _ =>
+        case _ =>
+      applied
     case Term.Forall(mlVars, _, mlBody) =>
       parseTypeUniv(mlVars, mlBody)
     case Term.Constrained(mlConstraints, mlBody) =>

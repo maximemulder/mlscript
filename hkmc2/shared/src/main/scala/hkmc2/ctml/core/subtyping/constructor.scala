@@ -8,8 +8,8 @@ extension (type_ : Type)
   /** Check if this type is a constructor type. */
   def isConstructor(using ctx: SubContext): Boolean =
     type_ match
-      case TClass(_) =>
-        true
+      case TClass(_) => true
+      case _: TApp => type_.classTag.isDefined
       case TField(_, _) =>
         true
       case TTuple(_, _) =>
@@ -24,13 +24,14 @@ extension (type_ : Type)
  *  functions. Class tags, tuples and functions are otherwise disjoint. */
 def areDisjointConstructors(left: Type, right: Type)(using ctx: SubContext): Boolean =
   (left, right) match
-    case (TField(_, _), TField(_, _) | TClass(_)) | (TClass(_), TField(_, _)) =>
-      false
+    case (TField(_, _), TField(_, _)) => false
+    case (TField(_, _), _) if right.classTag.isDefined => false
+    case (_, TField(_, _)) if left.classTag.isDefined => false
     case (TLam(_, _), TLam(_, _)) =>
       false
     case (TTuple(_, _), TTuple(_, _)) =>
       false
-    case (TClass(left), TClass(right)) if left.isSubClass(right) || right.isSubClass(left) =>
-      false
     case _ =>
-      left.isConstructor && right.isConstructor
+      (left.classTag, right.classTag) match
+        case (Some(l), Some(r)) => !l.isSubClass(r) && !r.isSubClass(l)
+        case _ => left.isConstructor && right.isConstructor

@@ -97,12 +97,15 @@ class Tester(
       output("CTML translation succeeded.")
       return
 
-    for stmt <- stmts do
+    for stmt <- stmts if !stmt.isInstanceOf[StmtClosedClass] do
       scope = updateScope(stmt, scope)
 
     try
       for stmt <- stmts do
         testStatement(stmt)
+        stmt match
+          case _: StmtClosedClass => scope = updateScope(stmt, scope)
+          case _ =>
     catch
       case error: TypeError =>
         raise(Source.Typing, error.prettify(prettyCtx).getMessage())
@@ -114,11 +117,16 @@ class Tester(
         throw error
 
   /** Test a statement */
-  def testStatement(stmt: Stmt) =
+  def testStatement(stmt: Stmt): Unit =
     stmt match
-      case StmtClassDecl(name, parent, constructor) =>
-        this.testClassDecl(name, parent)
-        constructor.foreach(ctor => this.testExprVar(ctor.variable, ctor.expression(ClassVar(name))))
+      case StmtClosedClass(family, variants) =>
+        testStatement(family)
+        variants.foreach(testStatement)
+      case StmtClassDecl(declaration, constructor) =>
+        this.ctx = this.ctx.mapSub(_.extend(declaration))
+        constructor.foreach: ctor =>
+          if ctor.nominal then this.testExprDecl(ctor.variable, ctor.signature(declaration))
+          else this.testExprVar(ctor.variable, ctor.expression(ClassVar(declaration.name)))
       case StmtTypeDecl(name, kind) =>
         this.testTypeDecl(name, kind)
       case StmtTypeVar(name, type_) =>
@@ -131,10 +139,6 @@ class Tester(
         this.testExpr(expr)
       case StmtTypeRel(rel, left, right) =>
         this.testTypeRel(rel, left, right)
-
-  /** Add a class to the context. */
-  def testClassDecl(name: String, parent: Option[ClassVar]) =
-    this.ctx = this.ctx.mapSub(_.declClass(name, parent))
 
   /** Add a type variable to the context. */
   def testTypeDecl(name: String, kind: TypeVarKind) =

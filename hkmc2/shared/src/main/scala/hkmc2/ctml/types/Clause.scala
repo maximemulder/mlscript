@@ -70,6 +70,12 @@ case class ClassDecl(
   name: String,
   /** The parent of the class. */
   parent: Option[ClassVar],
+  /** The complete list of direct variants of a closed abstract class. */
+  variants: List[ClassVar] = Nil,
+  /** Immutable fields guaranteed by a checked nominal constructor. */
+  fields: Map[String, Type] = Map.empty,
+  /** Covariant parameters bound in the class's field types. */
+  parameters: List[TypeVar] = Nil,
 ) extends SubClause:
   /** Get the string representation of the object. */
   override def toString: String =

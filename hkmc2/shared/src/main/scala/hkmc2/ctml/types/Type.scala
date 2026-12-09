@@ -39,6 +39,21 @@ case class TJointType(val mode: JointMode, val left: Type, val right: Type) exte
 /** A type application. */
 case class TApp(val abs: Type, val arg: Type) extends Type
 
+/** A nominal class reference followed by zero or more type arguments. */
+object ClassType:
+  /** Use the same representation as other covariant type applications. */
+  def apply(tag: ClassVar, arguments: List[Type]): Type =
+    arguments.foldLeft(TClass(tag): Type)(TApp.apply)
+
+  /** Recover the tag and its arguments in source order. */
+  def unapply(type_ : Type): Option[(ClassVar, List[Type])] =
+    @scala.annotation.tailrec
+    def collect(head: Type, arguments: List[Type]): Option[(ClassVar, List[Type])] = head match
+      case TClass(tag) => Some((tag, arguments))
+      case TApp(abs, arg) => collect(abs, arg :: arguments)
+      case _ => None
+    collect(type_, Nil)
+
 /** A universal quantification type. */
 case class TUniv(val var_ : TypeVar, val body: Type) extends Type
 

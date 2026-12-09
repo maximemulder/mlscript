@@ -1,0 +1,396 @@
+:ctml
+:import NofibPrelude.mls
+//│ Imported 110 member(s)
+
+// Source: hkmc2/shared/src/test/mlscript-compile/nofib/sorting.mls.
+// Tree branches name their recursive field types. All eight sort passes keep their source order.
+
+/** Equal character lists. */
+data class EQ()
+/** A greater left character list. */
+data class GT()
+/** A smaller left character list. */
+data class LT()
+//│ @ctml-search calls=0 cuts=0
+//│ EQ: Unit → EQ
+//│ @ctml-search calls=0 cuts=0
+//│ GT: Unit → GT
+//│ @ctml-search calls=0 cuts=0
+//│ LT: Unit → LT
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Compare lists by the code point of each source character. */
+fun compareList(xs, ys) = if
+  xs is LNil() and ys is LNil() then EQ()
+  xs is LNil() and ys is LCons(_, _) then LT()
+  xs is LCons(_, _) and ys is LNil() then GT()
+  xs is LCons(x, xs_) and ys is LCons(y, ys_) then
+    let a = nofibCodePoint(x)
+    let b = nofibCodePoint(y)
+    if
+      a === b then compareList(xs_, ys_)
+      0 <= a and 0 <= b and a < b then LT()
+      else GT()
+//│ @ctml-search calls=20001 cuts=29
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: compareList has no inferred type.
+/** Test whether the left list comes after the right list. */
+fun gtList(a, b) = if compareList(a, b) is GT() then true else false
+//│ @ctml-search calls=48 cuts=0
+//│ ═══[TYPE ERROR] Variable 'compareList' has no type.
+
+:fixme // FIXME: gtList has no inferred type.
+/** Test whether the left list is no greater than the right list. */
+fun leList(a, b) = if gtList(a, b) then false else true
+//│ @ctml-search calls=29 cuts=0
+//│ ═══[TYPE ERROR] Variable 'gtList' has no type.
+
+:fixme // FIXME: compareList has no inferred type.
+/** Test whether the left list comes before the right list. */
+fun ltList_(a, b) = if compareList(a, b) is LT() then true else false
+//│ @ctml-search calls=48 cuts=0
+//│ ═══[TYPE ERROR] Variable 'compareList' has no type.
+
+:fixme // FIXME: ltList_ has no inferred type.
+/** Test whether the left list is no smaller than the right list. */
+fun geList(a, b) = if ltList_(a, b) then false else true
+//│ @ctml-search calls=29 cuts=0
+//│ ═══[TYPE ERROR] Variable 'ltList_' has no type.
+
+:fixme // FIXME: compareList has no inferred type.
+/** Test whether two character lists are equal. */
+fun eqList(a, b) = if compareList(a, b) is EQ() then true else false
+//│ @ctml-search calls=48 cuts=0
+//│ ═══[TYPE ERROR] Variable 'compareList' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Insert the separator before every element. */
+fun prependToAll(sep, xs) = if xs is
+  LNil() then LNil()
+  LCons(x, xs_) then LCons(sep, LCons(x, prependToAll(sep, xs_)))
+//│ @ctml-search calls=20001 cuts=11
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: prependToAll has no inferred type.
+/** Insert separators between successive elements. */
+fun intersperse(sep, xs) = if xs is
+  LNil() then LNil()
+  LCons(x, xs_) then LCons(x, prependToAll(sep, xs_))
+//│ @ctml-search calls=30 cuts=0
+//│ ═══[TYPE ERROR] Variable 'prependToAll' has no type.
+
+:fixme // FIXME: Inference cannot close the recursive line splitter at the enclosing level.
+/** Split into lines without adding an empty line for a terminal newline. */
+fun lines(s) = if
+  s is LNil() then LNil()
+  break_(x => x === "\n", s) is [l, s_] then
+    let tt = if s_ is
+      LNil() then LNil()
+      LCons(_, s__) then lines(s__)
+    LCons(l, tt)
+//│ @ctml-search calls=20001 cuts=18
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+// No character can inhabit Bot. This payload specializes break_ to the empty-input path
+// and checks the whole recursive definition with that witness.
+
+:fixme // FIXME: Inference cannot close the empty-input version of the line splitter.
+:ctml-budget 20000 16
+fun linesEmpty(s) = if
+  s is LNil() then LNil()
+  break_[Bot](x => x === "\n", s) is [l, s_] then
+    let tt = if s_ is
+      LNil() then LNil()
+      LCons(_, s__) then linesEmpty(s__)
+    LCons(l, tt)
+//│ @ctml-search calls=4203 cuts=771
+//│ ═══[TYPE ERROR] Cannot solve judgment ∀α, β, γ, δ, ε, ζ, η, θ. {ι ≤ (¬({γ ≤ LNil, δ ≤ LNil, ε ≤ LNil} ⟹ ⊥) ∨ ¬({γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬(η → ζ))) ∧ (¬({δ ≤ LNil, ε ≤ LNil} ⟹ ⊥) ∨ ¬({δ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬(η → ζ))) ∧ (¬({ε ≤ LNil, ζ ≥ LNil} ⟹ ⊥) ∨ ¬({ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬(η → ζ))), ε ≤ (¬({γ ≤ LNil, δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))), δ ≤ (¬({γ ≤ LNil, ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (((¬({γ ≤ LNil, ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil)))) ∧ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil)))) ∧ (¬({γ ≤ LNil, δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))), γ ≤ (¬({δ ≤ LNil, ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ ((((¬({δ ≤ LNil, ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil)))) ∧ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil)))) ∧ ((¬({γ ≤ LNil, ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil)))) ∧ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil)))) ∧ (¬({γ ≤ LNil, δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))), ζ ≥ ({ε ≤ LNil} ⟹ LNil) ∧ ({ι ≤ η → ζ, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ⊥), β ≥ α, θ ≥ β, ζ ≤ NofibList[θ], ε ≥ δ, δ ≥ γ} ⟹ ⟨α, γ⟩ → LCons[θ] ≤ κ → λ.
+//│ Typing error tree:
+//│   ∀α, β, γ, δ, ε, ζ, η, θ. {ι ≤ (¬({γ ≤ LNil, δ ≤ LNil, ε ≤ LNil} ⟹ ⊥) ∨ ¬({γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬(η → ζ))) ∧ (¬({δ ≤ LNil, ε ≤ LNil} ⟹ ⊥) ∨ ¬({δ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬(η → ζ))) ∧ (¬({ε ≤ LNil, ζ ≥ LNil} ⟹ ⊥) ∨ ¬({ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬(η → ζ))), ε ≤ (¬({γ ≤ LNil, δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))), δ ≤ (¬({γ ≤ LNil, ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (((¬({γ ≤ LNil, ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil)))) ∧ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil)))) ∧ (¬({γ ≤ LNil, δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))), γ ≤ (¬({δ ≤ LNil, ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ ((((¬({δ ≤ LNil, ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil)))) ∧ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil)))) ∧ ((¬({γ ≤ LNil, ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ε ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil)))) ∧ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil)))) ∧ (¬({γ ≤ LNil, δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, γ ≤ {tail: η} ∧ LCons ∧ ¬LNil, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({δ ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ, δ ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))) ∧ (¬({ζ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ η → ζ} ⟹ ¬({tail: η} ∧ LCons ∧ ¬LNil))), ζ ≥ ({ε ≤ LNil} ⟹ LNil) ∧ ({ι ≤ η → ζ, ε ≤ {tail: η} ∧ LCons ∧ ¬LNil} ⟹ ⊥), β ≥ α, θ ≥ β, ζ ≤ NofibList[θ], ε ≥ δ, δ ≥ γ} ⟹ ⟨α, γ⟩ → LCons[θ] ≤ κ → λ
+//│     {ι ≤ (¬({ν ≤ LNil, ο ≤ LNil, π ≤ LNil} ⟹ ⊥) ∨ ¬({ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬(τ → ρ))) ∧ (¬({ο ≤ LNil, π ≤ LNil} ⟹ ⊥) ∨ ¬({ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬(τ → ρ))) ∧ (¬({π ≤ LNil, ρ ≥ LNil} ⟹ ⊥) ∨ ¬({π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬(τ → ρ))), π ≤ (¬({ν ≤ LNil, ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))), ο ≤ (¬({ν ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (((¬({ν ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ν ≤ LNil, ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))), ν ≤ (¬({ο ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ ((((¬({ο ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ ((¬({ν ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ν ≤ LNil, ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))), ρ ≥ ({π ≤ LNil} ⟹ LNil) ∧ ({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ⊥), σ ≥ μ, ξ ≥ σ, ρ ≤ NofibList[ξ], π ≥ ο, ο ≥ ν} ⟹ ⟨μ, ν⟩ → LCons[ξ] ≤ κ → λ
+//│       {π ≤ (¬({ν ≤ LNil, ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))), ο ≤ (¬({ν ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (((¬({ν ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ν ≤ LNil, ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))), ν ≤ (¬({ο ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ ((((¬({ο ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ ((¬({ν ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ν ≤ LNil, ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))), ρ ≥ ({π ≤ LNil} ⟹ LNil) ∧ ({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ⊥), σ ≥ μ, ξ ≥ σ, ρ ≤ NofibList[ξ], π ≥ ο, ο ≥ ν} ⟹ ⟨μ, ν⟩ → LCons[ξ] ≤ κ → λ
+//│         {ο ≤ (¬({ν ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (((¬({ν ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ν ≤ LNil, ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))), ν ≤ (¬({ο ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ ((((¬({ο ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ ((¬({ν ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ν ≤ LNil, ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))), ρ ≥ ({π ≤ LNil} ⟹ LNil) ∧ ({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ⊥), σ ≥ μ, ξ ≥ σ, ρ ≤ NofibList[ξ], π ≥ ο, ο ≥ ν} ⟹ ⟨μ, ν⟩ → LCons[ξ] ≤ κ → λ
+//│           {ν ≤ (¬({ο ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ ((((¬({ο ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ ((¬({ν ≤ LNil, π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({π ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil)))) ∧ (¬({ν ≤ LNil, ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ο ≤ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ, ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))) ∧ (¬({ρ ≥ LNil} ⟹ ¬LNil) ∨ ¬({ι ≤ τ → ρ} ⟹ ¬({tail: τ} ∧ LCons ∧ ¬LNil))), ρ ≥ ({π ≤ LNil} ⟹ LNil) ∧ ({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ⊥), σ ≥ μ, ξ ≥ σ, ρ ≤ NofibList[ξ], π ≥ ο, ο ≥ ν} ⟹ ⟨μ, ν⟩ → LCons[ξ] ≤ κ → λ
+//│             {ρ ≥ ({π ≤ LNil} ⟹ LNil) ∧ ({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ⊥), σ ≥ μ, ξ ≥ σ, ρ ≤ NofibList[ξ], π ≥ ο, ο ≥ ν} ⟹ ⟨μ, ν⟩ → LCons[ξ] ≤ κ → λ
+//│               ({π ≤ LNil} ⟹ LNil) ∧ ({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ⊥) ≤ ρ
+//│                 ({π ≤ LNil} ⟹ LNil) ∧ ({ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ⊥) ≤ NofibList[ξ]
+//│                   {π ≤ LNil} ⟹ LNil ≤ NofibList[ξ]
+//│                     π ≤ LNil
+//│                       ο ≤ LNil
+//│                         ν ≤ LNil
+//│                           NofibList[⊥] ≤ LNil
+//│                             LCons[⊥] ≤ LNil
+//│                   {ι ≤ τ → ρ, π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ⊥ ≤ NofibList[ξ]
+//│                     {π ≤ {tail: τ} ∧ LCons ∧ ¬LNil} ⟹ ⊥ ≤ NofibList[ξ]
+//│                       π ≤ {tail: τ} ∧ LCons ∧ ¬LNil
+//│                         ο ≤ {tail: τ} ∧ LCons ∧ ¬LNil
+//│                           ν ≤ {tail: τ} ∧ LCons ∧ ¬LNil
+//│                             NofibList[⊥] ≤ {tail: τ} ∧ LCons ∧ ¬LNil
+//│                               LNil ≤ {tail: τ} ∧ LCons ∧ ¬LNil
+//│                                 LNil ≤ {tail: τ}
+
+:fixme // FIXME: linesEmpty has no inferred type.
+linesEmpty(LNil()) as LNil
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'linesEmpty' has no type.
+
+/** Select the source heap's left branch when the index is even. */
+fun odd(x) = intMod(x, 2) === 0
+//│ @ctml-search calls=26 cuts=0
+//│ odd: Int → Bool
+
+/** Fold character codes into the source base-31 bigint hash. */
+fun hash(str) = foldl(
+  (acc, c) => bigIntAdd(nofibCodePointBigInt(c), bigIntMul(acc, bigIntFrom(31))),
+  bigIntFrom(0),
+  str
+)
+//│ @ctml-search calls=140 cuts=0
+//│ hash: NofibList[Str] → BigInt
+
+:fixme // FIXME: gtList has no inferred type.
+/** Quicksort using two passes to collect elements on each side of the pivot. */
+fun quickSort(xs) = if xs is
+  LNil() then LNil()
+  LCons(x, xs_) then
+    /** Collect elements at most the pivot in source order. */
+    fun lscomp1(ls) = if ls is
+      LNil() then LNil()
+      LCons(h, t) then if leList(h, x) then LCons(h, lscomp1(t)) else lscomp1(t)
+    /** Collect elements greater than the pivot in source order. */
+    fun lscomp2(ls) = if ls is
+      LNil() then LNil()
+      LCons(h, t) then if gtList(h, x) then LCons(h, lscomp2(t)) else lscomp2(t)
+    append(quickSort(lscomp1(xs_)), LCons(x, quickSort(lscomp2(xs_))))
+//│ @ctml-search calls=203 cuts=0
+//│ ═══[TYPE ERROR] Variable 'gtList' has no type.
+
+/** Prepend an element to the selected half of a partition. */
+fun select(p, x, ts_fs) = if ts_fs is [ts, fs] then
+  if p(x) then [LCons(x, ts), fs] else [ts, LCons(x, fs)]
+//│ @ctml-search calls=599 cuts=0
+//│ select: ∀α, β, γ, δ, ε. {β ≤ NofibList[δ], δ ≥ α, ε ≥ α, γ ≤ NofibList[ε]} ⟹ (α → Bool) → α → ⟨β, γ⟩ → (⟨LCons[δ], γ⟩ ∨ ⟨β, LCons[ε]⟩)
+
+/** Partition a list with the source right fold. */
+fun partition(p, xs) = foldr((x, y) => select(p, x, y), [LNil(), LNil()], xs)
+//│ @ctml-search calls=677 cuts=0
+//│ partition: ∀α. (α → Bool) → NofibList[α] → ((⟨LCons[α], LNil ∨ LCons[α]⟩ ∨ ⟨LNil ∨ LCons[α], LCons[α]⟩) ∨ ⟨LNil, LNil⟩)
+
+:fixme // FIXME: geList has no inferred type.
+/** Quicksort using one right-fold partition per pivot. */
+fun quickSort2(xs) = if xs is
+  LNil() then LNil()
+  LCons(x, xs_) then
+    if partition(y => geList(x, y), xs_) is [lo, hi] then
+      append(quickSort2(lo), LCons(x, quickSort2(hi)))
+//│ @ctml-search calls=197 cuts=0
+//│ ═══[TYPE ERROR] Variable 'geList' has no type.
+
+:fixme // FIXME: leList has no inferred type.
+/** Quicksort using a tail-recursive partition with reversed accumulators. */
+fun quickerSort(xss) = if xss is
+  LNil() then LNil()
+  LCons(x, LNil()) then LCons(x, LNil())
+  LCons(x, xs) then
+    /** Accumulate both parts, then recurse on the two sublists. */
+    fun split(x, lo, hi, ys) = if ys is
+      LNil() then append(quickerSort(lo), LCons(x, quickerSort(hi)))
+      LCons(y, ys_) then
+        if leList(y, x) then split(x, LCons(y, lo), hi, ys_)
+        else split(x, lo, LCons(y, hi), ys_)
+    split(x, LNil(), LNil(), xs)
+//│ @ctml-search calls=344 cuts=0
+//│ ═══[TYPE ERROR] Variable 'leList' has no type.
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Insertion sort with a reversed prefix of the sorted list. */
+fun insertSort(xss) = if xss is
+  LNil() then LNil()
+  LCons(x, xs) then
+    /** Move across the sorted prefix and insert the next item. */
+    fun trins(rev, xs, ys) = if
+      xs is LNil() and ys is LCons(y, ys_) then
+        trins(LNil(), append(reverse(rev), LCons(y, LNil())), ys_)
+      ys is LNil() then append(reverse(rev), xs)
+      xs is LCons(x, xs_) and ys is LCons(y, ys_) then
+        if ltList_(x, y) then trins(LCons(x, rev), xs_, LCons(y, ys_))
+        else trins(LNil(), append(reverse(rev), LCons(y, LCons(x, xs_))), ys_)
+    trins(LNil(), LCons(x, LNil()), xs)
+//│ @ctml-search calls=618 cuts=0
+//│ ═══[TYPE ERROR] Variable 'ltList_' has no type.
+
+/** A tree for a list of source lines. */
+abstract class Tree[out A]: Tip | Branch[A]
+/** The empty tree or heap. */
+data class Tip() extends Tree[Bot]
+/** A tree or heap node with two subtrees. */
+data class Branch[out A](a: A, l: Tree[A], r: Tree[A]) extends Tree[A]
+//│ Tip: Unit → Tip
+//│ Branch: ∀α. α → Tree[α] → Tree[α] → Branch[α]
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Tree sort by a right fold of inserts followed by an in-order traversal. */
+fun treeSort(param) =
+  /** Insert one item, putting equal items in the left subtree. */
+  fun to_tree(x, t) = if t is
+    Tip() then Branch(x, Tip(), Tip())
+    Branch(y, l, r) then
+      if leList(x, y) then Branch(y, to_tree(x, l), r)
+      else Branch(y, l, to_tree(x, r))
+  /** Read the items in in-order traversal. */
+  fun readTree(t) = if t is
+    Tip() then LNil()
+    Branch(x, l, r) then append(readTree(l), LCons(x, readTree(r)))
+  readTree(foldr(to_tree, Tip(), param))
+//│ @ctml-search calls=20001 cuts=28
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+/** A tree of source lines with a separate leaf constructor. */
+abstract class Tree2[out A]: Tip2 | Twig2[A] | Branch2[A]
+/** The empty tree in the leaf-specialized tree sort. */
+data class Tip2() extends Tree2[Bot]
+/** A leaf in the leaf-specialized tree sort. */
+data class Twig2[out A](a: A) extends Tree2[A]
+/** An internal node in the leaf-specialized tree sort. */
+data class Branch2[out A](a: A, l: Tree2[A], r: Tree2[A]) extends Tree2[A]
+//│ Tip2: Unit → Tip2
+//│ Twig2: ∀α. α → Twig2[α]
+//│ Branch2: ∀β. β → Tree2[β] → Tree2[β] → Branch2[β]
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Tree sort using a distinct constructor for a node without children. */
+fun treeSort2(param) =
+  /** Insert an item, promoting a leaf when it gains a child. */
+  fun to_tree(x, t) = if t is
+    Tip2() then Twig2(x)
+    Twig2(y) then
+      if leList(x, y) then Branch2(y, Twig2(x), Tip2())
+      else Branch2(y, Tip2(), Twig2(x))
+    Branch2(y, l, r) then
+      if leList(x, y) then Branch2(y, to_tree(x, l), r)
+      else Branch2(y, l, to_tree(x, r))
+  /** Read the items in in-order traversal. */
+  fun readTree(t) = if t is
+    Tip2() then LNil()
+    Twig2(x) then LCons(x, LNil())
+    Branch2(x, l, r) then append(readTree(l), LCons(x, readTree(r)))
+  readTree(foldr(to_tree, Tip2(), param))
+//│ @ctml-search calls=20001 cuts=4
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Heapsort with the source index-based insertion and heap merge. */
+fun heapSort(xs) =
+  /** Insert one item along the direction selected by the current index bit. */
+  fun to_heap(k, x, t) = if t is
+    Tip() then Branch(x, Tip(), Tip())
+    Branch(y, l, r) then
+      if
+        leList(x, y) and odd(k) then Branch(x, to_heap(intDiv(k, 2), y, l), r)
+        leList(x, y) then Branch(x, l, to_heap(intDiv(k, 2), y, r))
+        odd(k) then Branch(y, to_heap(intDiv(k, 2), x, l), r)
+        else Branch(y, l, to_heap(intDiv(k, 2), x, r))
+  /** Build the heap by inserting items as the recursion returns. */
+  fun heap(k, xs) = if xs is
+    LNil() then Tip()
+    LCons(x, xs_) then to_heap(k, x, heap(k + 1, xs_))
+  /** Merge the two heaps by promoting their smaller root. */
+  fun mix(l, r) = if
+    l is Tip() then r
+    r is Tip() then l
+    l is Branch(x, l1, r1) and r is Branch(y, l2, r2) then
+      if leList(x, y) then Branch(x, mix(l1, r1), Branch(y, l2, r2))
+      else Branch(y, Branch(x, l1, r1), mix(l2, r2))
+  /** Extract each root and continue with its merged children. */
+  fun clear(t) = if t is
+    Tip() then LNil()
+    Branch(x, l, r) then LCons(x, clear(mix(l, r)))
+  clear(heap(0, xs))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: Inference exhausts the solver budget.
+/** Sort by splitting the source runs and merging them from right to left. */
+fun mergeSort(param) =
+  /** Grow a run until the source comparisons end it. */
+  fun runsplit(run, xs) = if
+    run is LNil() and xs is LNil() then LNil()
+    xs is LNil() then LCons(run, LNil())
+    run is LNil() and xs is LCons(x, xs_) then runsplit(LCons(x, LNil()), xs_)
+    run is LCons(r, rs) and xs is LCons(x, xs_) then
+      if
+        rs is LNil() and gtList(x, r) then runsplit(LCons(r, LCons(x, LNil())), xs_)
+        leList(x, r) then runsplit(LCons(x, LCons(r, rs)), xs_)
+        else LCons(LCons(r, rs), runsplit(LCons(x, LNil()), xs_))
+  /** Merge two sorted runs, emitting both items on equality. */
+  fun merge(xs, ys) = if
+    xs is LNil() then ys
+    ys is LNil() then xs
+    xs is LCons(x, xs_) and ys is LCons(y, ys_) then
+      if
+        eqList(x, y) then LCons(x, LCons(y, merge(xs_, ys_)))
+        ltList_(x, y) then LCons(x, merge(xs_, LCons(y, ys_)))
+        else LCons(y, merge(LCons(x, xs_), ys_))
+  /** Merge the remaining runs before merging the head run. */
+  fun merge_lists(xs) = if xs is
+    LNil() then LNil()
+    LCons(x, xs_) then merge(x, merge_lists(xs_))
+  merge_lists(runsplit(LNil(), param))
+//│ @ctml-search calls=20001 cuts=0
+//│ ═══[TYPE ERROR] Subtyping search inconclusive: operation exceeded 20000 solver calls
+
+:fixme // FIXME: lines has no inferred type.
+/** Compose the source sort passes with an intervening reversal. */
+fun mangle(inpt) =
+  let passes = LCons(heapSort, LCons(insertSort, LCons(mergeSort, LCons(quickSort,
+    LCons(quickSort2, LCons(quickerSort, LCons(treeSort, LCons(treeSort2, LNil()))))))))
+  /** Apply the composed sorter to the line list. */
+  fun sort(param) = foldr(
+    (f, g) => x => f(g(x)), x => x, intersperse(reverse, passes))(param)
+  unlines(sort(lines(inpt)))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'lines' has no type.
+
+odd(2) as Bool
+hash(LCons("x", LNil())) as BigInt
+if select(x => x < 3, 2, [LNil(), LNil()]) is [xs, ys] then
+  xs as (LNil | (LCons & {head: Int}))
+//│ @ctml-search calls=8 cuts=0
+//│ Bool
+//│ @ctml-search calls=40 cuts=0
+//│ BigInt
+//│ @ctml-search calls=342 cuts=0
+//│ LNil ∨ (LCons ∧ {head: Int})
+
+// The empty-input specialization excludes a nonempty character list.
+:te
+linesEmpty(LCons("x", LNil()))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'linesEmpty' has no type.
+
+:te
+hash(LCons(120, LNil()))
+//│ @ctml-search calls=28 cuts=0
+//│ ═══[TYPE ERROR] Cannot solve judgment NofibList[Str] → BigInt ≤ α → β.
+//│ Typing error tree:
+//│   NofibList[Str] → BigInt ≤ α → β
+//│     α ≤ NofibList[Str]
+//│       LCons[γ] ≤ NofibList[Str]
+//│         γ ≤ Str
+//│           Int ≤ Str
+
+:fixme // FIXME: mangle has no inferred type.
+/** Read and sort the original Haskell source fixture before hashing. */
+fun testSorting_nofib(d) =
+  let f = nofibStringToList(
+    nofibReadText("./hkmc2/shared/src/test/mlscript/nofib/input/Main.hs"))
+  hash(mangle(f))
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'mangle' has no type.
+
+:fixme // FIXME: testSorting_nofib has no inferred type.
+/** Run the source benchmark. */
+fun main() = testSorting_nofib(0)
+//│ @ctml-search calls=0 cuts=0
+//│ ═══[TYPE ERROR] Variable 'testSorting_nofib' has no type.

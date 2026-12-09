@@ -145,7 +145,7 @@ def parseApp(mlLambda: Term, mlArgs: Term)(using scope: Scope): Expr =
   (mlLambda, mlArgs) match
     case (Term.Ref(symbol), Term.Tup(args)) =>
       scope.get(symbol.nme) match
-        case Some(DeclKind.Class(Some(ctor))) if ctor.variable == termVar(symbol) =>
+        case Some(DeclKind.Class(_, Some(ctor))) if ctor.variable == termVar(symbol) =>
           if args.size != ctor.fields.size then
             throw ParseError(mlArgs, Some("Incorrect constructor arity."))
         case _ =>
@@ -226,7 +226,7 @@ private def constructor(target: Term)(using scope: Scope): ConstructorDecl =
   target match
     case Term.Ref(symbol) =>
       scope.get(symbol.nme) match
-        case Some(DeclKind.Class(Some(ctor))) if ctor.variable == termVar(symbol) => ctor
+        case Some(DeclKind.Class(_, Some(ctor))) if ctor.variable == termVar(symbol) => ctor
         case _ => throw ParseError(target, Some("Unsupported CTML constructor."))
     case _ => throw ParseError(target, Some("Unsupported CTML constructor."))
 
@@ -257,7 +257,9 @@ def parsePattern(mlPattern: Pattern, scrutinee: Expr)(using Scope)
         case ((pattern, bindings), (field, arg)) =>
           val name = field.variable.name
           val (nested, nestedBindings) = parsePattern(arg, EProj(scrutinee, name))
-          (TJointType(JointMode.Inter, pattern, TField(name, nested)), bindings ++ nestedBindings)
+          val required = if ctor.nominal && nested == TTop then pattern
+            else TJointType(JointMode.Inter, pattern, TField(name, nested))
+          (required, bindings ++ nestedBindings)
     case Pattern.Negation(inner) =>
       val (pattern, bindings) = parsePattern(inner, scrutinee)
       if bindings.nonEmpty then
